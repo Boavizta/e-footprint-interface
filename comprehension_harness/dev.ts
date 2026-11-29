@@ -11,11 +11,10 @@
  *    `HEAD` — so an edit of `plan.md`, of a unit title or of a `@planned` comment shows without a test run,
  *    and a commit that delivers a piece shows under it;
  *  - a static server over `specs/` on a free port, whose own address lists every generated page and is said
- *    again at each render, and which injects a one-line live-reload
- *    into every HTML page it serves and pushes a reload when the page was re-rendered. It
- *    also takes the reviewer's answers from a plan's pages: `POST /__feedback` writes one to
- *    `specs/features/<feature>/plan-feedback.json`, `POST /__approve` approves the plan once
- *    every item is approved. Both re-render.
+ *    again at each render, and which reloads the open pages when they were re-rendered
+ *    (`serve.ts`). It also takes the reviewer's answers from a plan's pages: `POST /__feedback`
+ *    writes one to `specs/features/<feature>/plan-feedback.json` and renders nothing,
+ *    `POST /__approve` approves the plan once every item is approved, and re-renders.
  *
  * The process holds the renderer as it was when it started: once one of the renderer's own
  * sources is saved, it stops rendering and says so on every page, until it is started again.
@@ -23,13 +22,13 @@
  * Ctrl-C stops all three.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, watch } from 'node:fs';
-import { createServer, type ServerResponse } from 'node:http';
-import { extname, join, normalize, relative } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, statSync, watch } from 'node:fs';
+import { join, relative } from 'node:path';
 import { FEATURES, PAGES, ROOT, STORIES_DIR, config } from './config';
 import { openSource, toolSources } from './project-stack';
 import type { SourceReader } from './stack';
-import { approveFromPage, generatedPages, planDbDiffs, readPlanSources, render, renderIndexPage, reproductionFiles, saveFeedback, SCANNED } from './render';
+import { approveFromPage, generatedPages, planDbDiffs, readFeedback, readPlanSources, render, renderIndexPage, reproductionFiles, saveFeedback, SCANNED } from './render';
+import { OUTDATED_NOTE, pagesServer } from './serve';
 
 // The test files to keep running: every one that declares a narrative, found in the source, and every one that
 // holds a reproduction of a plan and that `commands.tests` runs, whose page shows what it sees now. A reproduction
@@ -41,31 +40,13 @@ let source: SourceReader = openSource();
 const NARRATIVE_TESTS = [...new Set([...source.narrativeTestFiles(), ...reproductionFiles(readPlanSources()).filter((r) => r.command === config.commands.tests).map((r) => r.file)])];
 const SERVE_ROOT = join(ROOT, config.docs);
 
-const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.md': 'text/plain; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-};
-
-const RELOAD_SNIPPET = `<script>new EventSource('/__reload').onmessage = () => location.reload();</script>`;
-
-const clients = new Set<ServerResponse>();
-
 // This process holds the renderer as it was when it started. Once one of its sources is edited, a render from
 // here would overwrite the pages with what the old code draws: it stops rendering and says so, on the terminal
 // and on every page it serves, until it is started again.
 const STARTED = Date.now();
 const RENDERER = toolSources().map((f) => join(ROOT, f));
 const outdated = () => RENDERER.some((f) => existsSync(f) && statSync(f).mtimeMs > STARTED);
-const OUTDATED_NOTE = 'This app is older than its renderer: the pages it serves may be out of date. Stop it (Ctrl-C) and run `npm run comprehension` again.';
-const OUTDATED_BANNER = `<div style="position:sticky;top:0;z-index:9;background:#b91c1c;color:#fff;font:600 14px/1.5 system-ui,sans-serif;padding:.4rem .8rem">${OUTDATED_NOTE.replace(/`([^`]+)`/g, '<code>$1</code>')}</div>`;
 let warned = false;
-
-
 
 /** The address of the pages' list, once the server listens. */
 let base = '';
@@ -75,11 +56,21 @@ function pagesIndex(): string {
   return renderIndexPage(generatedPages(SERVE_ROOT), '/');
 }
 
+const { server, reload } = pagesServer({
+  root: SERVE_ROOT,
+  index: pagesIndex,
+  outdated,
+  answers: readFeedback,
+  save: (answer) => saveFeedback(answer.feature, answer),
+  approve: (feature) => `${approveFromPage(feature, source).file} written`,
+  rerender: (reason) => void rerender(reason),
+});
+
 async function rerender(reason: string): Promise<void> {
   if (outdated()) {
     if (!warned) console.error(`[comprehension] ${OUTDATED_NOTE}`);
     warned = true;
-    for (const c of clients) c.write('data: reload\n\n');
+    reload();
     return;
   }
   try {
@@ -90,7 +81,7 @@ async function rerender(reason: string): Promise<void> {
     // The address is said again at each render: the tests' watcher redraws the terminal under its own lines,
     // and what this process printed while it ran can be erased with them.
     console.log(`[comprehension] rendered ${stories} stories → ${pages.length} pages (${reason})${base ? ` · ${base}` : ''}`);
-    for (const c of clients) c.write('data: reload\n\n');
+    reload();
   } catch (err) {
     // A source file saved a moment ago: its tests are re-running, and their stories bring the next render.
     if (err instanceof Error && err.message.includes('older than the source')) console.log(`[comprehension] not rendered yet (${reason}): the narrative tests are re-running`);
@@ -109,7 +100,7 @@ const soon = (reason: string) => {
 watch(STORIES_DIR, { recursive: true }, () => soon('stories changed'));
 // What a plan is read from beside the stories: its markdown, its approval and its proposed migration; the test
 // files, for a title to write and a comment on a test; the source, for a `@planned` comment. The reviewer's
-// answers are not watched: the request that saves one renders.
+// answers are not watched: a page is served with them, and no render draws them.
 const PLAN_INPUTS: Array<[folder: string, reads: RegExp]> = [
   [FEATURES, /(?:^|\/)(?:plan\.md|spec\.md|plan\.approved\.json|[^/]+\.sql)$/],
   ...[...config.tests.roots, ...config.source.app].map((folder): [string, RegExp] => [folder.replace(/\/$/, ''), SCANNED]),
@@ -124,61 +115,6 @@ for (const [folder, reads] of PLAN_INPUTS) {
 // was made. A checkout with no such file (a linked worktree keeps it elsewhere) renders at the next save.
 const HEAD_LOG = join(ROOT, '.git/logs/HEAD');
 if (existsSync(HEAD_LOG)) watch(HEAD_LOG, () => soon('a commit'));
-
-const server = createServer((req, res) => {
-  const url = new URL(req.url ?? '/', 'http://localhost');
-  if (url.pathname === '/__reload') {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write('\n');
-    clients.add(res);
-    req.on('close', () => clients.delete(res));
-    return;
-  }
-  if (req.method === 'POST' && (url.pathname === '/__feedback' || url.pathname === '/__approve')) {
-    // Only a page this server served may answer: the browser names the page's origin.
-    if (req.headers.origin !== `http://${req.headers.host}`) {
-      res.writeHead(403).end('answers come from a page of this server');
-      return;
-    }
-    let body = '';
-    req.on('data', (chunk: Buffer) => { body += chunk.toString('utf8'); });
-    req.on('end', () => {
-      try {
-        if (outdated()) throw new Error(OUTDATED_NOTE);
-        const sent = JSON.parse(body) as { feature: string; key: string; unit: string; what: string; verdict: string; note: string };
-        let said = 'saved';
-        if (url.pathname === '/__feedback') saveFeedback(sent.feature, sent);
-        else {
-          const done = approveFromPage(sent.feature, source);
-          said = `${done.file} written`;
-        }
-        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(said);
-        void rerender(url.pathname === '/__approve' ? 'plan approved' : 'feedback');
-      } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end(err instanceof Error ? err.message : String(err));
-      }
-    });
-    return;
-  }
-  if (url.pathname === '/') {
-    const html = pagesIndex().replace('</body>', `${RELOAD_SNIPPET}</body>`);
-    res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store' }).end(outdated() ? html.replace(/<body[^>]*>/, (tag) => `${tag}${OUTDATED_BANNER}`) : html);
-    return;
-  }
-  const file = normalize(join(SERVE_ROOT, decodeURIComponent(url.pathname)));
-  if (!file.startsWith(SERVE_ROOT) || !existsSync(file) || statSync(file).isDirectory()) {
-    res.writeHead(404).end('not found');
-    return;
-  }
-  const type = TYPES[extname(file)] ?? 'application/octet-stream';
-  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-  if (type.startsWith('text/html')) {
-    const html = readFileSync(file, 'utf8').replace('</body>', `${RELOAD_SNIPPET}</body>`);
-    res.end(outdated() ? html.replace(/<body[^>]*>/, (tag) => `${tag}${OUTDATED_BANNER}`) : html);
-  } else {
-    res.end(readFileSync(file));
-  }
-});
 
 server.listen(0, '127.0.0.1', () => {
   const address = server.address();

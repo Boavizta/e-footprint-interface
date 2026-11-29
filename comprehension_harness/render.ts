@@ -97,6 +97,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CONFIG_FILE, FEATURES, JOURNEYS, PAGES, ROOT, STORIES, STORIES_DIR, config, featureFolder, layout, testCommandOf, typed } from './config';
 import { blocksHtml, parseIntent, type MdBlock } from './intent-md';
 import { loadPlanDiff, openSource, strip, titles } from './project-stack';
+import { reviewHtml } from './review-answers';
 import { SourceIndex, type SourceSite } from './source-index';
 import type { Location, NarrativeKind, NarrativeScope, PlannedSite, Resolution, SourceReader, Story, StoryFrame, StoryHit, Stripped, SymbolContext } from './stack';
 import { approvalRefusal, assemblePlans, builtPlaceOf, idsToKeep, landingsToFreeze, markOf, type BuiltLanding, commitBlocks, commitsNamed, editItems, filesNamed, findings, isOpenTest, isOwnNotice, namesFeature, isStoryOf, lotLeft, names, shared, siteLineOf, unexpected, type CommitBlock, type Crossing, type FrozenChain, type FunctionLines, BESIDE, NOTES, asksNoEdit, changedAway, REPRODUCTIONS, UNPLANNED, chainsToFreeze, fixedChains, isBuiltPlace, placesCrossed, reproductionKeyOf, type PieceCommit, overSentenceBudget, parseTag, pieceDocOf, pieceQuestion, planDocOf, reviewItems, waiverQuestion, writeAcceptedAnswers, type PointerTarget, replaceSlugRefs, scanJourneyCases, scanPlannedComments, scanTodos, todosByTier, TIERS, type FeatureDocs, type JourneyCase, type PlanBaseline, type DeltaLine, type PlanChange, type PlanFeedback, type PlanLot, type PlanMove, type ReviewItem, type UnitDelta, type Plan, type PlanGroup, type PlanSite, type PlanSection, type PlanPiece, type PlanTodo, type StaticSite } from './plan';
@@ -1128,7 +1129,7 @@ function pointerTarget(feature: string, repository: string, slug: string): Point
 /** The reviewer's answers, written from the pages by the local app (`npm run comprehension`); deleted by an approval. */
 const FEEDBACK_FILE = 'plan-feedback.json';
 const feedbackPath = (feature: string) => join(ROOT, featureFolder(feature), FEEDBACK_FILE);
-const readFeedback = (feature: string): PlanFeedback => (existsSync(feedbackPath(feature)) ? JSON.parse(readFileSync(feedbackPath(feature), 'utf8')) as PlanFeedback : {});
+export const readFeedback = (feature: string): PlanFeedback => (existsSync(feedbackPath(feature)) ? JSON.parse(readFileSync(feedbackPath(feature), 'utf8')) as PlanFeedback : {});
 
 /** One answer from a page: approved, or not, with what should change. It replaces the answer the item had. */
 export function saveFeedback(feature: string, answer: { key: string; unit: string; what: string; verdict: string; note: string }): void {
@@ -1954,7 +1955,7 @@ function planRulesHtml(plan: Plan): string {
         : r.owners.length === 1 ? owner(r.owners[0])
           : r.owners.length === 0 ? `<span class="pending">no owner yet</span>`
             : `<span class="flag">${r.owners.length} owners — a rule has one</span> ${r.owners.map(owner).join(' ')}`;
-    return `<div class="pline" id="rule-${r.slug}"><span class="rule">${r.slug}</span><span class="clause">${planInline(headClause(r.text), plan)} <small>${srcLink(plan.rulesFile!, r.line, 1, `spec.md:${r.line}`)}</small></span><span class="where">${state}</span></div>${r.waiver?.toConfirm ? verdictHtml(waiverQuestion(r.waiver), plan) : ''}`;
+    return `<div class="pline" id="rule-${r.slug}"><span class="rule">${r.slug}</span><span class="clause">${planInline(headClause(r.text), plan)} <small>${srcLink(plan.rulesFile!, r.line, 1, `spec.md:${r.line}`)}</small></span><span class="where">${state}</span></div>${r.waiver?.toConfirm ? verdictHtml(waiverQuestion(r.waiver)) : ''}`;
   });
   const stray = plan.unknownRules.map((t) => `<div class="pline"><span class="flag">[${esc(t.rule!)}]</span><span class="clause"><span class="flag">is no rule of spec.md</span></span><span class="where">${owner(t)}</span></div>`);
   const owned = plan.rules.filter((r) => r.owners.length === 1 && !r.waiver).length;
@@ -2035,7 +2036,7 @@ ${planRulesHtml(plan)}
 ${across.length ? `
 <h2 id="across">Decided across pieces</h2>
 <div class="cards">${across.map((s) => `<section class="card" id="${s.anchor}"><h2>${srcLink(doc!.file, s.line, 1, s.title)}</h2>${mdBlocks(s.blocks, plan)}</section>`).join('')}</div>` : ''}
-${REVIEW_SCRIPT}
+${reviewHtml(plan.feature, plan.feedback)}
 `;
   const crumb = `comprehension · plans / ${esc(plan.feature)} · <b>generated</b> from ${stories.length} stor${stories.length === 1 ? 'y' : 'ies'} at ${generatedAt}`;
   return pageHtml(`Plan — ${plan.feature}`, crumb, withIntroducedReferences(body, plan, index), `${doc ? 'each piece\'s statement and reason hand-written in plan.md' : 'no hand-written input'}; the places from the <code>planned</code> calls under ${APP} and the <code>@planned</code> comments, the tests from the tagged titles, which step a change lands in from the reference case of each narrative`, dbCss);
@@ -2173,27 +2174,25 @@ function movesHtml(plan: Plan, index: SourceIndex): string {
 /** The legend of the delta's rows. */
 const DELTA_LEGEND = 'An edit at a time: what moved in bold, why, then the lines that edit comes to, then the commits it names: a hash opens its commit in VS Code, every file it changed in one diff. <span class="dl add inline"><span class="sign">+</span></span> in the plan now, not in what you approved · <span class="dl rem inline"><span class="sign">−</span></span> approved, no longer in the plan · <b>was / now</b> one place reworded · <b>file</b>, <b>test goes</b> on a <span class="dl add inline"><span class="sign">+</span></span> line with no place in the plan: what a commit did beyond it · <b>not built</b> a planned place taken off, in a function that gained no line since, or a file its commits added nothing to · <b>taken back</b> a place that read as built, which its edit names: the code does not do what its clause said · <b>at no place</b> a function the lot changed, or lines above a template\'s first place, that no place of the plan names: shown, and asked about only when an edit names it · <b>reproduction</b>, was / now: a test you approved as the bug\'s reproduction was edited since, by more than its declaration. A place that became code is no difference: it is listed with its piece, as built.';
 
-/** The reviewer's answer to one item, and the buttons that give it. The page posts to the local app, which
- *  writes `plan-feedback.json`; opened as a file, the buttons are off and say where to open it. */
-function verdictHtml(item: ReviewItem, plan: Plan): string {
-  const given = plan.feedback[item.key];
-  const state = given ? (given.verdict === 'approved' ? `approved` : `not approved: ${given.note}`) : '';
+/** Where one item is answered: its buttons, and the place its answer is drawn in by the page's script
+ *  (`review-answers.ts`). */
+function verdictHtml(item: ReviewItem): string {
   const [yes, no, ask] = item.kind === 'question' ? ['Yes, as proposed', 'Answer…', 'Your answer'] : ['Approve', 'Not this…', 'What should change'];
-  return `<div class="verdict" data-feature="${esc(plan.feature)}" data-key="${item.key}" data-unit="${esc(item.unit)}" data-what="${esc(item.what)}" data-state="${given?.verdict ?? ''}">`
+  return `<div class="verdict" data-key="${item.key}" data-unit="${esc(item.unit)}" data-what="${esc(item.what)}" data-state="">`
     + `<button type="button" data-act="approve">${yes}</button><button type="button" data-act="open">${no}</button>`
-    + `<span class="vstate">${esc(state)}</span><span class="vhint" hidden>open this page through <code>npm run comprehension</code> to answer here</span>`
-    + `<span class="vform" hidden><textarea rows="2" placeholder="${ask}">${given?.verdict === 'refused' ? esc(given.note) : ''}</textarea><button type="button" data-act="send">Send</button></span></div>`;
+    + `<span class="vstate"></span><span class="vhint" hidden>open this page through <code>npm run comprehension</code> to answer here</span>`
+    + `<span class="vform" hidden><textarea rows="2" placeholder="${ask}"></textarea><button type="button" data-act="send">Send</button></span></div>`;
 }
 
 /** A question that stands in `plan.md`, with the reviewer's answer under it. */
-const askHtml = (item: ReviewItem, text: string, plan: Plan, id: string, commits = '') => `<div class="edit" id="${id}"><p class="ask"><span class="askmark">to confirm</span> ${text}</p>${commits}${verdictHtml(item, plan)}</div>`;
+const askHtml = (item: ReviewItem, text: string, id: string, commits = '') => `<div class="edit" id="${id}"><p class="ask"><span class="askmark">to confirm</span> ${text}</p>${commits}${verdictHtml(item)}</div>`;
 
 /** A piece's question on its card, of the plan page and of the delivery page: answered where it is stated, from
  *  the first draft on. The commits it names are listed under it: what was built the proposed way. */
 function pieceAskHtml(piece: PlanPiece, plan: Plan): string {
   const item = pieceQuestion(piece);
   const ask = piece.doc?.ask;
-  return item && ask ? askHtml(item, `<b>${planInline(ask.question, plan)}</b> ${planInline(ask.detail, plan)}`, plan, `ask-${piece.slug}`, namedCommitsHtml(ask.commits, plan, piece.slug)) : '';
+  return item && ask ? askHtml(item, `<b>${planInline(ask.question, plan)}</b> ${planInline(ask.detail, plan)}`, `ask-${piece.slug}`, namedCommitsHtml(ask.commits, plan, piece.slug)) : '';
 }
 
 /**
@@ -2209,7 +2208,7 @@ function unitDeltaHtml(d: UnitDelta, plan: Plan, index: SourceIndex): string {
   const items = editItems(d);
   const said = (c: PlanChange) => `<p class="chg"><span class="askmark">changed</span> ${c.what ? `<b>${codeInline(c.what, plan, files, index)}.</b> ` : ''}${codeInline(c.why, plan, files, index)} <small>${srcLink(plan.doc!.file, c.line, 1, 'plan.md')}</small></p>`;
   const need = d.reason === 'needed' ? `<p class="note red">Not as approved, and its section of plan.md says no <code>Changed:</code> — <code>--check</code> fails on it.</p>` : '';
-  const edits = d.edits.map((e, n) => `<div class="edit">${said(e.change)}${e.lines.length ? `<div class="plines">${deltaLinesHtml(e.lines, d, plan, index)}</div>` : ''}${namedCommitsHtml(e.change.commits, plan, piece?.slug ?? null)}${verdictHtml(items[n], plan)}</div>`).join('');
+  const edits = d.edits.map((e, n) => `<div class="edit">${said(e.change)}${e.lines.length ? `<div class="plines">${deltaLinesHtml(e.lines, d, plan, index)}</div>` : ''}${namedCommitsHtml(e.change.commits, plan, piece?.slug ?? null)}${verdictHtml(items[n])}</div>`).join('');
   // A note is drawn with its piece, as a note: it is no line to answer.
   const lines = d.unclaimed.filter((l) => !isOwnNotice(l.facet));
   // A line no edit has to name is listed with no flag: what the lot changed at no place of the plan.
@@ -2219,51 +2218,18 @@ function unitDeltaHtml(d: UnitDelta, plan: Plan, index: SourceIndex): string {
 }
 
 /** Where the review stands, and the one button that approves the plan once every item is approved and no
- *  question stands. Drawn while there is something to answer, and for a plan never approved. */
+ *  question stands: both drawn by the page's script, from the items named here. Present while there is something
+ *  to answer, and for a plan never approved. */
 function reviewBarHtml(plan: Plan): string {
   const items = reviewItems(plan);
   if (items.length === 0 && plan.approved !== null) return '';
-  const of = (verdict: string) => items.filter((i) => plan.feedback[i.key]?.verdict === verdict).length;
-  const [yes, no] = [of('approved'), of('refused')];
   const asks = items.filter((i) => i.kind === 'question').length;
-  const ready = yes === items.length && asks === 0;
-  const blocked = ready ? '' : asks ? ` ${plural(asks, 'question')} still ${asks === 1 ? 'stands' : 'stand'} in plan.md: an answer becomes a statement there first.` : ' Every item is approved first.';
+  const blocked = asks ? ` ${plural(asks, 'question')} still ${asks === 1 ? 'stands' : 'stand'} in plan.md: an answer becomes a statement there first.` : ' Every item is approved first.';
   const standing = items.length === 0 ? '<b>Nothing to answer.</b> '
-    : `<b>${plural(items.length, 'item')} to answer</b> — ${yes} approved, ${no} not approved, ${items.length - yes - no} not read. Your answers go to <code>${esc(featureFolder(plan.feature))}/${FEEDBACK_FILE}</code>; the agent reads them with <code>npm run map -- feedback ${esc(plan.feature)}</code>. `;
-  return `<div class="pbox review">${standing}`
-    + `<button type="button" id="approve-plan" data-feature="${esc(plan.feature)}"${ready ? '' : ' disabled'}>Approve the plan</button> <span id="approve-state">${blocked}</span></div>`;
+    : `<b>${plural(items.length, 'item')} to answer</b> — <span id="review-count"></span>. Your answers go to <code>${esc(featureFolder(plan.feature))}/${FEEDBACK_FILE}</code>; the agent reads them with <code>npm run map -- feedback ${esc(plan.feature)}</code>. `;
+  return `<div class="pbox review" id="review-bar" data-keys="${items.map((i) => i.key).join(' ')}" data-asks="${asks}">${standing}`
+    + `<button type="button" id="approve-plan" disabled>Approve the plan</button> <span id="review-blocked">${blocked}</span><span id="approve-state"></span></div>`;
 }
-
-/** The answers' behaviour, the same on the plan page and the delivery page. */
-const REVIEW_SCRIPT = `<script>
-(function () {
-  var served = location.protocol.indexOf('http') === 0;
-  var post = function (path, body) { return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); };
-  document.querySelectorAll('.verdict').forEach(function (box) {
-    var form = box.querySelector('.vform'), state = box.querySelector('.vstate'), area = form.querySelector('textarea');
-    if (!served) { box.querySelector('.vhint').hidden = false; box.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); return; }
-    box.addEventListener('click', function (ev) {
-      var b = ev.target.closest('button');
-      if (!b) return;
-      if (b.dataset.act === 'open') { form.hidden = false; area.focus(); return; }
-      var verdict = b.dataset.act === 'approve' ? 'approved' : 'refused', note = verdict === 'refused' ? area.value.trim() : '';
-      if (verdict === 'refused' && !note) { area.focus(); return; }
-      post('/__feedback', { feature: box.dataset.feature, key: box.dataset.key, unit: box.dataset.unit, what: box.dataset.what, verdict: verdict, note: note }).then(function (res) {
-        if (!res.ok) return res.text().then(function (t) { state.textContent = 'not saved: ' + t; });
-        box.dataset.state = verdict; form.hidden = true;
-        state.textContent = verdict === 'approved' ? 'approved' : 'not approved: ' + note;
-      });
-    });
-  });
-  var go = document.getElementById('approve-plan');
-  if (go) {
-    if (!served) go.disabled = true;
-    go.addEventListener('click', function () {
-      post('/__approve', { feature: go.dataset.feature }).then(function (res) { return res.text().then(function (t) { document.getElementById('approve-state').textContent = res.ok ? ' approved: ' + t : ' not approved: ' + t; }); });
-    });
-  }
-})();
-</script>`;
 
 // ── What is built ──
 
@@ -2485,7 +2451,7 @@ export function renderDeliveryPage(plan: Plan, stories: Story[], index: SourceIn
   const count = (d: UnitDelta) => d.facets.map((f) => `${esc(f.facet === 'sites' ? 'code' : f.facet === 'comments' ? 'tests and types' : f.facet === 'tests' ? 'tests to write' : LINE_KIND[f.facet] ?? f.facet)}${f.added.length ? ` +${f.added.length}` : ''}${f.removed.length ? ` −${f.removed.length}` : ''}`).join(', ');
   const others = delta.filter((d) => d.kind !== 'piece');
   // The rules are drawn on the plan page: a waiver to confirm is answered here too, under the bar.
-  const answers = `${reviewBarHtml(plan)}${doc.waivers.filter((w) => w.toConfirm).map((w) => askHtml(waiverQuestion(w), `<b>No test holds <span class="rule">${esc(w.rule)}</span>.</b> ${planInline(w.reason, plan)}`, plan, `ask-rule-${w.rule}`)).join('')}`;
+  const answers = `${reviewBarHtml(plan)}${doc.waivers.filter((w) => w.toConfirm).map((w) => askHtml(waiverQuestion(w), `<b>No test holds <span class="rule">${esc(w.rule)}</span>.</b> ${planInline(w.reason, plan)}`, `ask-rule-${w.rule}`)).join('')}`;
   const since = plan.approved === null
     ? `<h2 id="since">Never approved</h2><p class="pbox">On the reviewer's word: <code>${esc(typed(config.commands.tool, SELF))} --approve ${esc(plan.feature)}</code>. From then on this block lists what moved.</p>${answers}`
     : `
@@ -2506,7 +2472,7 @@ ${lot.pieces.map((slug) => deliveryPieceHtml(plan.pieces.find((x) => x.slug === 
 ${since}
 ${lots.length ? lots.map((l, i) => lotHtml(l, i + 1)).join('\n') : `<h2>No delivery yet</h2><p class="pbox">plan.md holds no "## Delivery": the tasks stage writes it.</p>`}
 ${loose.length && lots.length ? `<h2 id="loose">In no lot</h2>${ledgerHtml(plan, null, loose, index)}${loose.map((x) => deliveryPieceHtml(x, x.slug, plan, index)).join('\n')}` : ''}
-${REVIEW_SCRIPT}
+${reviewHtml(plan.feature, plan.feedback)}
 `;
   const crumb = `comprehension · plans / ${esc(plan.feature)} / delivery · <b>generated</b> from ${stories.length} stor${stories.length === 1 ? 'y' : 'ies'} at ${generatedAt}`;
   return pageHtml(`Delivery — ${plan.feature}`, crumb, withIntroducedReferences(body, plan, index), 'the lots hand-written in plan.md § "Delivery", each <code>Changed:</code> in its section; the approval read from plan.approved.json; every other line from the <code>planned</code> calls, the <code>@planned</code> comments and the tagged test titles; a piece\'s commits from git, by the line <code>Piece: feature#piece</code> of their message.');

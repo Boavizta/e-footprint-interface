@@ -196,7 +196,8 @@
   .verdict { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .3rem 0 0 .9rem; font-size: .84rem; }
   .verdict button, #approve-plan { font: 600 .8rem/1.5 system-ui, sans-serif; border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: .1rem .6rem; cursor: pointer; color: var(--ink); }
   .verdict button:hover:not(:disabled), #approve-plan:hover:not(:disabled) { border-color: var(--accent); } .verdict button:disabled, #approve-plan:disabled { color: var(--faint); cursor: default; }
-  .verdict[data-state="approved"] .vstate { color: #15803d; font-weight: 600; } .verdict[data-state="refused"] .vstate { color: #b91c1c; font-weight: 600; }
+  .verdict[data-state="saving"] .vstate { color: var(--muted); }
+  .verdict[data-state="approved"] .vstate { color: #15803d; font-weight: 600; } .verdict:is([data-state="refused"], [data-state="failed"]) .vstate { color: #b91c1c; font-weight: 600; }
   .verdict .vhint { color: var(--faint); } .verdict .vform { display: flex; gap: .4rem; align-items: flex-end; flex-basis: 100%; } .verdict .vform[hidden], .verdict .vhint[hidden] { display: none; }
   .verdict textarea { flex: 1; max-width: 44rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: .25rem .4rem; }
   .pbox.review { font-size: .9rem; } #approve-plan { margin-left: .4rem; background: var(--accent-soft); }
