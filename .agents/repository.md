@@ -74,6 +74,7 @@ ported; a bug batch is planned in pieces too (`bug-fixes`, `bug-fixes-plan`).
 | The comprehension tools' own tests | `npx vitest run comprehension_harness` |
 | The Python stack's tests | `poetry run pytest comprehension_harness/python/tests` |
 | The narrative tests | `poetry run pytest tests/narratives` |
+| The comments-only check | `python3 scripts/check_comments_only.py`, with `--from <commit>` for another commit than `HEAD` and file names for those alone (§ "Narratives") |
 | The journeys, then their pages and the spec pages | `poetry run pytest tests/e2e/journeys`, in one process and with no server started apart, then `npm run journey:render`: `specs/design/journeys-generated/<journey>.html` and `specs/features/<feature>/spec.html` |
 | The review-link extension's routes | `node --test tools/vscode-plan-review-links/extension.test.js` |
 | The links of a `plan.html` | `python3 .agents/skills/feature-implement/scripts/vscode_review_links.py <plan.html> --in-place` |
@@ -136,6 +137,55 @@ For each interaction a plan follows, say which of these it touches:
   would establish a no-response policy. It preserves the existing generic request handling and
   surfaces a regression it causes; new network-interruption behaviour waits for an approved
   feature that promotes that backlog item.
+
+## Narratives
+
+What `narrative-write` needs of this repository:
+
+- **Where a trigger enters the code**: an HTMX attribute of a template (`hx-get`, `hx-post`), a
+  link or a plain form, or a script (`htmx.ajax`, `fetch`). Its URL, under `/model_builder/` for
+  most, is matched by `e_footprint_interface/urls.py`, then `model_builder/urls.py`. Django calls
+  the view that URL names, inside the middlewares of `settings.py`: the `event` is the view's
+  first statement. A call in a template runs while Django renders the view's response. Outside a
+  request, Supervisor runs the management command `purge_expired_session_data`, and gunicorn calls
+  the hooks of `gunicorn.conf.py`, which is in no product folder and holds no site.
+- **What the recording does not show**:
+  - Anything in the browser: JavaScript has no site, and an HTMX attribute runs nothing in a
+    narrative test. A confirmation, a swap or a choice a script makes is no step. Nor is the
+    request that a response's own markup starts (`hx-trigger="load"`), unless the test sends it.
+  - The frames of Django and of the library. Between the test and a view, a stack
+    shows only this project's middlewares and view decorators. One middleware,
+    `NetworkLatencyMiddleware`, is not installed in production.
+  - What a fixture crosses: the page draws the test's own body.
+- **What is concurrent**: nothing inside a request. The product code starts no thread and awaits
+  nothing, and `gunicorn.conf.py` sets one worker and no thread. Requests can overlap across
+  scalers, and the browser can wait for several (`specs/conventions.md` § "JavaScript"); the
+  cleanup command has a process of its own. A test sends one request after another.
+- **The cap**: a site keeps its first 50 hits in each phase of a test (`MAX_HITS_PER_SITE` of
+  `comprehension_harness/python/collector.py`) and counts the rest. The check fails on a
+  narrative's case that goes over it in its body, a variant included: no case loops that much
+  over a step.
+- **What the test stands in for**: it sends its requests with pytest-django's `client`, through
+  the real URLs, middlewares and views, with the test database. The client does not check the
+  CSRF token. It sends the `HX-Request` header, which some views read, only when the test passes
+  `HTTP_HX_REQUEST="true"`. `tests/narratives/test_ai_bootstrap.py` replaces:
+  - the provider, the one paid call: `complete_mistral`, where the view imports it, by a `Mock`
+    that returns a saved answer, with a dummy key;
+  - the static files storage, whose manifest only `collectstatic` writes;
+  - with `RAISE_EXCEPTIONS`, the error response of the views that read it: the exception reaches
+    the test.
+- **What is stale once lines have moved**: not the steps, which the tools find again by their
+  sentence, unless two calls of one kind in a file say the same. The lines of a step's callers
+  stay those of the last run. `poetry run pytest tests/narratives` records them again, then
+  `npm run comprehension:render` draws the pages. The stories of the other tests are refreshed by
+  `poetry run pytest --ignore=tests/e2e`.
+- **The rules for comments**: `specs/conventions.md` § "Code style" → "Python".
+- **The comments-only check** compares each Python file on disk, staged or not, with `HEAD` or
+  the commit `--from` names. It exits with 1 when one has more than a change of comments,
+  docstrings and blank lines. The script's docstring says what counts as a docstring, and which
+  comments and docstrings are code because a tool reads them. It reads Python only: in a
+  template, a script or a stylesheet, read the diff. Its tests are
+  `tests/unit_tests/test_check_comments_only.py`.
 
 ## Lots
 
