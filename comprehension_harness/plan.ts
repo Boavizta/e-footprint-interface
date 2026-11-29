@@ -471,6 +471,18 @@ export function overSentenceBudget(sentence: string): string[] {
   return over;
 }
 
+/** An arrival's sentence, and a step's `via`: words at most. Neither holds a bold, which is the step's rule. */
+export const ARRIVAL_BUDGET = { sentence: 25, via: 40 } as const;
+
+/** What one of them is over, one line per budget; empty when it is within both. */
+export function overArrivalBudget(kind: keyof typeof ARRIVAL_BUDGET, text: string): string[] {
+  const over: string[] = [];
+  const n = words(text);
+  if (n > ARRIVAL_BUDGET[kind]) over.push(`takes ${n} words, and the budget is ${ARRIVAL_BUDGET[kind]}`);
+  if (/\*\*/.test(text)) over.push('holds a bold, and the bold is the step\'s rule');
+  return over;
+}
+
 export interface PlanDoc {
   file: string;
   title: string;

@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { parseIntent, sluggedItems } from '../intent-md';
 import {
   commitBlocks, commitsNamed,
-  BUDGET, SENTENCE_BUDGET, overSentenceBudget,
+  ARRIVAL_BUDGET, BUDGET, SENTENCE_BUDGET, overArrivalBudget, overSentenceBudget,
   assemblePlans, findings, parseTag, parseTodoTitle, replaceSlugRefs, rulesOf, slugRefs, todosByTier,
   lotLeft, planDocOf, reviewItems, writeAcceptedAnswers, snapshotOf, approvalRefusal, builtLandings, idsToKeep, landingsToFreeze, markOf, chainsToFreeze, fixedChains, changedAway,
   type FeatureDocs, type FrozenLanding, type FunctionLines, type Hunk, type PlanFeedback, type PieceCommit, type PlanBaseline, type PlanInput, type PlanSite, type PlanTodo, type StaticSite,
@@ -1552,6 +1552,15 @@ describe('the commits of a piece, in blocks that each read as one diff', () => {
 
   it('throws on a commit the history read does not hold: it cannot be placed', () => {
     expect(() => commitBlocks([a, b], [touch(a)])).toThrow('holds no commit bbb');
+  });
+});
+
+describe('overArrivalBudget', () => {
+  it.each(['sentence', 'via'] as const)('holds its %s to its words, and to no bold', (kind) => {
+    const of = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
+    expect(overArrivalBudget(kind, of(ARRIVAL_BUDGET[kind]))).toEqual([]);
+    expect(overArrivalBudget(kind, of(ARRIVAL_BUDGET[kind] + 1))).toEqual([`takes ${ARRIVAL_BUDGET[kind] + 1} words, and the budget is ${ARRIVAL_BUDGET[kind]}`]);
+    expect(overArrivalBudget(kind, 'The **rows** answer.')).toEqual([expect.stringContaining('holds a bold')]);
   });
 });
 
