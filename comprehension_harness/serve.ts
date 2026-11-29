@@ -2,7 +2,11 @@
  * The local app's server (`dev.ts` starts it): the generated pages, the stream that keeps the open ones current,
  * and the reviewer's answers.
  *
- * **Saving an answer renders nothing.** A render holds this process for seconds, and an answer changes no page:
+ * **Nothing here holds the process.** A page asked for while the server is busy does not open, so what takes
+ * seconds is asked of the app and answered later: a render (`rerender`), and the approval of a plan (`approve`),
+ * which reads the source.
+ *
+ * **Saving an answer renders nothing.** A render takes seconds, and an answer changes no page:
  * it is data each page is served with (`review-answers.ts`). The open pages are told of it on the stream and
  * draw it themselves. A page whose stream opens is first sent the answers saved by then: one saved between
  * the page's load and its stream would otherwise not show on it. Approving the plan does render: it rewrites
@@ -62,8 +66,9 @@ export interface PagesApp {
   answers(feature: string): PlanFeedback;
   /** Throws, saying why, on an answer it refuses. */
   save(answer: SentAnswer): void;
-  /** Approves the plan and says what it wrote; throws, saying why, when it refuses. */
-  approve(feature: string): string;
+  /** Approves the plan and says what it wrote; rejects, saying why, when it refuses. */
+  approve(feature: string): Promise<string>;
+  /** Asks for a render, and does not wait for it. */
   rerender(reason: string): void;
 }
 
@@ -80,7 +85,7 @@ export function pagesServer(app: PagesApp): { server: Server; reload(): void } {
   };
 
   /** One request of a page that answers; what it says back. */
-  function answered(path: string, body: string): string {
+  async function answered(path: string, body: string): Promise<string> {
     if (app.outdated()) throw new Error(OUTDATED_NOTE);
     const sent = JSON.parse(body) as SentAnswer;
     if (path === '/__approve') return app.approve(sent.feature);
@@ -110,16 +115,13 @@ export function pagesServer(app: PagesApp): { server: Server; reload(): void } {
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
       req.on('end', () => {
         const body = Buffer.concat(chunks).toString('utf8');
-        let said: string;
-        try {
-          said = answered(url.pathname, body);
-        } catch (err) {
+        answered(url.pathname, body).then((said) => {
+          res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(said);
+          if (url.pathname === '/__approve') app.rerender('plan approved');
+          else tell(answerEvent(JSON.parse(body) as SentAnswer));
+        }, (err: unknown) => {
           res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end(err instanceof Error ? err.message : String(err));
-          return;
-        }
-        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(said);
-        if (url.pathname === '/__approve') app.rerender('plan approved');
-        else tell(answerEvent(JSON.parse(body) as SentAnswer));
+        });
       });
       return;
     }

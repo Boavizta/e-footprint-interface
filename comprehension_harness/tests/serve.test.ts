@@ -6,9 +6,11 @@ import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PlanFeedback } from '../plan';
 import { reviewHtml } from '../review-answers';
+import { oneAtATime } from '../dev';
 import { OUTDATED_NOTE, pagesServer, type PagesApp } from '../serve';
 
-// The local app's server over a temporary folder, its render and its answers file in memory.
+// The local app's server over a temporary folder, its render and its answers file in memory; then what keeps
+// the app's renders to one at a time.
 
 const ANSWER = { feature: 'gift-cards', key: '0a1b2c3d', unit: '#cut', what: 'The cap is two', verdict: 'approved', note: '' };
 
@@ -32,7 +34,7 @@ beforeEach(async () => {
       if (verdict === 'refused' && !note) throw new Error('say what should change');
       answers = { ...answers, [key]: { unit, what, verdict: verdict as 'approved' | 'refused', note, at: '' } };
     },
-    approve: vi.fn(() => 'plan.approved.json written'),
+    approve: vi.fn(async () => 'plan.approved.json written'),
     rerender: vi.fn(),
   };
   served = pagesServer(app);
@@ -167,4 +169,37 @@ it('says why a page fails, and goes on serving', async () => {
 
   app.answers = read;
   expect((await fetch(`${base}/plan.html`)).status).toBe(200);
+});
+
+it('renders once more for all that was saved during a render, with the last reason', () => {
+  const started: string[] = [];
+  const renders = oneAtATime((reason) => started.push(reason));
+
+  renders.ask('start');
+  renders.ask('a save');
+  renders.ask('another save');
+  expect(started).toEqual(['start']);
+
+  renders.done();
+  expect(started).toEqual(['start', 'another save']);
+
+  renders.done();
+  renders.ask('a commit');
+  expect(started).toEqual(['start', 'another save', 'a commit']);
+});
+
+it('waits for the approval of a plan, which the app answers later, and says a refusal with its reason', async () => {
+  // The app's answer to the approval, handed over once the server has asked for it.
+  const asked = new Promise<(said: string) => void>((ask) => { app.approve = () => new Promise((answer) => { ask(answer); }); });
+  const sent = send('/__approve', { feature: 'gift-cards' });
+  const answer = await asked;
+  // The server answers other requests while the approval is read.
+  expect((await fetch(`${base}/plan.html`)).status).toBe(200);
+  answer('plan.approved.json written');
+  expect(await (await sent).text()).toBe('plan.approved.json written');
+
+  app.approve = () => Promise.reject(new Error('2 items are not approved'));
+  const refused = await send('/__approve', { feature: 'gift-cards' });
+  expect({ status: refused.status, said: await refused.text() }).toEqual({ status: 400, said: '2 items are not approved' });
+  expect(app.rerender).toHaveBeenCalledTimes(1);
 });

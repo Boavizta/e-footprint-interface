@@ -366,6 +366,7 @@ function pieceText(plan, piece, code, whole = false, printed = new Map()) {
   if (done && !whole) return [...out, ...builtLine, ...(writtenTests.length ? ['  tests:', ...writtenTests] : []), ...besideLines, ...pieceNotes];
   if (piece.doc) {
     out.push(...blockLines(piece.doc.why, '  why: '));
+    out.push(...(piece.doc.confirmed ?? []).map((c) => `  confirmed: ${c.text}`));
     if (piece.doc.ask) out.push(`  TO CONFIRM: ${piece.doc.ask.question}${piece.doc.ask.detail ? ` ${piece.doc.ask.detail}` : ''}${piece.doc.ask.commits.length ? `  · git show ${piece.doc.ask.commits.join(', ')}` : ''}`);
     out.push(...pieceNotes);
   } else if (plan.doc) out.push(`  (no section "## #${piece.slug}" in ${plan.doc.file}: the piece has no statement)`);

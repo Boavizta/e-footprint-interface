@@ -62,7 +62,7 @@ crossed by the narrative. A collector that records the test body alone omits the
 | `hits` | The calls crossed, in order |
 | `reproduction` | Optional. The test is declared to fail today, for a bug its piece fixes: it has a story whatever it crossed |
 | `failure` | Optional. How the test failed, of a failure the run expected too: `{ message, file, line }` |
-| `capped` | Optional. `[{ file, line, phase?, kept, omitted }]`: a site keeps its first 50 hits per phase and counts the rest. A `built` call keeps its first hit per phase and counts nothing: one crossing tells where the place lands. Without phases, the limits apply to the test |
+| `capped` | Optional. `[{ file, line, phase?, kept, omitted }]`: a site keeps its first hits per phase, up to a cap the stack sets, and counts the rest. A `built` call keeps its first hit per phase and counts nothing: one crossing tells where the place lands. Without phases, the limits apply to the test |
 
 A hit:
 
