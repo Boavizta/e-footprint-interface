@@ -66,8 +66,7 @@ which nothing draws. Their wrappers override `list_containers_and_attr_name_in_l
 (`edge_computer_cpu_component.py:6`, `edge_computer_ram_component.py:6`, `edge_appliance_component.py:8`), and the
 climb believes them (`model_builder/adapters/canvas.py:25`). **So one premise of the decision is wrong**: the function
 leaves out the parts of a process or of an external API, but not these three. With only the service fix, deleting any
-edge computer lists "edge computer CPU component (1), edge computer RAM component (1)", and any appliance "edge
-appliance component (1)". Nothing shows it today, so today's run of the reproduction crosses none of these lines.
+edge computer lists its CPU and RAM components, and any appliance its component. Nothing shows it today, so today's run of the reproduction crosses none of these lines.
 
 ## The listing rule
 
@@ -85,12 +84,12 @@ The presenter filters the deleted ones with `has_canvas_card`, then counts each 
   is `True` for all five before. Asked of the copy after, it is `False` for all five, as their parents are gone. The
   request's own model is untouched, so it is the one to ask.
 - **Order.** Deleted types come in the reverse of the order in which the model loads its classes, so a type comes
-  before those it refers to ("usage journey step (1), job (1)"). Kept types follow the order of the cards. Neither
-  depends on the hash seed (three seeds run).
+  before those it refers to (a usage journey step, then its jobs). Kept types follow the order of the cards. Within a
+  type, names are in alphabetical order. None of it depends on the hash seed (three seeds run).
 - **Labels.** Of the classes that can have a card, only `RecurrentEdgeStorageNeed` has no label: its type would read
-  "recurrentedgestorageneed (1)". It needs "Recurrent edge storage need". No two classes share a label. Labels are put
-  in lower case, except words all in capitals: "GPU job", "CPU component", "gen AI job", "external API". `.lower()`
-  alone gives "gpu job" and "gen ai job" (C). The "this …" of the second line follows the same rule.
+  "RecurrentEdgeStorageNeed". It needs "Recurrent edge storage need". No two classes share a label. A type starts its
+  item with its label as it is written ("GPU job: Render"), so no rule of capitals is needed. Only the "this …" of the
+  second heading is in lower case.
 
 **What was run.** 121 deletions, with the stand-in (the service answer is patched in `has_canvas_card` only): every
 deletable object with a card, in four built models and the three examples of the interface. They cover:
@@ -110,7 +109,7 @@ Where the rule says little, or may surprise. These follow from what is decided:
   and a pattern's unshared devices, network and country. The `EdgeStorage` of a custom device has a card, and is listed.
 - **Only direct children are listed as kept.** When a deleted step's job is kept, deleting the journey lists the step,
   and says nothing of the job.
-- **Objects are counted, not cards.** A job that two steps of the journey show reads "job (1)".
+- **Objects are named, not cards.** A job that two steps of the journey show is named once.
 - **"along with any counts there"** has nothing to name where children have no count (the functions of an edge journey,
   the device needs of a function). "Any" keeps it true.
 - **A pattern never lists its journeys as kept**: it does not nest them (`accordion_children` is `[]`).
@@ -173,18 +172,18 @@ cannot be computed is not blocked: with a server over its capacity, the confirma
 pattern that caused it succeeded.
 
 ## Reproduction
-- `tests/unit_tests/adapters/views/test_views_deletion.py` › `a delete confirmation lists the cards that also go and
+- `tests/unit_tests/adapters/views/test_views_deletion.py` › `a delete confirmation names the cards that also go and
   the nested children kept, as the deletion does` — `bug-fixes-2026-10#confirmation-tells-the-deletion`, Python unit,
   at the two views; fails on `dev@6bb0db79` with `--runxfail`:
   ```
   Differing items:
-  {'Rack': 'all 2 go; gone: none'} != {'Rack': 'asks | edge device group keeps edge device group (1), edge device (1); gone: none'}
-  {'Buy': 'all 2 go; gone: GPU job'} != {'Buy': 'asks + GPU job (1) | usage journey step keeps job (1); gone: GPU job'}
-  {'Sync': 'all 1 go; gone: none'} != {'Sync': 'asks | usage journey step keeps job (1); gone: none'}
-  {'Send': 'all 1 go; gone: Report, Server need'} != {'Send': 'asks + recurrent server need (1), job (1); gone: Report, Server need'}
-  {'Device need': 'all 1 go; gone: Storage need'} != {'Device need': 'asks + recurrent edge storage need (1); gone: Storage need'}
-  {'Home': 'mirrored 2; gone: Home job'} != {'Home': 'mirrored 2 + job (1); gone: Home job'}
-  {'Video server': 'asks; gone: Streaming, Video disk'} != {'Video server': 'asks + video streaming application (1); gone: Streaming, Video disk'}
+  {'Rack': 'all 2 go; gone: none'} != {'Rack': 'asks | edge device group keeps Edge device group: Shelf Edge device: Sensor; gone: none'}
+  {'Buy': 'all 2 go; gone: Render'} != {'Buy': 'asks + GPU job: Render | usage journey step keeps Job: Shared job; gone: Render'}
+  {'Sync': 'all 1 go; gone: none'} != {'Sync': 'asks | usage journey step keeps Job: Upload; gone: none'}
+  {'Send': 'all 1 go; gone: Alert, Report, Server need'} != {'Send': 'asks + Recurrent server need: Server need Job: Alert, Report; gone: Alert, Report, Server need'}
+  {'Device need': 'all 1 go; gone: Storage need'} != {'Device need': 'asks + Recurrent edge storage need: Storage need; gone: Storage need'}
+  {'Home': 'mirrored 2; gone: Home job'} != {'Home': 'mirrored 2 + Job: Home job; gone: Home job'}
+  {'Video server': 'asks; gone: Streaming, Video disk'} != {'Video server': 'asks + Video streaming application: Streaming; gone: Streaming, Video disk'}
   ```
 
 Each observation sets what the dialog says beside what the deletion removed. The dialog's whole text is read, without
@@ -196,16 +195,18 @@ of the saved objects deleted with it, card or not.
 | Deletion | What it holds |
 |---|---|
 | `Rack` | The report: a group's members, of two types, are kept |
-| `Buy` | A, with a shared job; C, with the other type and its capitals. A journey with a shared step follows the same rule: not added |
+| `Buy` | A, with a shared job; C, with the other type. A journey with a shared step follows the same rule: not added |
 | `Sync` | B: the job is also in a server need. The opposite direction is in `Send`, whose `Upload` stays |
-| `Send` | E: a job two levels down, and the order of the types |
+| `Send` | E: jobs two levels down, two names of one type, and the order of the types |
 | `Home` | D: a mirrored step, and its unshared job |
 | `Device need` | C: the missing label |
 | `Video server` | E: the service is listed, the storage is not |
 | `Pattern` | Its device, network and country go, and are not listed (right today) |
 | `Computer`, `Appliance` | Nothing to say: their parts go, and are not listed (right today) |
 
-Seven observations fail today, all because of this bug. Run with the stand-in, and with parts of it left out:
+Seven observations fail today, all because of this bug. Run with the stand-in, and with parts of it left out. The
+first row was run again on the test as it stands, in a scratch copy with the fix applied. The others were run on its
+earlier version, which had the same cases and read "type (number)":
 
 | Applied from outside the tree | Reproduction |
 |---|---|
@@ -214,7 +215,6 @@ Seven observations fail today, all because of this bug. Run with the stand-in, a
 | The same, with the overrides kept and no guard | fails on `Computer` and `Appliance` alone |
 | Without the service fix | fails on `Video server` alone |
 | Without the new label | fails on `Device need` alone |
-| With labels in `.lower()` | fails on `Buy` alone |
 
 **The service observation can stay.** Today the confirmation says nothing of the service, because it only knows direct
 children: this bug. It is one failure of seven. It needs `#services-have-cards` built first, which is the lots' order.
@@ -229,8 +229,8 @@ fix.
 One piece. Both lists come from the same comparison, and replace the same message.
 
 - `#confirmation-tells-the-deletion` — a delete confirmation always runs the deletion on a throwaway copy of the model.
-  After its question, it lists the cards that also go and the nested children that stay. This takes the new label, the
-  rule of capitals, and the removal of the three overrides.
+  After its question, it lists the cards that also go and the nested children that stay. This takes the new label and the
+  removal of the three overrides.
 
 Refused:
 - **Filtering the children by the cascade's flag**: it corrects groups alone, and writes a rule of the cascade twice.
@@ -334,12 +334,13 @@ Settled by the user on 2026-11-30:
 - **How.** `check_can_delete` always runs the deletion on a throwaway copy, as it did when simplified inputs were
   selected, and compares the objects before and after. One run serves both uses. No rule of the cascade is written a
   second time.
-- **Text.** Today's question, or today's mirrored message, stays first. Then up to two lines, the same for every class,
-  each shown only when it has something to say:
-  - "Also deleted: usage journey step (1), job (1)"
-  - "Kept, but removed from this usage journey, along with any counts there: usage journey step (1)"
+- **Text.** Today's question, or today's mirrored message, stays first. Then up to two lists, the same for every class,
+  each shown only when it has something to say, under these headings:
+  - "Also deleted:"
+  - "Kept, but removed from this usage journey, along with any counts there:"
 
-  Each type reads "type (number)" under its own label, with no plural. The "associated with N … This action will delete
+  Each type is an item: its own label, then the names of its objects ("Job: Alert, Report"). Names replaced numbers,
+  which would not say which objects are lost. The "associated with N … This action will delete
   them all" message and its "used in other …" line go.
 - **What is listed.** "Also deleted" has the deleted objects that have a card, at every depth, without the object
   itself. "Kept" has the direct nested children that are not deleted.

@@ -140,7 +140,8 @@ class DeleteObjectUseCase:
                     for attribute, setting in attributes.items() if setting["included"]]
         removed_fields = []
         planned("bug-fixes-2026-10#confirmation-tells-the-deletion:trial",
-                "The trial always runs: the objects it deletes and the direct children it keeps replace the count.",
+                "The deletion always runs on a copy: objects whose id the copy no longer has are deleted; direct "
+                "children it still has are kept.",
                 lambda: {"deleting": web_obj.name, "counted_as_deleted": len(accordion_children),
                          "trial_runs": bool(selected)},
                 expect={"trial_runs": True})

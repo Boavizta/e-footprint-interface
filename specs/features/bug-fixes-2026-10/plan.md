@@ -64,11 +64,11 @@ Changed: **The group's warning joins the plan, fixed for every deletion.** Task 
 
 ## #confirmation-tells-the-deletion
 
-A delete confirmation says what the deletion does, for every object: the cards that also go, and the direct children kept, by type and number.
+A delete confirmation says what the deletion does, for every object: the cards that also go, and the direct children kept, named under their type.
 
-Today it counts the children without asking the deletion. The trial run for Simplified inputs knows; rules written twice drift. The presenter asks which objects have a card, before they go. Labels are in lower case, acronyms kept. Refused: a guard for built-in parts in the canvas check, a second rule. A failing trial and grouped members take tested paths.
+Today it counts the children without asking the deletion. The trial run for Simplified inputs knows; rules written twice drift. The presenter asks which objects have a card, before they go. Counts would not say which are lost. Refused: a guard for built-in parts in the canvas check, a second rule. A failing trial and grouped members take tested paths.
 
-To confirm: **The design page is edited by hand.** `build-a-model.html` quotes, draws or describes the old warning in eight places, and each takes the two lines. The alternative is the port the workflow proposes by default: the page's flows become generated journeys, as a piece and a lot of their own. That is much more work than this fix.
+To confirm: **The design page is edited by hand.** `build-a-model.html` quotes, draws or describes the old warning in eight places, and each takes the two lists. The alternative is the port the workflow proposes by default: the page's flows become generated journeys, as a piece and a lot of their own. That is much more work than this fix.
 
 ## Bug: A device or a subgroup held by a group cannot be deleted
 

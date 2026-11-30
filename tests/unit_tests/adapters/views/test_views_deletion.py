@@ -104,7 +104,7 @@ def cascades_system_data():
     gpu_server = GPUServer.from_defaults("GPU server", storage=Storage.from_defaults("GPU disk"))
     shared_job, upload = Job.from_defaults("Shared job", server=server), Job.from_defaults("Upload", server=server)
     home = UsageJourneyStep.from_defaults("Home", jobs=counts(Job.from_defaults("Home job", server=server)))
-    buy = UsageJourneyStep.from_defaults("Buy", jobs=counts(GPUJob.from_defaults("GPU job", server=gpu_server), shared_job))
+    buy = UsageJourneyStep.from_defaults("Buy", jobs=counts(GPUJob.from_defaults("Render", server=gpu_server), shared_job))
     browse = UsageJourneyStep.from_defaults("Browse", jobs=counts(shared_job))
     sync = UsageJourneyStep.from_defaults("Sync", jobs=counts(upload))
     usage_pattern = UsagePattern(
@@ -120,7 +120,8 @@ def cascades_system_data():
     device_need = RecurrentEdgeDeviceNeed(
         "Device need", edge_device=sensor, recurrent_edge_component_needs=[storage_need])
     server_need = RecurrentServerNeed.from_defaults(
-        "Server need", edge_device=sensor, jobs=counts(upload, Job.from_defaults("Report", server=server)))
+        "Server need", edge_device=sensor, jobs=counts(
+            upload, Job.from_defaults("Report", server=server), Job.from_defaults("Alert", server=server)))
     edge_functions = [
         EdgeFunction("Store", recurrent_edge_device_needs=[device_need], recurrent_server_needs=[]),
         EdgeFunction("Send", recurrent_edge_device_needs=[], recurrent_server_needs=[server_need])]
@@ -295,7 +296,7 @@ def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data
                     "edge lists not redrawn for": [], "a card that is not there removed for": []}
 
 
-@reproduces("bug-fixes-2026-10#confirmation-tells-the-deletion: a delete confirmation lists the cards that also go and "
+@reproduces("bug-fixes-2026-10#confirmation-tells-the-deletion: a delete confirmation names the cards that also go and "
             "the nested children kept, as the deletion does")
 @pytest.mark.django_db
 def test_delete_confirmation_tells_what_the_deletion_does(client, cascades_system_data):
@@ -324,13 +325,13 @@ def test_delete_confirmation_tells_what_the_deletion_does(client, cascades_syste
         seen[name] = f"{says}; gone: {', '.join(gone) or 'none'}" if object_id not in after else "not deleted"
 
     assert seen == {
-        "Rack": "asks | edge device group keeps edge device group (1), edge device (1); gone: none",
-        "Buy": "asks + GPU job (1) | usage journey step keeps job (1); gone: GPU job",
-        "Sync": "asks | usage journey step keeps job (1); gone: none",
-        "Send": "asks + recurrent server need (1), job (1); gone: Report, Server need",
-        "Home": "mirrored 2 + job (1); gone: Home job",
-        "Device need": "asks + recurrent edge storage need (1); gone: Storage need",
-        "Video server": "asks + video streaming application (1); gone: Streaming, Video disk",
+        "Rack": "asks | edge device group keeps Edge device group: Shelf Edge device: Sensor; gone: none",
+        "Buy": "asks + GPU job: Render | usage journey step keeps Job: Shared job; gone: Render",
+        "Sync": "asks | usage journey step keeps Job: Upload; gone: none",
+        "Send": "asks + Recurrent server need: Server need Job: Alert, Report; gone: Alert, Report, Server need",
+        "Home": "mirrored 2 + Job: Home job; gone: Home job",
+        "Device need": "asks + Recurrent edge storage need: Storage need; gone: Storage need",
+        "Video server": "asks + Video streaming application: Streaming; gone: Streaming, Video disk",
         "Pattern": "asks; gone: Germany, Mobile, Phone",
         "Computer": "asks; gone: Computer CPU, Computer RAM, SSD",
         "Appliance": "asks; gone: Appliance appliance",
