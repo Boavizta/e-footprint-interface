@@ -1,7 +1,6 @@
 from model_builder.domain.entities.web_abstract_modeling_classes.modeling_object_web import ModelingObjectWeb
 from model_builder.domain.entities.web_core.hardware.edge.edge_group_member_mixin import EdgeGroupMemberMixin
 from model_builder.domain.services.group_membership_service import PARENT_GROUP_MEMBERSHIPS_FIELD
-from model_builder.narrate import planned
 
 
 class EdgeDeviceGroupWeb(EdgeGroupMemberMixin, ModelingObjectWeb):
@@ -52,14 +51,6 @@ class EdgeDeviceGroupWeb(EdgeGroupMemberMixin, ModelingObjectWeb):
         side_effects.oob_regions.append(OobRegion("edge_device_lists"))
         side_effects.replaces_primary_render = True
         return side_effects
-
-    def delete_side_effects(self):
-        planned.remove("bug-fixes-2026-10#deleted-member-redraws-lists",
-                       "`EdgeGroupMemberMixin` holds it, for devices and subgroups alike.")
-        from model_builder.domain.oob_region import OobRegion
-        regions = super().delete_side_effects()
-        regions.append(OobRegion("edge_device_lists"))
-        return regions
 
     def _build_group_entry(self, obj, count):
         from model_builder.domain.efootprint_to_web_mapping import wrap_efootprint_object

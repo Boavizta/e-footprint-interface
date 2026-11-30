@@ -16,7 +16,7 @@ from model_builder.adapters.ui_config.constraint_messages import CONSTRAINT_MESS
 from model_builder.adapters.views.data_status import append_workspace_storage_status
 from model_builder.application.use_cases import CreateObjectOutput, EditObjectOutput, DeleteObjectOutput
 from model_builder.application.use_cases.delete_object import DeleteCheckResult
-from model_builder.narrate import built, planned
+from model_builder.narrate import built
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -334,14 +334,10 @@ class HtmxPresenter:
             return self._build_oob_response(html_updates, toast_and_highlight_data,
                                             extra_settle_triggers=extra_settle)
 
-        planned("bug-fixes-2026-10#deleted-member-redraws-lists:card-removal",
-                "When the edge lists are redrawn, no card is removed by its id: the redraw takes it off.",
-                lambda: {"deleted": output.deleted_object_name, "removed_id": output.web_id,
-                         "removes_by_id": not canvas_oob,
-                         "redraws_edge_lists": any(region.key == "edge_device_lists" for region in output.oob_regions)},
-                expect={"removes_by_id": False, "redraws_edge_lists": True})
-        # Delete before targeted list replacements, which may also remove the card.
-        card_delete = "" if canvas_oob else f'<div id="{output.web_id}" hx-swap-oob="delete"></div>'
+        built("bug-fixes-2026-10#deleted-member-redraws-lists:card-removal")
+        # A redraw of the canvas or of the edge lists takes the card off: a member's card bears its group's id.
+        redraws_edge_lists = any(region.key == "edge_device_lists" for region in output.oob_regions)
+        card_delete = "" if canvas_oob or redraws_edge_lists else f'<div id="{output.web_id}" hx-swap-oob="delete"></div>'
         return self._build_oob_response(
             card_delete + render_oob_regions(self.model_web, output.oob_regions), toast_and_highlight_data,
             extra_settle_triggers=extra_settle)

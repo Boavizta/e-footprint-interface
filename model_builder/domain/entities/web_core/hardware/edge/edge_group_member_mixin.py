@@ -29,8 +29,11 @@ class EdgeGroupMemberMixin:
     # @planned bug-fixes-2026-10#group-membership-never-blocks A can_delete hook names as blocking each
     # container that is not one of the object's parent_groups.
 
-    # @planned bug-fixes-2026-10#deleted-member-redraws-lists The delete_side_effects of EdgeDeviceGroupWeb moves
-    # here: deleting a device redraws the edge lists too.
+    def delete_side_effects(self):
+        from model_builder.domain.oob_region import OobRegion
+        regions = super().delete_side_effects()
+        regions.append(OobRegion("edge_device_lists"))
+        return regions
 
     @classmethod
     def pre_delete(cls, web_obj, model_web):

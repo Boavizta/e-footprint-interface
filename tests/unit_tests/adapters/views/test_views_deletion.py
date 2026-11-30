@@ -267,7 +267,7 @@ def test_group_members_are_deleted_through_their_confirmation(client, rack_syste
     }
 
 
-@reproduces("bug-fixes-2026-10#deleted-member-redraws-lists: deleting a group member redraws the edge lists, and removes no "
+@titled("bug-fixes-2026-10#deleted-member-redraws-lists: deleting a group member redraws the edge lists, and removes no "
             "card the canvas does not hold")
 @pytest.mark.django_db
 def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data, settings):
