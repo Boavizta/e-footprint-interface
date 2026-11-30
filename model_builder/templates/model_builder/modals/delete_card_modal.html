@@ -23,7 +23,15 @@
 {% endblock %}
 
 {% block additional_warning %}
-    {% planned "bug-fixes-2026-10#confirmation-tells-the-deletion:dialog-lines" "The two lists stand here, above the Simplified inputs warning: a label, then names in alphabetical order." deleting=obj.name %}
+    {% built "bug-fixes-2026-10#confirmation-tells-the-deletion:dialog-lines" %}
+    {% if also_deleted %}
+        <p>Also deleted:</p>
+        <ul class="text-start">{% for item in also_deleted %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if kept_children %}
+        <p>Kept, but removed from this {{ deleted_label }}, along with any counts there:</p>
+        <ul class="text-start">{% for item in kept_children %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
     {% if selected_fields_removed %}
         <p>These inputs will also be removed from Simplified inputs:</p>
         <ul class="text-start">{% for label in selected_fields_removed %}<li>{{ label }}</li>{% endfor %}</ul>

@@ -8,7 +8,7 @@ from typing import Dict, Any, List, Optional
 
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from model_builder.domain.oob_region import OobRegion
-from model_builder.narrate import planned
+from model_builder.narrate import built, planned
 
 
 @dataclass
@@ -22,15 +22,10 @@ class DeleteObjectInput:
 class DeleteCheckResult:
     """Result of checking if an object can be deleted."""
     can_delete: bool
-
-    # @planned bug-fixes-2026-10#confirmation-tells-the-deletion The three accordion fields and is_list_or_dict_deletion go: the
-    # objects also deleted and the children kept take their place.
-
-    is_list_or_dict_deletion: bool = False
     blocking_containers: List[str] = field(default_factory=list)
-    has_accordion_children: bool = False
-    accordion_children_count: int = 0
-    accordion_children_class_type: str = ""  # Raw class type for presenter to resolve label
+    # Web objects of the request's model, which still holds them: the presenter asks which have a card.
+    also_deleted: list = field(default_factory=list)  # In the reverse of the model's loading order
+    kept_children: list = field(default_factory=list)  # Direct nested children the deletion leaves, in card order
     is_mirrored: bool = False
     mirrored_count: int = 0
     selected_fields_removed: list = field(default_factory=list)
@@ -124,11 +119,6 @@ class DeleteObjectUseCase:
                     blocking_containers=blocking_names,
                 )
 
-        # Check for accordion children
-        accordion_children = web_obj.accordion_children
-        has_children = len(accordion_children) > 0
-        children_class_type = accordion_children[0].class_as_simple_str if has_children else ""
-
         # Check for mirroring
         mirrored_cards = web_obj.mirrored_cards
         is_mirrored = len(mirrored_cards) > 1
@@ -138,25 +128,20 @@ class DeleteObjectUseCase:
         definition = normalize_definition(self.model_web.repository.interface_config.get("simplified_inputs"))
         selected = [FieldAddress(owner, attribute) for owner, attributes in definition["fields"].items()
                     for attribute, setting in attributes.items() if setting["included"]]
-        removed_fields = []
-        planned("bug-fixes-2026-10#confirmation-tells-the-deletion:trial",
-                "The deletion always runs on a copy: objects whose id the copy no longer has are deleted; direct "
-                "children it still has are kept.",
-                lambda: {"deleting": web_obj.name, "counted_as_deleted": len(accordion_children),
-                         "trial_runs": bool(selected)},
-                expect={"trial_runs": True})
-        if selected:
-            preview = ModelWeb(self.model_web.repository, system_data=self.model_web.to_json(save_computed_state=False))
-            DeleteObjectUseCase(preview, self.catalog_factory)._delete(DeleteObjectInput(object_id))
-            removed_fields = [address for address in selected if address.object_id not in preview.flat_efootprint_objs_dict]
+        built("bug-fixes-2026-10#confirmation-tells-the-deletion:trial")
+        preview = ModelWeb(self.model_web.repository, system_data=self.model_web.to_json(save_computed_state=False))
+        DeleteObjectUseCase(preview, self.catalog_factory)._delete(DeleteObjectInput(object_id))
+        remaining_ids = preview.flat_efootprint_objs_dict.keys()
+        also_deleted = [self.model_web.get_web_object_from_efootprint_id(efootprint_id)
+                        for efootprint_id in reversed(self.model_web.flat_efootprint_objs_dict.keys())
+                        if efootprint_id not in remaining_ids and efootprint_id != object_id]
+        kept_children = [child for child in web_obj.accordion_children if child.efootprint_id in remaining_ids]
 
         return DeleteCheckResult(
             can_delete=True,
-            selected_fields_removed=removed_fields,
-            is_list_or_dict_deletion=bool(list_or_dict_containers),
-            has_accordion_children=has_children,
-            accordion_children_count=len(accordion_children),
-            accordion_children_class_type=children_class_type,
+            selected_fields_removed=[address for address in selected if address.object_id not in remaining_ids],
+            also_deleted=also_deleted,
+            kept_children=kept_children,
             is_mirrored=is_mirrored,
             mirrored_count=len(mirrored_cards),
         )

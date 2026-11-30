@@ -34,7 +34,7 @@ from efootprint.core.usage.usage_journey_step import UsageJourneyStep
 from efootprint.core.usage.usage_pattern import UsagePattern
 from pint import Quantity
 
-from comprehension_harness.python.declare import reproduces
+from comprehension_harness.python.declare import reproduces, titled
 from model_builder.adapters.repositories import InMemorySystemRepository, SessionSystemRepository
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from tests.fixtures.system_builders import create_hourly_usage
@@ -296,7 +296,7 @@ def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data
                     "edge lists not redrawn for": [], "a card that is not there removed for": []}
 
 
-@reproduces("bug-fixes-2026-10#confirmation-tells-the-deletion: a delete confirmation names the cards that also go and "
+@titled("bug-fixes-2026-10#confirmation-tells-the-deletion: a delete confirmation names the cards that also go and "
             "the nested children kept, as the deletion does")
 @pytest.mark.django_db
 def test_delete_confirmation_tells_what_the_deletion_does(client, cascades_system_data):

@@ -31,10 +31,6 @@ EXCLUDED_CLASSES_FROM_UI_CONFIG: dict[str, str] = {
     "EcoLogitsGenAIExternalAPIServer": "Internal server stub spawned by EcoLogitsGenAIExternalAPI; never user-created.",
     "EcoLogitsVideoGenExternalAPIServer": "Internal server stub spawned by EcoLogitsVideoGenExternalAPI; never user-created.",
     "ExternalAPIServer": "Internal server stub spawned by ExternalAPI; never user-created.",
-    # @planned bug-fixes-2026-10#confirmation-tells-the-deletion RecurrentEdgeStorageNeed leaves this list: class_ui_config.json
-    # gives it the label "Recurrent edge storage need".
-
-    "RecurrentEdgeStorageNeed": "Internal subclass; not surfaced as a standalone Add target.",
     "RecurrentEdgeProcessRAMNeed": "Internal subclass; not surfaced as a standalone Add target.",
     "RecurrentEdgeProcessCPUNeed": "Internal subclass; not surfaced as a standalone Add target.",
     "RecurrentEdgeProcessStorageNeed": "Internal subclass; not surfaced as a standalone Add target.",

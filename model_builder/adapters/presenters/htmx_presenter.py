@@ -16,7 +16,7 @@ from model_builder.adapters.ui_config.constraint_messages import CONSTRAINT_MESS
 from model_builder.adapters.views.data_status import append_workspace_storage_status
 from model_builder.application.use_cases import CreateObjectOutput, EditObjectOutput, DeleteObjectOutput
 from model_builder.application.use_cases.delete_object import DeleteCheckResult
-from model_builder.narrate import planned
+from model_builder.narrate import built, planned
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -346,6 +346,16 @@ class HtmxPresenter:
             card_delete + render_oob_regions(self.model_web, output.oob_regions), toast_and_highlight_data,
             extra_settle_triggers=extra_settle)
 
+    @staticmethod
+    def _names_by_type(web_objs) -> list[str]:
+        """'Label: name, name' items, types in the objects' order and names in alphabetical order."""
+        from model_builder.adapters.label_resolver import LabelResolver
+
+        names_by_label = {}
+        for web_obj in web_objs:
+            names_by_label.setdefault(LabelResolver.get_class_label(web_obj.class_as_simple_str), []).append(web_obj.name)
+        return [f"{label}: {', '.join(sorted(names))}" for label, names in names_by_label.items()]
+
     def present_delete_confirmation(
         self, check_result: DeleteCheckResult, web_obj, object_id: str
     ) -> HttpResponse:
@@ -389,21 +399,13 @@ class HtmxPresenter:
             f"{LabelResolver.get_field_label(address.attribute)}"
             for address in check_result.selected_fields_removed]
 
-        planned("bug-fixes-2026-10#confirmation-tells-the-deletion:wording",
-                "After the question or mirrored message, up to two lists name the cards also deleted and the children "
-                "kept, an item a type.",
-                lambda: {"deleting": web_obj.name, "announced_as_deleted": check_result.accordion_children_count})
-        if check_result.has_accordion_children:
-            class_label = LabelResolver.get_class_label(web_obj.class_as_simple_str).lower()
-            child_label = LabelResolver.get_class_label(check_result.accordion_children_class_type).lower()
-            context["message"] = (
-                f"This {class_label} is associated with {check_result.accordion_children_count} {child_label}. "
-                f"This action will delete them all"
-            )
-            context["sub_message"] = f"{child_label.capitalize()} used in other {class_label}s will remain in those."
-        else:
-            context["message"] = f"Are you sure you want to delete this {web_obj.class_as_simple_str} ?"
-            context["sub_message"] = ""
+        built("bug-fixes-2026-10#confirmation-tells-the-deletion:wording")
+        context["message"] = f"Are you sure you want to delete this {web_obj.class_as_simple_str} ?"
+        context["sub_message"] = ""
+        context["also_deleted"] = self._names_by_type(
+            [deleted for deleted in check_result.also_deleted if has_canvas_card(deleted)])
+        context["kept_children"] = self._names_by_type(check_result.kept_children)
+        context["deleted_label"] = LabelResolver.get_class_label(web_obj.class_as_simple_str).lower()
 
         if check_result.is_mirrored:
             context["message"] = (

@@ -83,6 +83,9 @@
         "label": "Recurrent edge workload",
         "type_object_available": "Recurrent edge workload"
     },
+    "RecurrentEdgeStorageNeed": {
+        "label": "Recurrent edge storage need"
+    },
     "RecurrentEdgeComponentNeed": {
         "label": "Recurrent edge component need",
         "type_object_available": "Recurrent edge component need"

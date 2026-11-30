@@ -502,8 +502,7 @@
        the app checks whether the object is safe to remove — and if it isn't, it doesn't offer a destructive button at all.</p>
     <div class="states">
       <div class="state"><span class="k">Plain confirm</span><span class="v"><em>"Are you sure you want to delete this {type} ?"</em> → <b>Yes, delete</b> (red) / <b>No, go back</b>.</span></div>
-      <!-- @planned bug-fixes-2026-10#confirmation-tells-the-deletion Each place of this page that quotes, draws or describes the old cascade warning shows the two lists. -->
-      <div class="state"><span class="k">Cascade warning</span><span class="v">If the object owns children, the message becomes <em>"This {type} is associated with N {child}. This action will delete them all,"</em> with a note that shared children used elsewhere stay. (See fold.)</span></div>
+      <div class="state"><span class="k">What the deletion does</span><span class="v">After the question, up to two lists: <em>"Also deleted:"</em> names the other cards that go, at any depth; <em>"Kept, but removed from this {type}, along with any counts there:"</em> names the nested children that stay. An item a type: <em>"Job: Alert, Report"</em>. (See fold.)</span></div>
       <div class="state"><span class="k">Blocked, explained</span><span class="v">If another object depends on it, there's <b>no delete button</b> — a "can't delete" modal names the blockers and the unblock step instead. (See fold.) The disabled-instead-of-error rule, applied to deletion.</span></div>
       <div class="state"><span class="k">Re-lock on delete</span><span class="v">Removing the last prerequisite re-locks the buttons it had enabled, with a <em>"… is no longer available"</em> toast — symmetric with screen 3.</span></div>
     </div>
@@ -547,34 +546,37 @@
 
 <!-- cascade-delete fold -->
 <details class="fold">
-  <summary><span class="s-tag alt">↩ Alt</span> Delete with children — the cascade is spelled out <span class="s-sub">— delete a journey that owns its steps</span></summary>
+  <summary><span class="s-tag alt">↩ Alt</span> Delete with children — what goes and what stays is named <span class="s-sub">— delete a step whose jobs are not all its own</span></summary>
   <div class="fold-body">
     <div class="screen">
       <div class="mock-col">
         <div class="win">
           <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="url">e-footprint.boavizta.org/model_builder/</span></div>
           <div class="stage">
-            <div class="canvas dim" style="min-height:160px"><div class="col"></div><div class="col"><h5><b>Usage journeys</b></h5><div class="ocard"><span class="ic">⤳</span> Purchase journey</div></div><div class="col"></div></div>
+            <div class="canvas dim" style="min-height:160px"><div class="col"></div><div class="col"><h5><b>Usage journeys</b></h5><div class="ocard"><span class="ic">⤳</span> Purchase journey</div><div class="ocard"><span class="ic">⤳</span> Buy step</div></div><div class="col"></div></div>
             <div class="modal-mock">
               <div class="dialog">
                 <div class="warn">⚠️</div>
-                <p class="msg">This usage journey is associated with 3 usage journey step. This action will delete them all</p>
-                <p class="sub">Usage journey step used in other usage journeys will remain in those.</p>
+                <p class="msg">Are you sure you want to delete this UsageJourneyStep ?</p>
+                <p class="sub">Also deleted:</p>
+                <ul style="text-align:left"><li>GPU job: Render</li></ul>
+                <p class="sub">Kept, but removed from this usage journey step, along with any counts there:</p>
+                <ul style="text-align:left"><li>Job: Shared job</li></ul>
                 <div class="acts"><button class="del">Yes, delete</button><button class="back">No, go back</button></div>
               </div>
             </div>
           </div>
         </div>
-        <div class="mock-help"><span class="lbl">Cascade made visible</span>Deleting an object that <b>owns</b> children states the count and that they go too — <em>"associated with 3 usage journey step. This action will delete them all"</em> — and reassures that <b>shared</b> children used elsewhere survive. The user confirms knowing the blast radius.</div>
+        <div class="mock-help"><span class="lbl">Deletion made visible</span>The step's own GPU job goes with it and is <b>named</b>; its job that another step also uses <b>stays</b>, and is named as kept. The user confirms knowing which objects are lost.</div>
       </div>
       <div class="info-col">
-        <p>Some objects own a sub-tree (a journey owns its steps; a server may own its storage). Deleting them is allowed
-           but never silent about scope: the confirm copy carries the child count and an explicit <em>"will delete them
-           all,"</em> plus a sub-message that children also referenced elsewhere stay put. It's the same modal as the plain
-           case, just with the consequence written out.</p>
+        <p>Deleting an object can take others with it (a step its own jobs, a server its services) and leave others
+           (a job another step uses, a group's members). The app runs the deletion on a throwaway copy of the model
+           before asking, and the confirm copy names what that run did: the cards also deleted, and the nested children
+           kept. It's the same modal as the plain case, with the consequence written out by name.</p>
         <div class="states">
-          <div class="state"><span class="k">Count + sub-note</span><span class="v"><em>"associated with N {child}"</em> and <em>"{Child} used in other {type}s will remain in those."</em></span></div>
-          <div class="state variant"><span class="k">Mirrored objects</span><span class="v">A mirrored object warns it will delete all its mirrors, and to break the mirroring link first if you want to delete just one.</span></div>
+          <div class="state"><span class="k">Two lists</span><span class="v"><em>"Also deleted:"</em> and <em>"Kept, but removed from this {type}, along with any counts there:"</em>, each shown only when it has a name to give; an item a type, names in alphabetical order. What has no card (a server's storage, a pattern's country) is not listed.</span></div>
+          <div class="state variant"><span class="k">Mirrored objects</span><span class="v">A mirrored object warns it will delete all its mirrors, and to break the mirroring link first if you want to delete just one; the two lists follow.</span></div>
         </div>
       </div>
     </div>
@@ -777,7 +779,7 @@
   <tr><td><b>Every change patches the canvas in place, never a full reload.</b></td><td>The canvas can be large; re-rendering all of it on every small change is wasteful and loses scroll &amp; focus. Only the regions that actually changed are patched — the modeling stays live without a reload.</td></tr>
   <tr><td><b>One right-docked side panel is the single surface for both add and edit.</b></td><td>Add carries only what's needed to create a valid object (advanced fields collapsed); edit reopens the same drawer with the full object — attributes, links, any reverse membership, calculated outputs. Light create path for newcomers, all depth one click away on the card.</td></tr>
   <tr><td><b>Add forms collapse advanced parameters by default; "edit later on the card" is stated in the form.</b></td><td>The full parameter set overwhelms the primary user. Defaults get them a valid object; the footer note sets the expectation. A validation error auto-expands its section, so nothing breaks silently.</td></tr>
-  <tr><td><b>Delete is confirm-or-explain: a consequence-free delete asks yes/no; a blocking one explains why and offers no destructive button.</b></td><td>The modeling must never be left broken, and the user must understand scope. A safe delete confirms; an owning delete spells out the child count; a blocked delete refuses and names the fix.</td></tr>
+  <tr><td><b>Delete is confirm-or-explain: a consequence-free delete asks yes/no; a blocking one explains why and offers no destructive button.</b></td><td>The modeling must never be left broken, and the user must understand scope. A safe delete confirms; a delete that takes or leaves other objects names them; a blocked delete refuses and names the fix.</td></tr>
   <tr><td><b>Every relationship shares one UX; they differ only in what each row carries.</b></td><td>Why-not-bespoke-widgets: one row-list / reuse-select-＋ / × pattern for list links, weighted dicts and nested edge groups (a single link is its 1:1 cousin) means the user learns connecting <em>once</em>. Objects are linked, not duplicated. Full treatment in <b>Relationships</b>.</td></tr>
   <tr><td><b>Web and edge are one journey behind a toggle, not two — edge adds object types, not a new loop.</b></td><td>The add/edit/delete loop, side panel, in-place patches and the gate are identical; only the object palette and one new relationship shape (the nested edge device group) differ. Splitting them would duplicate all of that and let the two drift. The toggle locks on while edge objects exist, so they can't be orphaned.</td></tr>
 </table>
@@ -791,7 +793,7 @@
       <dt>Canvas &amp; the gate (Phase A)</dt>
       <dd><code>model_canvas_content.html</code> (the three columns), <code>add_object_button.html</code> (white dotted button + the disabled-with-tooltip span — disabled buttons fire no hover events), <code>results_bar_button.html</code>. The gate is <code>model_web.creation_constraints</code> (keyed by class, plus <code>__results__</code>); copy in <code>constraint_messages.py</code>. Help drawer: <code>open-help-drawer/&lt;Class&gt;</code>.</dd>
       <dt>Add / edit / delete (Phases B–D)</dt>
-      <dd>Panel: <code>side_panel_structure.html</code> + <code>add/add_panel__generic.html</code> · <code>edit/edit_panel__generic.html</code>; fields in <code>dynamic_form_fields/</code>; advanced toggle in <code>object_form_content.html</code>; close guard <code>warnBeforeClosingSidePanel()</code> / panel close <code>closeAndEmptySidePanel()</code>. Routes <code>add-object/&lt;Type&gt;</code>, <code>edit-object/&lt;id&gt;</code>. Cards <code>basic_card.html</code> / <code>server_card.html</code>, namespaced by <code>web_id</code> (structural ids get a <code>-{slot}</code> suffix when the slot is parked). Delete: <code>check_can_delete</code> → <code>htmx_presenter.present_delete_confirmation</code> → <code>delete_card_modal.html</code> / <code>cant_delete_modal.html</code> (<code>has_accordion_children</code> drives the cascade copy).</dd>
+      <dd>Panel: <code>side_panel_structure.html</code> + <code>add/add_panel__generic.html</code> · <code>edit/edit_panel__generic.html</code>; fields in <code>dynamic_form_fields/</code>; advanced toggle in <code>object_form_content.html</code>; close guard <code>warnBeforeClosingSidePanel()</code> / panel close <code>closeAndEmptySidePanel()</code>. Routes <code>add-object/&lt;Type&gt;</code>, <code>edit-object/&lt;id&gt;</code>. Cards <code>basic_card.html</code> / <code>server_card.html</code>, namespaced by <code>web_id</code> (structural ids get a <code>-{slot}</code> suffix when the slot is parked). Delete: <code>check_can_delete</code> → <code>htmx_presenter.present_delete_confirmation</code> → <code>delete_card_modal.html</code> / <code>cant_delete_modal.html</code> (the trial deletion on a copy gives the two lists).</dd>
       <dt>In-place updates — OOB regions</dt>
       <dd>A mutation returns one HTMX response carrying several <code>hx-swap-oob</code> fragments; the presenter recomputes state and emits only the regions that changed. Source: <code>adapters/presenters/oob_regions.py</code>, <code>htmx_presenter.py</code>, <code>domain/oob_region.py</code>.
         <table>
