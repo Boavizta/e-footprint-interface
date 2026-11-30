@@ -337,7 +337,8 @@ class HtmxPresenter:
         built("bug-fixes-2026-10#deleted-member-redraws-lists:card-removal")
         # A redraw of the canvas or of the edge lists takes the card off: a member's card bears its group's id.
         redraws_edge_lists = any(region.key == "edge_device_lists" for region in output.oob_regions)
-        card_delete = "" if canvas_oob or redraws_edge_lists else f'<div id="{output.web_id}" hx-swap-oob="delete"></div>'
+        card_delete = ("" if canvas_oob or redraws_edge_lists
+                       else f'<div id="{output.web_id}" hx-swap-oob="delete"></div>')
         return self._build_oob_response(
             card_delete + render_oob_regions(self.model_web, output.oob_regions), toast_and_highlight_data,
             extra_settle_triggers=extra_settle)
@@ -349,7 +350,8 @@ class HtmxPresenter:
 
         names_by_label = {}
         for web_obj in web_objs:
-            names_by_label.setdefault(LabelResolver.get_class_label(web_obj.class_as_simple_str), []).append(web_obj.name)
+            label = LabelResolver.get_class_label(web_obj.class_as_simple_str)
+            names_by_label.setdefault(label, []).append(web_obj.name)
         return [f"{label}: {', '.join(sorted(names, key=str.casefold))}" for label, names in names_by_label.items()]
 
     def present_delete_confirmation(
