@@ -39,7 +39,18 @@ The second run:
   last lot ran it in a browser, on a database of its own: a drag reorders and saves on a fresh
   load; after an ungrouped device is deleted, after a group is renamed and after one is created,
   the list holds no sortable and a drag saves nothing. The last two were so before this run. The
-  run of the code before the lot was not made.
+  run of the code before the lot was not made. The global review read a second consequence in the
+  code and did not run it: the redrawn lists lose `data-canvas-id`, so after a switch of model two
+  lists stand under one id, and an added device or the next redraw lands in the hidden one.
+- **Deferred, from the global review: the refusal's sentence is built from two places.** Its
+  label comes from the first holder of the object, its names from the class's hook. A device that
+  a device need and a server need both hold reads "referenced by Device need, Server need … these
+  recurrent edge device needs", one label for two types; the plural is naive ("these recurrent
+  edge processs"). Both are older than the batch, and a grouped device now reaches them. Hooks
+  that carry the blocking objects, named under their type as the dialog's lists are, would end
+  both: a change of copy, yours to send to a round.
+- **Four lines of `test_views_deletion.py` are still over 120 characters**: three of the
+  `cascades_system_data` fixture and one `@titled` line. No gate runs a linter.
 
 ## Checklist
 
@@ -190,7 +201,30 @@ From the reviewer of `group-member-deletion`:
   `ServerWeb.can_delete`, and `EdgeGroupMemberMixin.delete_side_effects`, for devices and
   subgroups alike.
 
+From the global review, over both runs. Its eight findings are settled: six fixed, two deferred
+above. What it read and found sound, and that a later round may lean on:
+
+- `has_canvas_card` rebuilding the roots at each call costs 0.02 to 0.04 ms on the shipped
+  examples, and the whole confirmation, trial included, 2 ms: nothing to cache.
+- The climb repeated in `mirrored_cards` has not drifted; `rendering.html` already names it as
+  debt.
+- `functools.wraps` on `render_exception_modal_if_error` would change nothing alone: the
+  library's `time_it` under it has none either. It belongs with the decorated-or-exempt test.
+- The first run's lot meets no later one: no template or view of the calculated-attribute panel
+  was touched again.
+- The first run's leads name Tasks 12, 14 and 15 and the smells S5 and S6 of `tasks.md` and
+  `smell-sweep.md`. Nothing says where they go at the archive.
+
 ## End-of-run gate
+
+The second run. Green on `bffeaa62`, 2026-11-30, each suite once, with no retry:
+
+- `poetry run pytest --ignore=tests/e2e`: 1415 passed, 7 xfailed.
+- `npm run build:js:dev`, then `npm run jest`: 306 passed, 24 suites.
+- `poetry run pytest tests/e2e -n 4 --base-url http://localhost:8001`, on a local server on port
+  8001, since an unrelated server held 8000: 175 passed, 2 skipped, 1 xfailed.
+
+The journeys (`tests/e2e/journeys`), which a parallel run skips, were not run apart.
 
 The first run. Green on `767be804`, 2026-11-23, with no retry:
 
@@ -199,6 +233,24 @@ The first run. Green on `767be804`, 2026-11-23, with no retry:
 - `poetry run pytest tests/e2e -n 4`, on a local server: 175 passed, 2 skipped, 1 xfailed.
 
 ## Spend
+
+The second run:
+
+```
+Usage snapshot: 437 requests · USD API-equivalent (tokens only) · rates 2026-09-30
+Known subtotal: 28.4318; unpriced: 0; unattributed: 0
+Known tokens: input 928; cached 53,974,867; write 1,443,643; output 356,440
+Coverage: 0 source errors; 14 registered intervals missing measurements. Standard mode assumed for 0 requests.
+  gate: 0.0111 (follow-up 0.0000); 8 requests; claude-haiku-5-5; effort medium
+  global-review: 8.0546 (follow-up 1.6005); 66 requests; claude-fable-5-2; effort high
+  implementer: 3.0627 (follow-up 0.0000); 123 requests; claude-haiku-5-5, claude-opus-5-5; effort high, medium
+  reviewer: 8.6127 (follow-up 2.4079); 169 requests; claude-opus-5-5; effort high
+  supervisor: 8.6907 (follow-up 0.0000); 71 requests; claude-fable-5-2; effort high
+Unassigned-to-task overhead: 28.4318. No inference about completed-task quality or subscription limits.
+```
+
+`report --owner e-footprint-interface --feature bug-fixes-2026-10 --run round-2`, taken before the
+close-out: the supervisor's 71 requests are those collected by then.
 
 The first run:
 

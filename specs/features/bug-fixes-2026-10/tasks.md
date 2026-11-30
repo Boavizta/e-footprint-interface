@@ -7,7 +7,7 @@ Completed walkthrough: [`run-a-review.html`](run-a-review.html). Remaining work:
 | Run | Tasks in execution order | Prerequisites / release boundary |
 |---|---|---|
 | A — complete | 5 → 4 → 6 → 8 → 11 → 3 | Independent release checkpoint: publish the Run A library changes, restore a PyPI pin in the interface, and validate the published package before merging the interface to `main`. No dependency on B/C or Task 16. |
-| B — planned | 12 → 2 → 1 → 7 → 16 | Run A implementation; Task 16 is the newly recorded group-member confirmation follow-up. Tasks 9 and 10, first of this run, are complete: delivered as pieces from [`plan.md`](plan.md) (2026-11-23). |
+| B — planned | 12 → 2 → 1 | Run A implementation. Tasks 9 and 10, first of this run, are complete: delivered as pieces from [`plan.md`](plan.md) (2026-11-23). So are Tasks 7 and 16, the recurrent constant editor and the group-member confirmation (2026-11-30). |
 | C — planned | 13 → 14 → 15 | Run B; Task 13 follows Task 16 in the shared deletion use case. |
 
 Use a fresh `feature-implement` session for each remaining run. Release each completed run

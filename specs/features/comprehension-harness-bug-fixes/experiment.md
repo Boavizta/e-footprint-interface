@@ -40,23 +40,15 @@ The small batch is fixed, reviewed and approved again (2026-11-23): Tasks 9 and 
 one lot. What its run showed is under Findings, and the skills and the harness were changed for
 it the same day.
 
-**The second round is approved, and is fixed next** (2026-11-30, `11fe3180`): four bugs, five pieces,
-four lots. They are Tasks 7 and 16, ported, and two bugs found on the way, the service card and the
-delete confirmation, diagnosed with `bug-fixes`. The rest of run B was to be ported in full first.
-The reviewer chose to fix these before Tasks 12 and 2: the service card is a released regression,
-and no lot waits for either task.
+**The second round is built and reviewed** (2026-11-30): four bugs, five pieces, four lots, approved
+at `11fe3180`. They are Tasks 7 and 16, ported, and two bugs found on the way, the service card and
+the delete confirmation, diagnosed with `bug-fixes`. One run of `feature-implement` that named no lot
+built them in the order of `## Delivery`, reopened `gates.md`, and ended with one global review over
+both rounds and the end-of-run gate, green. What it showed is under Findings.
 
-The four lots are built in a row, in one run of `feature-implement` that names no lot, in the order
-of `## Delivery`:
-
-1. `recurrent-constant-editor` (Task 7), which stands on none of the others;
-2. `service-cards`;
-3. `deletion-dialog`, which uses the corrected canvas check;
-4. `group-member-deletion`, after the dialog, which would otherwise announce a subgroup's members
-   as deleted.
-
-The run reopens `gates.md`, which holds the first round's leads, and ends with one global review and
-the end-of-run gate. What it showed is written below.
+**It waits for the reviewer**: four edits and one question on the delivery page, then the approval;
+four looks in `gates.md`, and three things found on the way that are theirs to send to a round. The
+question is one of them: what a redraw of the edge lists breaks in the browser.
 
 **Then the third round**: Tasks 12 and 2 are ported, a session each, in that order, then approved
 and fixed. Task 12 changes the card ids, and one of Task 16's reproductions reads the id of a nested
@@ -69,22 +61,10 @@ Three things were to be met for the first time, a misfit of any reported and not
   run on the two bugs found on the way, its misfits there too;
 - an edit that takes back a built place, the `unbuilt` claim: made with Task 7's port;
 - an approval made with the tools that hold a reproduction as written and freeze its chain: made
-  for the second round (2026-11-30), with five chains. The first fix after it is the first time a
-  real page shows a bug's chain under a built piece.
+  for the second round (2026-11-30), with five chains, and shown by its fixes: the first real
+  pages with a bug's chain under a built piece.
 
-To open the next session:
-
-> Implement `bug-fixes-2026-10` with `feature-implement`: every lot that is left, in a row, in the
-> order of `## Delivery`. The plan and its delivery are approved (`11fe3180`).
->
-> This is a session of the experiment
-> `specs/features/comprehension-harness-bug-fixes/experiment.md`: read it first. These are the first
-> fixes after an approval that froze the reproductions' chains: look at what the plan page shows
-> under the built pieces. `gates.md` holds the first round's leads for the global review: keep them.
-> At the end, write under Findings where the skills, the check, the map or the pages did not fit, and
-> work around none of them. Name your files in each commit: another session may share the tree.
-
-To open the third round, once the four lots are delivered:
+To open the third round, once the second is approved again:
 
 > Port Task 12 of `bug-fixes-2026-10` into its plan, with `bug-fixes-plan`. The plan
 > (`specs/features/bug-fixes-2026-10/plan.md`) holds six bugs, approved and fixed. Task 12
@@ -119,10 +99,10 @@ fixed as the second round is, in one run.
 |---|---|---|
 | Task 9 — empty calculated dict entries | In-process reproduction, the baseline's richest chain of values, four Python links and one template link | Fixed (2026-11-23), in the lot `calculated-attribute-panel` |
 | Task 10 — explanation ids per item | Template-only: template sites as the only evidence. Shares Task 9's test file and its cluster of the baseline | Fixed (2026-11-23), in the same lot |
-| Task 7 — "each hour" after the unit | Template-only: third use of the template site. First run of `bug-fixes-plan` in its new form, and of an edit that takes a built place back | Approved (2026-11-30), to fix in the lot `recurrent-constant-editor` |
-| Task 16 — group-member confirmation | Pure Python, no reproduction yet: one written from scratch with the new primitives | Approved (2026-11-30), two pieces, to fix in the lot `group-member-deletion` |
-| The service card, found on the way | First run of `bug-fixes` in its new form: a released regression, and a planned test beside the reproduction | Approved (2026-11-30), the first to fix, in the lot `service-cards` |
-| The delete confirmation, found on the way | The same run: a fix widened by the reviewer after its reproduction was written | Approved (2026-11-30), to fix in the lot `deletion-dialog` |
+| Task 7 — "each hour" after the unit | Template-only: third use of the template site. First run of `bug-fixes-plan` in its new form, and of an edit that takes a built place back | Fixed (2026-11-30), in the lot `recurrent-constant-editor` |
+| Task 16 — group-member confirmation | Pure Python, no reproduction yet: one written from scratch with the new primitives | Fixed (2026-11-30), two pieces, in the lot `group-member-deletion` |
+| The service card, found on the way | First run of `bug-fixes` in its new form: a released regression, and a planned test beside the reproduction | Fixed (2026-11-30), in the lot `service-cards` |
+| The delete confirmation, found on the way | The same run: a fix widened by the reviewer after its reproduction was written | Fixed (2026-11-30), in the lot `deletion-dialog` |
 | Task 12 — system prefix first in card ids | Cause in Python, symptom in a jest test: two evidence tests joined at the piece | To port in the third round |
 | Task 2 — membership-section region | Symptom in a browser: an in-process cause test, and a browser reproduction, whose run is to settle then | To port in the third round |
 | Run C — Tasks 13, 14, 15 | Refactors: the check that the bug primitives stay optional | |
@@ -689,3 +669,136 @@ Where the skills, the check and the pages did not fit:
    edit is the proposal, and the question says what the default is.
 4. **The tree was shared with another session**, on `bug-fixes-2026-11`. The whole check and the
    render also ran that batch's reproductions, and the commits of this batch name their files.
+
+### The second round — fixed through `feature-implement` (2026-11-30)
+
+Four lots in one run that named none: `recurrent-constant-editor`, `service-cards`,
+`deletion-dialog`, `group-member-deletion`. Five pieces in six commits of the implementers, four
+commits of the lot reviewers' fixes, then one global review over both rounds and five commits more.
+The lot reviews returned eleven findings, the global one eight. The end-of-run gate was green with
+no retry, and nothing was parked. The plan holds four edits and one question to answer. Nothing was
+changed in the skills or the harness: what follows was met and left as it is.
+
+What held, of what the round was run to test:
+
+- **A bug's chain shows under its built piece**, on a real approval for the first time, on the
+  plan page and the delivery page alike: "The bug, as approved on 2026-11-30", each crossing with
+  what it saw in red against what it should, how the reproduction failed, then the places built and
+  the test, "passes · was the reproduction". Whoever reads a fixed bug still reads the bug.
+- **The chain is the approved reproduction's, not the test's as it stands.** A review fix renamed a
+  key of the redraw test: the frozen failure still names the old one. It is right, and nothing on
+  the page says it.
+- **The approval holds a reproduction as written, and the check asks.** Four review fixes edited
+  the body of one. The check listed each as "reproductions +1 −1" and failed where the section had
+  no paragraph. The page draws "was" and "now" as two hashes of the body, the commit under them.
+- **The lot check asked for a place built by taking a line off, and for the JSON file**, the
+  question the port left open. Two lines: "changed, and no place of the plan names it" for the
+  file, "planned there, and the piece's commits added no line to the file" for the comment on the
+  test's list. One `Changed:` with two `code` claims settled both.
+- **A run of one test leaves its file's other reproductions with no story, and the check says so**:
+  a line of information names the file to run.
+- **A note written for the next lot reached its brief**, twice.
+- **"When the last lot is reviewed" had its moment**: one global review, started from five
+  reviewers' leads, the first round's among them.
+
+What the reviews found that the forms had let through:
+
+- **A clause that no test holds.** "Names in alphabetical order" is a clause of the dialog's
+  template place: the reproduction passed with the sort taken off. A title is what a test holds;
+  a clause is held by whoever reads the code.
+- **The order of the delivery rested on a case no test had.** The dialog's lot comes "before
+  group-member-deletion, which lets a subgroup with members be deleted": neither lot's reproduction
+  deleted one. Nor a device two groups hold, whose dialog is the mirrored one since the last lot.
+  Three of the four edits of a reproduction are such seams between lots.
+- **An `expect` its line could not see.** The service's place stood in the body of the canvas
+  check, crossed for every object, and expected a card: true of a service, false of a storage. The
+  reproduction crossed it for services alone, so the check passed. The change went into the
+  function nested in it.
+- **What a diagnostic says beyond the clause is not in the brief.** "Do not add a rule for
+  services" is the diagnostic's. The doc place's clause says "no longer how it finds out", and the
+  first sentence written added the rule.
+- **A lot's reason that names what is not there**: "one template and its copy". There is no copy,
+  and nothing sets a lot's reason against its places.
+- **What a response does in the browser.** The last lot redraws the edge lists at every device's
+  deletion. The redraw replaces the lists' elements: their cards can no longer be dragged until a
+  reload, and after a switch of model two lists would share an id. Both are older than the lot,
+  and the plan widened them unseen: a script has no site, and no reproduction is a browser's. The
+  first was found by a reviewer who followed a swap into a script and then ran it in a browser of
+  its own. So was a drawing of the design page, cut to half its dialog: read as HTML it was right.
+
+Where the skills, the check, the map and the pages did not fit:
+
+1. **The frozen failures hold a terminal's colour codes.** The approval's run was coloured:
+   `plan.approved.json` holds 384 escape sequences, and the pages draw each failure "as approved"
+   with them, under the five pieces of the round. A render's own run has none.
+2. **A built place still prints what it "should see".** The brief and the pages print the approved
+   `expect` beside a place whose call holds nothing any more. Nothing says it is the approval's,
+   and watched by nothing.
+3. **A removed function's lines are charged to the one under it.** Four functions listed as
+   "changed at no place of the plan" did not change: three wrappers that lost an override, and the
+   group's, which lost its side effects. Each cost a reviewer a look at the commit.
+4. **A place built in a function nested in its own** reads as built, and the nested function as
+   "changed at no place of the plan", with the place's `built` call standing in it.
+5. **A comment that announces a new method has no built form.** For the mixin's two methods, a
+   `built` call under an id the implementer chose was refused, "names a place the approval does not
+   hold"; with none, the check says nothing, before the code or after. The brief prints each as
+   built, and again as "changed at no place of the plan". Task 16's port had seen it coming.
+6. **A commit that names two pieces charges what it changed to the first.** The last lot's
+   changelog line rode in the second piece's commit, under both `Piece:` lines: the second piece's
+   hook is listed under the first.
+7. **One `Changed:` answers for every later difference of its section.** The dialog's section held
+   the paragraph of the JSON file when its reproduction was edited, and the lot check passed: a
+   section with one paragraph needs no claim. In a section with none, the same difference failed.
+   Whether the whole check says more of it was not tried.
+8. **A reproduction's fixture is outside what the approval holds.** Two fixtures changed under
+   tests whose hash did not: the redraw test now deletes a shelf that holds a member, and reads as
+   approved to the letter.
+9. **`map reach` stops once a place's call is gone.** "The story is older than the source; re-run
+   its test", then a run of the narrative tests, which hold no such story. With fresh stories it
+   lists "0 tests in 0 files reach its 0 sites": a built place has no reach. Three implementers
+   chose their test files by a search.
+10. **The lot's last commit, in a lot of one piece.** The skill parts the piece's commit from the
+    lot's last one, which holds the changelog line and follows the lot's gate. Each implementer of
+    a one-piece lot said so: two put the line in the piece's commit, one made a commit of it.
+11. **"The types" has nothing to run here**, and the piece's gate names them first. No gate runs a
+    linter either: seven lines over the project's 120 characters reached the global review by eye,
+    and four are left.
+12. **A reproduction reads XFAIL in a plain run.** "See each reproduction fail first, the way the
+    brief says" takes `--runxfail`, which neither the skill nor `repository.md` says.
+13. **The harness's attribution and the `Piece:` line both want the end of a message.** The first
+    implementer asked which wins. The later briefs said it: the `Piece:` line is last.
+14. **`task-review`'s tiers on a small lot of bugs.** FULL asks for the spec, and a batch has none.
+    An eight-line lot on a FULL surface reads the project's rules in full. LIGHT leaves out the
+    consumers, which a template with a posted input has. A reproduction that should assert more
+    has no class among the four.
+15. **A critic has no way of its own to run what no test reaches.** Three reviewers wrote probes in
+    a scratch folder and two opened a browser: the round's two defects came from those. The skill
+    says "touch no file", and a test run writes stories.
+16. **The global review is four lines of the skill.** They say neither which piece a fix at a seam
+    is a commit of, nor who writes the paragraph when it edits a reproduction. The map has no view
+    of the whole: the files two pieces changed were taken from git. The first round's 23 places
+    hold no `built` call. The gates file's leads are a flat list a reviewer, with no mark of what
+    was settled since, and the first round's name tasks and smells of the baseline.
+17. **What a review finds outside the plan has no form.** A defect in code no lot touched went to
+    the gates file's standing calls. The redraw's went into a `To confirm:` whose proposal is that
+    nothing is built here, where the form wants a proposal "as the plan would state it", built the
+    proposed way.
+18. **A lot's reason corrected asks nothing.** It is listed "lots +1 −1" and drawn was and now,
+    with no why. A note added is listed too, and the map's plan marks one piece of the three that
+    gained one as named by no edit.
+19. **The whole check still fails on `ai-bootstrap-edge`** and on a title of its tests, and names
+    `bug-fixes-2026-11` as holding no `plan.md`. The agents that ran it before a commit read
+    other features' findings. `map check` is the feature's.
+20. **A stale story is named at every call of the map**, of a test that is gone, with the line that
+    deletes it. Every agent read it and left it: it is nobody's.
+21. **The browser tests' server is named by its port.** An unrelated server held 8000: the first
+    implementer's first browser run reached it, and was void. The later briefs named another port.
+
+Left open by the second round:
+
+- The reviewer's answers and the approval. The approval command refuses while the question stands.
+- Three things found on the way, theirs to send to a round or to the backlog: what the edge lists'
+  redraw breaks, the refusal's label and its plural, a storage component need that reads
+  "bit_stored each hour". `gates.md` holds each.
+- Every misfit above. The run built on the forms as they are: a browser reproduction, which the
+  redraw's bug would need, is still to settle at Task 2.
