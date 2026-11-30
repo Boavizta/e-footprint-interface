@@ -474,7 +474,7 @@ def _name_on_canvas_after(page: str, response: str, web_id: str) -> str:
 
 
 @titled("bug-fixes-2026-10#services-have-cards: a renamed service shows its new name on its card, "
-            "whether a job uses it or not")
+        "whether a job uses it or not")
 @pytest.mark.django_db
 def test_renaming_a_service_updates_its_card(client, service_system_data, settings, monkeypatch):
     monkeypatch.setenv("RAISE_EXCEPTIONS", "1")
