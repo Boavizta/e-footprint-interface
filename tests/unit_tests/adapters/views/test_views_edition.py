@@ -30,7 +30,7 @@ from efootprint.core.usage.usage_journey import UsageJourney
 from efootprint.core.usage.usage_journey_step import UsageJourneyStep
 from efootprint.core.usage.usage_pattern import UsagePattern
 
-from comprehension_harness.python.declare import reproduces
+from comprehension_harness.python.declare import titled
 from model_builder.adapters.forms.form_data_parser import parse_form_data
 from model_builder.adapters.repositories import SessionSystemRepository
 from model_builder.application.use_cases import CreateObjectInput, CreateObjectUseCase
@@ -473,7 +473,7 @@ def _name_on_canvas_after(page: str, response: str, web_id: str) -> str:
     return next((name for name in swapped_in if name != "no card"), _name_on_card(page, web_id))
 
 
-@reproduces("bug-fixes-2026-10#services-have-cards: a renamed service shows its new name on its card, "
+@titled("bug-fixes-2026-10#services-have-cards: a renamed service shows its new name on its card, "
             "whether a job uses it or not")
 @pytest.mark.django_db
 def test_renaming_a_service_updates_its_card(client, service_system_data, settings, monkeypatch):

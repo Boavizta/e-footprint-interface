@@ -8,7 +8,7 @@ Dropped:
 """
 from efootprint.builders.external_apis.ecologits.ecologits_external_api import EcoLogitsGenAIExternalAPI
 
-from comprehension_harness.python.declare import planned_test
+from comprehension_harness.python.declare import titled
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from tests.fixtures.form_data_builders import create_post_data_from_class_default_values
 from tests.fixtures.use_case_helpers import create_object, delete_object
@@ -140,9 +140,24 @@ def test_delete_ecologits_job_then_service(default_system_repository_with_journe
     assert "EcoLogitsGenAIExternalAPIServer" not in sd
 
 
-@planned_test("bug-fixes-2026-10#services-have-cards: deleting a service removes it from the saved model and leaves its server without it")
-def test_delete_service_leaves_its_server():
-    pass
+@titled("bug-fixes-2026-10#services-have-cards: deleting a service removes it from the saved model and leaves its server without it")
+def test_delete_service_leaves_its_server(minimal_repository):
+    existing_server_id = next(iter(minimal_repository.get_system_data()["Server"]))
+    service_id = create_object(
+        minimal_repository,
+        create_post_data_from_class_default_values("Test VideoStreaming", "VideoStreaming",
+                                                   efootprint_id_of_parent_to_link_to=existing_server_id),
+    )
+    assert service_id in minimal_repository.get_system_data()["VideoStreaming"]
+
+    delete_object(minimal_repository, service_id)
+
+    sd = minimal_repository.get_system_data()
+    assert service_id not in sd.get("VideoStreaming", {})
+    assert existing_server_id in sd["Server"]
+    installed_services = ModelWeb(minimal_repository).get_web_object_from_efootprint_id(
+        existing_server_id).installed_services
+    assert service_id not in [service.efootprint_id for service in installed_services]
 
 
 def test_delete_edge_computer_cascades_to_components(default_system_repository):

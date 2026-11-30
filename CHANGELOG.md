@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The chart button of an empty entry in a calculated dictionary, such as an edge storage's energy per usage pattern, no longer fails: the entry reads "no value" with its formula and no chart.
 - A failing calculated-attribute chart or explanation, delete confirmation, help drawer, Sources table or Sources row editor, or Sankey settings or cards request shows the error modal instead of an empty pane with no error.
 - The formula button of a calculated attribute opens its own explanation when several objects are shown in the same panel, instead of another object's.
+- A renamed service shows its new name on its card under its server, whether a job uses it or not, instead of keeping its old name until the canvas is redrawn.
 
 ## [V1.16.1] - 2026-11-23
 
