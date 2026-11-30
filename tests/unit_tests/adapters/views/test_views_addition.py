@@ -18,7 +18,7 @@ from efootprint.core.usage.edge.edge_usage_journey import EdgeUsageJourney
 from efootprint.core.usage.edge.edge_usage_pattern import EdgeUsagePattern
 from efootprint.core.usage.edge.recurrent_edge_device_need import RecurrentEdgeDeviceNeed
 
-from comprehension_harness.python.declare import reproduces
+from comprehension_harness.python.declare import titled
 from model_builder.adapters.repositories import SessionSystemRepository
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from tests.fixtures.system_builders import create_hourly_usage
@@ -118,8 +118,8 @@ def test_creation_form_parsing_failure_uses_validation_modal(client, minimal_sys
     execute.assert_not_called()
 
 
-@reproduces("bug-fixes-2026-10#recurrent-unit-each-hour: a recurrent constant editor reads per hour in its unit box "
-            "and its helper, and posts the unit alone")
+@titled("bug-fixes-2026-10#recurrent-unit-each-hour: a recurrent constant editor reads per hour in its unit box "
+         "and its helper, and posts the unit alone")
 @pytest.mark.django_db
 def test_recurrent_constant_editor_reads_as_a_per_hour_value(client):
     SessionSystemRepository(client.session).save_data(

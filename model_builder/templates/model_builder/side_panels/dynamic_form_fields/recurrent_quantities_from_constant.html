@@ -17,18 +17,22 @@
                oninput="onInputValueChange('{{ field.web_id }}');tagFormAsModified();"
                {% endif %}
         >
-        {% planned "bug-fixes-2026-10#recurrent-unit-each-hour:unit-box" "The box's border and background move to a wrapper that holds this input, its name, id and value kept, then the words “each hour”." editor=field.web_id box_reads=builder.default.constant_unit posts=builder.default.constant_unit expect box_reads=builder.default.constant_unit|add:" each hour" %}
-        <input
-            class="border border-body-tertiary rounded-end-2 bg-light w-25 text-center text-body-tertiary"
-            name="{{ field.web_id }}__constant_unit"
-            id="{{ field.web_id }}__constant_unit"
-            value="{{ builder.default.constant_unit }}"
-            readonly
-        >
+        {% built "bug-fixes-2026-10#recurrent-unit-each-hour:unit-box" %}
+        <div class="d-flex align-items-center text-nowrap border border-body-tertiary rounded-end-2 bg-light px-2 text-body-tertiary">
+            <input
+                class="border-0 bg-transparent p-0 text-center text-body-tertiary"
+                name="{{ field.web_id }}__constant_unit"
+                id="{{ field.web_id }}__constant_unit"
+                value="{{ builder.default.constant_unit }}"
+                size="{{ builder.default.constant_unit|length }}"
+                readonly
+            >
+            <span class="ms-1">each hour</span>
+        </div>
     </div>
 
-    {% planned "bug-fixes-2026-10#recurrent-unit-each-hour:helper" "The helper says that all hours of the canonical week (168 hours) will use this value." %}
+    {% built "bug-fixes-2026-10#recurrent-unit-each-hour:helper" %}
     <small class="form-text text-muted" id="{{ field.web_id }}__constant_value_help">
-        This constant value will be repeated over the entire canonical week (168 hours).
+        All hours of the canonical week (168 hours) will use this value.
     </small>
 </div>
