@@ -1,27 +1,25 @@
 # AI assistance roadmap
 
-Updated 2026-11-18. Interface-owned. This roadmap records direction, not implementation approval.
+Updated 2026-11-30. Interface-owned. This roadmap records direction, not implementation approval.
 Each extension gets its own specification before planning and implementation.
 
-## First production feature — AI-assisted bootstrap (spec approved; planning pending)
+## Shipped — AI-assisted bootstrap
 
-[AI-assisted bootstrap](../ai-assisted-bootstrap/spec.html) turns a description into a first web modeling,
+The AI-assisted bootstrap (V1.15.0, on in production) turns a description into a first web modeling,
 then hands refinement to the existing manual editor. Bootstrap works independently for the reference
 and comparison modelings, targeting only the active modeling. One configured model: `zai-glm-5-3-flash`, hosted by
 Mistral. Synchronous execution is an explicit first-release choice; other requests may wait. No overlap
 monitoring, concurrency experiment, background job system or AI editing is required for this release.
 
 The feature includes guided description entry, beta and AI disclosures, an inference summary with cost
-and a clearly qualified EcoLogits parent-model impact estimate, and a small toolbar cleanup. It remains
-approved at the specification stage on 2026-11-06; the draft plan still requires a fresh spec-plan session and approval.
+and a clearly qualified EcoLogits parent-model impact estimate, and a small toolbar cleanup.
 The summary is shown once after generation and is discarded when its side panel is closed or replaced.
 Users save their own prompt; there is no summary-reopening action or report retention.
 
-The [PoC](../ai-assistant-poc/spec.html) established the experimental generation/edit paths. Production
-delivery must extract reusable generation code, keep useful generation evaluation tools, remove the
-AI editing/read-back path and experimental UI, and stop logging prompts and responses. Git history
-preserves the removed experiment. Close/archive the PoC only after the replacement ships and its
-remaining lessons are promoted; creating this roadmap does not mean that close-out has happened.
+It replaced a proof of concept that also edited an existing modeling. Its generation code is the
+bootstrap's, its evaluation tools stay in `ai_sandbox/`, and its editing path is removed:
+[`ai_sandbox/README.md`](../../../ai_sandbox/README.md) names the revisions that hold the code, and
+`git show dbe81dbd:specs/features/ai-assistant-poc/plan.html` reads its plan back.
 
 ## Ordered follow-ups
 
@@ -79,10 +77,12 @@ latency, cost and impact per call. Case 06 is held out from the prompt's example
 
 Retain the editing experiment's lessons rather than unused production code: the DSL read-back is
 lossy, names are imperfect identities, re-lists can create orphans, shared children and relationship
-weights must survive, and failed batches must not partly change saved state.
+weights must survive, and failed batches must not partly change saved state. Reading a value back must convert a
+copy: the library's `ExplainableQuantity.to()` converts in place, so reading a live modeling before an
+edit and saving it after changes the units the user sees, with the footprint unchanged.
 
 ## Historical context
 
 [The exploration](README.md) preserves earlier ideas and historical cost hypotheses. Its multi-round
 assistant, provider comparisons and classifier proposals do not define the first production scope.
-Current choices come from the production feature's reviewed specification and plan.
+The choices that hold are those of the shipped code, its narrative and the architecture pages.
