@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from efootprint.abstract_modeling_classes.source_objects import SourceValue
 from efootprint.api_utils.system_to_json import system_to_json
@@ -10,6 +12,8 @@ from efootprint.builders.usage.edge.recurrent_edge_workload import RecurrentEdge
 from efootprint.constants.countries import Countries
 from efootprint.constants.units import u
 from efootprint.core.hardware.device import Device
+from efootprint.core.hardware.edge.edge_device import EdgeDevice
+from efootprint.core.hardware.edge.edge_device_group import EdgeDeviceGroup
 from efootprint.core.hardware.edge.edge_storage import EdgeStorage
 from efootprint.core.hardware.network import Network
 from efootprint.core.hardware.server import Server
@@ -18,12 +22,14 @@ from efootprint.core.system import System
 from efootprint.core.usage.edge.edge_function import EdgeFunction
 from efootprint.core.usage.edge.edge_usage_journey import EdgeUsageJourney
 from efootprint.core.usage.edge.edge_usage_pattern import EdgeUsagePattern
+from efootprint.core.usage.edge.recurrent_edge_device_need import RecurrentEdgeDeviceNeed
 from efootprint.core.usage.edge.recurrent_server_need import RecurrentServerNeed
 from efootprint.core.usage.job import Job
 from efootprint.core.usage.usage_journey import UsageJourney
 from efootprint.core.usage.usage_journey_step import UsageJourneyStep
 from efootprint.core.usage.usage_pattern import UsagePattern
 
+from comprehension_harness.python.declare import reproduces
 from model_builder.adapters.repositories import SessionSystemRepository
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from tests.fixtures.system_builders import create_hourly_usage
@@ -60,6 +66,27 @@ def edge_system_data():
     return system_to_json(
         System("Edge system", usage_patterns=[usage_pattern], edge_usage_patterns=[edge_usage_pattern]),
         save_computed_state=False)
+
+
+@pytest.fixture
+def rack_system_data():
+    """A rack that holds a free sensor, a free computer, an empty shelf, and a sensor a need uses."""
+    used_sensor = EdgeDevice.from_defaults("Used sensor", components=[])
+    edge_function = EdgeFunction(
+        "Edge function", recurrent_server_needs=[], recurrent_edge_device_needs=[
+            RecurrentEdgeDeviceNeed("Device need", edge_device=used_sensor, recurrent_edge_component_needs=[])])
+    edge_usage_pattern = EdgeUsagePattern(
+        "Edge usage pattern",
+        edge_usage_journeys=[EdgeUsageJourney.from_defaults("Edge usage journey", edge_functions=[edge_function])],
+        network=Network.wifi_network(), country=Countries.FRANCE(), hourly_deployment_starts=create_hourly_usage())
+    devices = [used_sensor, EdgeDevice.from_defaults("Sensor", components=[]),
+               EdgeComputer.from_defaults("Computer", storage=EdgeStorage.from_defaults("Computer storage"))]
+    rack = EdgeDeviceGroup(
+        "Rack", sub_group_counts={EdgeDeviceGroup("Shelf"): SourceValue(1 * u.dimensionless)},
+        edge_device_counts={device: SourceValue(1 * u.dimensionless) for device in devices})
+    system = System("Rack system", usage_patterns=[], edge_usage_patterns=[edge_usage_pattern])
+    assert rack in used_sensor.parent_groups
+    return system_to_json(system, save_computed_state=False)
 
 
 def _id_by_name(system_data: dict, class_name: str, name: str) -> str:
@@ -148,3 +175,70 @@ def test_internally_managed_objects_reject_standalone_edits_and_deletion(
     assert 'id="exception-msg"' in edition.content.decode()
     assert parent_name in edition.content.decode()
     assert SessionSystemRepository(client.session).get_system_data() == saved_before
+
+
+@reproduces("bug-fixes-2026-10#group-membership-never-blocks: a group member is deleted through its confirmation, unless "
+            "something other than a group refers to it")
+@pytest.mark.django_db
+def test_group_members_are_deleted_through_their_confirmation(client, rack_system_data):
+    members = {"Sensor": "EdgeDevice", "Computer": "EdgeComputer", "Shelf": "EdgeDeviceGroup",
+               "Used sensor": "EdgeDevice"}
+    rack_id = _id_by_name(rack_system_data, "EdgeDeviceGroup", "Rack")
+
+    confirmations, still_saved, left_in_rack = [], [], []
+    for name, class_name in members.items():
+        SessionSystemRepository(client.session).save_data(rack_system_data)
+        object_id = _id_by_name(rack_system_data, class_name, name)
+        confirmation = client.get(f"/model_builder/ask-delete-object/{object_id}/").content.decode()
+        if "Yes, delete" in confirmation:
+            confirmations.append(f"{name}: offered")
+            client.post(f"/model_builder/delete-object/{object_id}/")
+        else:
+            holders = re.search(r"is referenced by (.*?)\. To delete it", confirmation).group(1)
+            confirmations.append(f"{name}: held by {holders}")
+        reopened = ModelWeb(SessionSystemRepository(client.session))
+        if object_id in reopened.flat_efootprint_objs_dict:
+            still_saved.append(name)
+        rack = reopened.flat_efootprint_objs_dict[rack_id]
+        left = sorted(member.name for member in [*rack.sub_group_counts, *rack.edge_device_counts])
+        left_in_rack.append(f"{name}: {', '.join(left)}")
+    seen = {"what each confirmation says": confirmations, "who is still saved": still_saved,
+            "who is left in the rack": left_in_rack}
+
+    assert seen == {
+        "what each confirmation says": [
+            "Sensor: offered", "Computer: offered", "Shelf: offered", "Used sensor: held by Device need"],
+        "who is still saved": ["Used sensor"],
+        "who is left in the rack": [
+            "Sensor: Computer, Shelf, Used sensor", "Computer: Sensor, Shelf, Used sensor",
+            "Shelf: Computer, Sensor, Used sensor", "Used sensor: Computer, Sensor, Shelf, Used sensor"],
+    }
+
+
+@reproduces("bug-fixes-2026-10#deleted-member-redraws-lists: deleting a group member redraws the edge lists, and removes no "
+            "card the canvas does not hold")
+@pytest.mark.django_db
+def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data, settings):
+    settings.STORAGES = {**settings.STORAGES, "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
+    members = {"Sensor": "EdgeDevice", "Computer": "EdgeComputer", "Shelf": "EdgeDeviceGroup"}
+
+    on_canvas, not_redrawn, removed_without_a_card = [], [], []
+    for name, class_name in members.items():
+        SessionSystemRepository(client.session).save_data(rack_system_data)
+        object_id = _id_by_name(rack_system_data, class_name, name)
+        canvas = client.get("/model_builder/").content.decode()
+        if f'id="{class_name}-{object_id}_in_' in canvas:
+            on_canvas.append(name)
+        body = client.post(f"/model_builder/delete-object/{object_id}/").content.decode()
+        if not all(f"hx-swap-oob='outerHTML:#{list_id}'" in body
+                   for list_id in ("edge-device-groups-list", "edge-devices-list")):
+            not_redrawn.append(name)
+        if any(f'id="{removed_id}"' not in canvas
+               for removed_id in re.findall(r'<div id="([^"]*)" hx-swap-oob="delete">', body)):
+            removed_without_a_card.append(name)
+    seen = {"members with a card in the rack": on_canvas, "edge lists not redrawn for": not_redrawn,
+            "a card that is not there removed for": removed_without_a_card}
+
+    assert seen == {"members with a card in the rack": ["Sensor", "Computer", "Shelf"],
+                    "edge lists not redrawn for": [], "a card that is not there removed for": []}

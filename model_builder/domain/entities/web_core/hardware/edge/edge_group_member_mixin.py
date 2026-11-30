@@ -26,6 +26,12 @@ class EdgeGroupMemberMixin:
         apply_parent_group_memberships_from_form_data(added_obj, form_data, model_web)
         return None
 
+    # @planned bug-fixes-2026-10#group-membership-never-blocks A can_delete hook names as blocking each
+    # container that is not one of the object's parent_groups.
+
+    # @planned bug-fixes-2026-10#deleted-member-redraws-lists The delete_side_effects of EdgeDeviceGroupWeb moves
+    # here: deleting a device redraws the edge lists too.
+
     @classmethod
     def pre_delete(cls, web_obj, model_web):
         """Remove references from parent groups before deletion."""

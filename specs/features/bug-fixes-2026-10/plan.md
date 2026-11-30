@@ -44,7 +44,26 @@ Every recurrent constant editor reads per hour: its unit box shows the unit then
 
 The stored unit holds no time, and stays: one suffix reads for amounts and levels alike. The component-need form rewrites the input's value by id and touches nothing beside it: no browser test is added. The weekly-pattern editor sets values on hour ranges, and stays. Refused: rate units in the library, a migration; "/ hour" by aggregation, which misses storage.
 
+## Bug: A device or a subgroup held by a group cannot be deleted
+
+Deleting one is refused: "This EdgeDevice is referenced by Rack. To delete it, first delete or reorient these edge device groups." It should be deleted and leave its groups, unless something else refers to it, as a need does. Task 16, diagnosed in [grouped-member-delete-confirmation-blocked.md](diagnostics/grouped-member-delete-confirmation-blocked.md).
+
+Changed: **Task 16 joins the plan.** A bug of run B, ported from the baseline after the approval. The second piece is not in the baseline, which keeps the deletion itself unchanged unless a test shows a defect. One does: once confirmed, a grouped device is deleted from the model and its card stays in the group. Nothing is fixed.
+
+## #group-membership-never-blocks
+
+A group member's parent groups never block its deletion: the confirmation counts every other holder, and names those alone.
+
+Deletion already takes a member out of its groups: the confirmation did not know. A class can already say what blocks it, as a server does: the generic check stays. Refused: an exemption in that check, a second rule beside the hook; every dict exempted. A check changes nothing: no test holds the request's own state.
+
+## #deleted-member-redraws-lists
+
+Deleting a device or a group redraws the edge lists, and the response then removes no card by its id.
+
+The response removes the root card's id; a member's card has its group's. The refusal hid it. A device redraws nothing, a subgroup its lists; both log the missing card. Refused: removing each drawn card, which leaves the group's row and its count; redrawing for grouped devices alone, as the groups are gone by then.
+
 ## Delivery
 
 - **calculated-attribute-panel** (easy) #dict-entry-own-template #fragment-views-show-modal #explanation-ids-per-item — Both bugs are of the calculated-attribute panel and share its templates and one test file. The ids come last: the dict piece sends the empty entries through the templates whose ids they fix.
 - **recurrent-constant-editor** (easy) #recurrent-unit-each-hour — One template and its copy, on a surface of its own. For the user, after the run: an edge process's storage editor shows one box, "GB_stored each hour" on one line.
+- **group-member-deletion** #deleted-member-redraws-lists #group-membership-never-blocks — The redraw first: no commit offers a deletion that leaves its card. For the user, at the end of the batch: delete a grouped sensor and a subgroup, their cards go, the console stays clean.

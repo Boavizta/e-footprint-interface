@@ -129,7 +129,10 @@ browser; Simplified saves, including the focused timeseries panel, apply the rul
   (<code>"ordered": true</code> in <a class="source" href="../../model_builder/adapters/ui_config/field_ui_config.json"><code>field_ui_config.json</code></a>, e.g. <code>uj_steps</code>) get up/down row reordering in the
   widget; entry order is the dict's insertion order server-side. Web classes whose <code>pre_delete</code>
   removes their own dict memberships declare <code>handles_own_dict_memberships = True</code> so the generic
-  delete flow skips their dict containers.</li>
+  delete flow skips their dict containers.
+  <!-- @planned bug-fixes-2026-10#group-membership-never-blocks Such a class also declares a can_delete hook, which
+  leaves those memberships out of what blocks the deletion. -->
+  </li>
 </ul>
 <p>These require dedicated mutation endpoints in <a class="source" href="../../model_builder/adapters/views/views_dict_mutation.py"><code>views_dict_mutation.py</code></a>:</p>
 <ul>

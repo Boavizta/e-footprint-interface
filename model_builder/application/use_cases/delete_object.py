@@ -8,6 +8,7 @@ from typing import Dict, Any, List, Optional
 
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from model_builder.domain.oob_region import OobRegion
+from model_builder.narrate import planned
 
 
 @dataclass
@@ -109,6 +110,11 @@ class DeleteObjectUseCase:
                     return DeleteCheckResult(can_delete=False, blocking_containers=blocking_names)
             else:
                 blocking_names = [obj.name for obj in residual_containers]
+                planned.evidence("bug-fixes-2026-10#group-membership-never-blocks",
+                                 "A group member has no can_delete hook: **every holder blocks it**, its groups included.",
+                                 lambda: {"deleting": web_obj.name, "blocked_by": blocking_names},
+                                 expect=lambda: {"blocked_by": [obj.name for obj in residual_containers
+                                                                if obj.class_as_simple_str != "EdgeDeviceGroup"]})
                 return DeleteCheckResult(
                     can_delete=False,
                     blocking_containers=blocking_names,
