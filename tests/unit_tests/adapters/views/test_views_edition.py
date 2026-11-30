@@ -11,6 +11,7 @@ from efootprint.builders.external_apis.ecologits.ecologits_external_api import (
     EcoLogitsGenAIExternalAPI, EcoLogitsGenAIExternalAPIJob)
 from efootprint.builders.hardware.edge.edge_appliance import EdgeAppliance
 from efootprint.builders.hardware.edge.edge_computer import EdgeComputer
+from efootprint.builders.services.video_streaming import VideoStreaming, VideoStreamingJob
 from efootprint.builders.timeseries import WeeklyPatternValidationError
 from efootprint.builders.usage.edge.recurrent_edge_process import RecurrentEdgeProcess
 from efootprint.builders.usage.edge.recurrent_edge_workload import RecurrentEdgeWorkload
@@ -19,6 +20,8 @@ from efootprint.constants.units import u
 from efootprint.core.hardware.device import Device
 from efootprint.core.hardware.edge.edge_storage import EdgeStorage
 from efootprint.core.hardware.network import Network
+from efootprint.core.hardware.server import Server
+from efootprint.core.hardware.storage import Storage
 from efootprint.core.system import System
 from efootprint.core.usage.edge.edge_function import EdgeFunction
 from efootprint.core.usage.edge.edge_usage_journey import EdgeUsageJourney
@@ -27,6 +30,7 @@ from efootprint.core.usage.usage_journey import UsageJourney
 from efootprint.core.usage.usage_journey_step import UsageJourneyStep
 from efootprint.core.usage.usage_pattern import UsagePattern
 
+from comprehension_harness.python.declare import reproduces
 from model_builder.adapters.forms.form_data_parser import parse_form_data
 from model_builder.adapters.repositories import SessionSystemRepository
 from model_builder.application.use_cases import CreateObjectInput, CreateObjectUseCase
@@ -435,3 +439,64 @@ class TestEditPanelMembershipSections:
         assert f'<option value="{second_step_id}">Second Step</option>' in body
         # No recurrent server need exists, so the job's other membership section is not rendered.
         assert "Used in recurrent server needs" not in body
+
+
+@pytest.fixture
+def service_system_data():
+    """A server with a service that a job uses."""
+    server = Server.from_defaults("Server", storage=Storage.from_defaults("Server storage"))
+    used_service = VideoStreaming.from_defaults("Used service", server=server)
+    step = UsageJourneyStep.from_defaults(
+        "Step", jobs=[VideoStreamingJob.from_defaults("Streaming job", service=used_service)])
+    usage_pattern = UsagePattern(
+        "Usage pattern",
+        usage_journeys={UsageJourney("Journey", uj_steps=[step]): SourceValue(1 * u.dimensionless)},
+        devices=[Device.from_defaults("Device")],
+        network=Network.from_defaults("Network"),
+        country=Countries.FRANCE(),
+        hourly_occurrences=create_hourly_usage(),
+    )
+    system = System("Service system", usage_patterns=[usage_pattern], edge_usage_patterns=[])
+    return system_to_json(system, save_computed_state=False)
+
+
+def _name_on_card(html: str, web_id: str) -> str:
+    card = re.search(rf'id="button-{re.escape(web_id)}".*?<p [^>]*>\s*(.*?)\s*</p>', html, re.DOTALL)
+    return card.group(1) if card else "no card"
+
+
+def _name_on_canvas_after(page: str, response: str, web_id: str) -> str:
+    """The name on a card of the page once the response's swaps into targets of that page are made."""
+    swaps = re.findall(r"""hx-swap-oob=['"]\w+:#([^'"]+)['"](.*?)(?=hx-swap-oob=|\Z)""", response, re.DOTALL)
+    swapped_in = [_name_on_card(content, web_id) for target, content in swaps if re.search(
+        rf"""id=['"]{re.escape(target)}['"]""", page)]
+    return next((name for name in swapped_in if name != "no card"), _name_on_card(page, web_id))
+
+
+@reproduces("bug-fixes-2026-10#services-have-cards: a renamed service shows its new name on its card, "
+            "whether a job uses it or not")
+@pytest.mark.django_db
+def test_renaming_a_service_updates_its_card(client, service_system_data, settings, monkeypatch):
+    monkeypatch.setenv("RAISE_EXCEPTIONS", "1")
+    settings.STORAGES = {**settings.STORAGES, "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
+    _setup_session(client, service_system_data)
+    unused_service = create_post_data_from_class_default_values("Unused service", "VideoStreaming")
+    _create_object_in_session(client, {
+        **unused_service, "efootprint_id_of_parent_to_link_to": _model_web(client).servers[0].efootprint_id})
+    services = {service.name: service for service in _model_web(client).services}
+    page = client.get("/model_builder/").content.decode()
+
+    before, saved, after = [], [], []
+    for name, new_name in (("Used service", "Renamed used"), ("Unused service", "Renamed unused")):
+        service = services[name]
+        before.append(_name_on_card(page, service.web_id))
+        response = client.post(
+            f"/model_builder/edit-object/{service.efootprint_id}/", {"VideoStreaming_name": new_name})
+        saved.append(_model_web(client).get_web_object_from_efootprint_id(service.efootprint_id).name)
+        after.append(_name_on_canvas_after(page, response.content.decode(), service.web_id))
+    seen = {"cards before": before, "names saved": saved, "cards after": after}
+
+    assert seen == {"cards before": ["Used service", "Unused service"],
+                    "names saved": ["Renamed used", "Renamed unused"],
+                    "cards after": ["Renamed used", "Renamed unused"]}

@@ -502,6 +502,7 @@
        the app checks whether the object is safe to remove — and if it isn't, it doesn't offer a destructive button at all.</p>
     <div class="states">
       <div class="state"><span class="k">Plain confirm</span><span class="v"><em>"Are you sure you want to delete this {type} ?"</em> → <b>Yes, delete</b> (red) / <b>No, go back</b>.</span></div>
+      <!-- @planned bug-fixes-2026-10#confirmation-tells-the-deletion Each place of this page that quotes, draws or describes the old cascade warning shows the two lines. -->
       <div class="state"><span class="k">Cascade warning</span><span class="v">If the object owns children, the message becomes <em>"This {type} is associated with N {child}. This action will delete them all,"</em> with a note that shared children used elsewhere stay. (See fold.)</span></div>
       <div class="state"><span class="k">Blocked, explained</span><span class="v">If another object depends on it, there's <b>no delete button</b> — a "can't delete" modal names the blockers and the unblock step instead. (See fold.) The disabled-instead-of-error rule, applied to deletion.</span></div>
       <div class="state"><span class="k">Re-lock on delete</span><span class="v">Removing the last prerequisite re-locks the buttons it had enabled, with a <em>"… is no longer available"</em> toast — symmetric with screen 3.</span></div>

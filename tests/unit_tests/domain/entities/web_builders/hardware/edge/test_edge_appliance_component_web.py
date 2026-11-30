@@ -8,6 +8,8 @@ from model_builder.domain.entities.web_builders.hardware.edge.edge_appliance_com
 class TestEdgeApplianceComponentWeb:
     """Tests for EdgeApplianceComponentWeb-specific behavior."""
 
+    # @planned.remove bug-fixes-2026-10#confirmation-tells-the-deletion The override goes; the confirmation's reproduction
+    # holds that a built-in part is not listed as a card.
     def test_list_containers_and_attr_name_in_list_container(self):
         """Should return edge device container and components attr name."""
         edge_device = SimpleNamespace(id="edge-device")

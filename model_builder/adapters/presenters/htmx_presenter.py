@@ -389,6 +389,10 @@ class HtmxPresenter:
             f"{LabelResolver.get_field_label(address.attribute)}"
             for address in check_result.selected_fields_removed]
 
+        planned("bug-fixes-2026-10#confirmation-tells-the-deletion:wording",
+                "After the question or the mirrored message, up to two lines list the cards also deleted and the "
+                "children kept, by type and number.",
+                lambda: {"deleting": web_obj.name, "announced_as_deleted": check_result.accordion_children_count})
         if check_result.has_accordion_children:
             class_label = LabelResolver.get_class_label(web_obj.class_as_simple_str).lower()
             child_label = LabelResolver.get_class_label(check_result.accordion_children_class_type).lower()

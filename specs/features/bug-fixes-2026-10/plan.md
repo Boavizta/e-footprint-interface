@@ -44,6 +44,32 @@ Every recurrent constant editor reads per hour: its unit box shows the unit then
 
 The stored unit holds no time, and stays: one suffix reads for amounts and levels alike. The component-need form rewrites the input's value by id and touches nothing beside it: no browser test is added. The weekly-pattern editor sets values on hour ranges, and stays. Refused: rate units in the library, a migration; "/ hour" by aggregation, which misses storage.
 
+## Bug: A renamed service keeps its old name on the canvas
+
+Rename a service installed on a server: the new name is saved, and the response leaves its card under the server with the old one, until something redraws it. The card should take the new name, as before V1.14.1. Diagnosed in [service-card-not-refreshed.md](diagnostics/service-card-not-refreshed.md).
+
+Changed: **The service card bug joins the plan.** It was found on the question whether a service has a canvas card, while the deletion dialog's fix was discussed. Task 6 brought it, and it is released. Its fix comes before the dialog's, which uses the same check to list a server's services. Nothing is fixed.
+
+## #services-have-cards
+
+A service has a canvas card when its server has one, so an edit redraws the service's card.
+
+The check climbs to the parents that hold an object in a list or a dict; a service holds its server instead. Refused: overriding a service's containers, which deletion reads too: it then answers 200 and the service stays saved. No test sees that, so one is planned.
+
+## Bug: A delete confirmation announces what the deletion does not do
+
+Deleting an edge device group warns "This action will delete them all", and its members stay; so does a step's job that a server need uses. Other counts are too high, and some objects go unannounced, as a server's services. It should say what goes and what stays. Diagnosed in [group-delete-warning-members-kept.md](diagnostics/group-delete-warning-members-kept.md).
+
+Changed: **The group's warning joins the plan, fixed for every deletion.** Task 16 would show it on subgroups. The reviewer chose one text for every object over a line for groups. The dialog lists cards, and three overrides make built-in edge parts pass for cards. Task 8 kept them, to redraw the device's card after a part's rename. It also refuses that rename, so they go. Nothing is fixed.
+
+## #confirmation-tells-the-deletion
+
+A delete confirmation says what the deletion does, for every object: the cards that also go, and the direct children kept, by type and number.
+
+Today it counts the children without asking the deletion. The trial run for Simplified inputs knows; rules written twice drift. The presenter asks which objects have a card, before they go. Labels are in lower case, acronyms kept. Refused: a guard for built-in parts in the canvas check, a second rule. A failing trial and grouped members take tested paths.
+
+To confirm: **The design page is edited by hand.** `build-a-model.html` quotes, draws or describes the old warning in eight places, and each takes the two lines. The alternative is the port the workflow proposes by default: the page's flows become generated journeys, as a piece and a lot of their own. That is much more work than this fix.
+
 ## Bug: A device or a subgroup held by a group cannot be deleted
 
 Deleting one is refused: "This EdgeDevice is referenced by Rack. To delete it, first delete or reorient these edge device groups." It should be deleted and leave its groups, unless something else refers to it, as a need does. Task 16, diagnosed in [grouped-member-delete-confirmation-blocked.md](diagnostics/grouped-member-delete-confirmation-blocked.md).
@@ -66,4 +92,6 @@ The response removes the root card's id; a member's card has its group's. The re
 
 - **calculated-attribute-panel** (easy) #dict-entry-own-template #fragment-views-show-modal #explanation-ids-per-item — Both bugs are of the calculated-attribute panel and share its templates and one test file. The ids come last: the dict piece sends the empty entries through the templates whose ids they fix.
 - **recurrent-constant-editor** (easy) #recurrent-unit-each-hour — One template and its copy, on a surface of its own. For the user, after the run: an edge process's storage editor shows one box, "GB_stored each hour" on one line.
+- **service-cards** (easy) #services-have-cards — One answer of the canvas check, which the dialog's lot stands on. For the user, at the end of the batch: rename a service, and its card shows the new name.
+- **deletion-dialog** #confirmation-tells-the-deletion — After service-cards, for a server's services. Before group-member-deletion, which lets a subgroup with members be deleted. For the user, at the end of the batch: read the dialogs of a group, a journey and a server.
 - **group-member-deletion** #deleted-member-redraws-lists #group-membership-never-blocks — The redraw first: no commit offers a deletion that leaves its card. For the user, at the end of the batch: delete a grouped sensor and a subgroup, their cards go, the console stays clean.

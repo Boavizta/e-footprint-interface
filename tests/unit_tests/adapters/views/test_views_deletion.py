@@ -1,12 +1,14 @@
 import re
 
+import numpy as np
 import pytest
-from efootprint.abstract_modeling_classes.source_objects import SourceValue
+from efootprint.abstract_modeling_classes.source_objects import SourceRecurrentValues, SourceValue
 from efootprint.api_utils.system_to_json import system_to_json
 from efootprint.builders.external_apis.ecologits.ecologits_external_api import (
     EcoLogitsGenAIExternalAPI, EcoLogitsGenAIExternalAPIJob)
 from efootprint.builders.hardware.edge.edge_appliance import EdgeAppliance
 from efootprint.builders.hardware.edge.edge_computer import EdgeComputer
+from efootprint.builders.services.video_streaming import VideoStreaming
 from efootprint.builders.usage.edge.recurrent_edge_process import RecurrentEdgeProcess
 from efootprint.builders.usage.edge.recurrent_edge_workload import RecurrentEdgeWorkload
 from efootprint.constants.countries import Countries
@@ -15,6 +17,7 @@ from efootprint.core.hardware.device import Device
 from efootprint.core.hardware.edge.edge_device import EdgeDevice
 from efootprint.core.hardware.edge.edge_device_group import EdgeDeviceGroup
 from efootprint.core.hardware.edge.edge_storage import EdgeStorage
+from efootprint.core.hardware.gpu_server import GPUServer
 from efootprint.core.hardware.network import Network
 from efootprint.core.hardware.server import Server
 from efootprint.core.hardware.storage import Storage
@@ -23,14 +26,16 @@ from efootprint.core.usage.edge.edge_function import EdgeFunction
 from efootprint.core.usage.edge.edge_usage_journey import EdgeUsageJourney
 from efootprint.core.usage.edge.edge_usage_pattern import EdgeUsagePattern
 from efootprint.core.usage.edge.recurrent_edge_device_need import RecurrentEdgeDeviceNeed
+from efootprint.core.usage.edge.recurrent_edge_storage_need import RecurrentEdgeStorageNeed
 from efootprint.core.usage.edge.recurrent_server_need import RecurrentServerNeed
-from efootprint.core.usage.job import Job
+from efootprint.core.usage.job import GPUJob, Job
 from efootprint.core.usage.usage_journey import UsageJourney
 from efootprint.core.usage.usage_journey_step import UsageJourneyStep
 from efootprint.core.usage.usage_pattern import UsagePattern
+from pint import Quantity
 
 from comprehension_harness.python.declare import reproduces
-from model_builder.adapters.repositories import SessionSystemRepository
+from model_builder.adapters.repositories import InMemorySystemRepository, SessionSystemRepository
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from tests.fixtures.system_builders import create_hourly_usage
 
@@ -87,6 +92,52 @@ def rack_system_data():
     system = System("Rack system", usage_patterns=[], edge_usage_patterns=[edge_usage_pattern])
     assert rack in used_sensor.parent_groups
     return system_to_json(system, save_computed_state=False)
+
+
+@pytest.fixture
+def cascades_system_data():
+    """A deletion of each kind: cards that go with the object, nested children that stay, parts with no card."""
+    def counts(*children):
+        return {child: SourceValue(1 * u.dimensionless) for child in children}
+
+    server = Server.from_defaults("Server", storage=Storage.from_defaults("Disk"))
+    gpu_server = GPUServer.from_defaults("GPU server", storage=Storage.from_defaults("GPU disk"))
+    shared_job, upload = Job.from_defaults("Shared job", server=server), Job.from_defaults("Upload", server=server)
+    home = UsageJourneyStep.from_defaults("Home", jobs=counts(Job.from_defaults("Home job", server=server)))
+    buy = UsageJourneyStep.from_defaults("Buy", jobs=counts(GPUJob.from_defaults("GPU job", server=gpu_server), shared_job))
+    browse = UsageJourneyStep.from_defaults("Browse", jobs=counts(shared_job))
+    sync = UsageJourneyStep.from_defaults("Sync", jobs=counts(upload))
+    usage_pattern = UsagePattern(
+        "Pattern", usage_journeys=counts(UsageJourney("Shop", uj_steps=counts(home, buy, browse)),
+                                         UsageJourney("Visit", uj_steps=counts(home, sync))),
+        devices=[Device.from_defaults("Phone")], network=Network.from_defaults("Mobile"), country=Countries.GERMANY(),
+        hourly_occurrences=create_hourly_usage())
+
+    storage = EdgeStorage.from_defaults("Sensor storage")
+    sensor = EdgeDevice.from_defaults("Sensor", components=[storage])
+    storage_need = RecurrentEdgeStorageNeed("Storage need", edge_component=storage, recurrent_need=SourceRecurrentValues(
+        Quantity(np.zeros(168, dtype=np.float32), u.GB_stored)))
+    device_need = RecurrentEdgeDeviceNeed(
+        "Device need", edge_device=sensor, recurrent_edge_component_needs=[storage_need])
+    server_need = RecurrentServerNeed.from_defaults(
+        "Server need", edge_device=sensor, jobs=counts(upload, Job.from_defaults("Report", server=server)))
+    edge_functions = [
+        EdgeFunction("Store", recurrent_edge_device_needs=[device_need], recurrent_server_needs=[]),
+        EdgeFunction("Send", recurrent_edge_device_needs=[], recurrent_server_needs=[server_need])]
+    edge_usage_pattern = EdgeUsagePattern(
+        "Edge pattern", edge_usage_journeys=[EdgeUsageJourney.from_defaults("Edge journey", edge_functions=edge_functions)],
+        network=Network.wifi_network(), country=Countries.FRANCE(), hourly_deployment_starts=create_hourly_usage())
+    rack = EdgeDeviceGroup("Rack", sub_group_counts=counts(EdgeDeviceGroup("Shelf")), edge_device_counts=counts(sensor))
+    system = System("Cascades system", usage_patterns=[usage_pattern], edge_usage_patterns=[edge_usage_pattern])
+    assert sensor.parent_groups == [rack]
+
+    model_web = ModelWeb(InMemorySystemRepository(initial_data=system_to_json(system, save_computed_state=False)))
+    video_server = Server.from_defaults("Video server", storage=Storage.from_defaults("Video disk"))
+    for unused_object in [video_server, VideoStreaming.from_defaults("Streaming", server=video_server),
+                          EdgeComputer.from_defaults("Computer", storage=EdgeStorage.from_defaults("SSD")),
+                          EdgeAppliance.from_defaults("Appliance")]:
+        model_web.add_new_efootprint_object_to_system(unused_object)
+    return model_web.to_json(save_computed_state=False)
 
 
 def _id_by_name(system_data: dict, class_name: str, name: str) -> str:
@@ -242,3 +293,45 @@ def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data
 
     assert seen == {"members with a card in the rack": ["Sensor", "Computer", "Shelf"],
                     "edge lists not redrawn for": [], "a card that is not there removed for": []}
+
+
+@reproduces("bug-fixes-2026-10#confirmation-tells-the-deletion: a delete confirmation lists the cards that also go and "
+            "the nested children kept, as the deletion does")
+@pytest.mark.django_db
+def test_delete_confirmation_tells_what_the_deletion_does(client, cascades_system_data):
+    shortened = [
+        (r"Are you sure you want to delete this \w+ \?", "asks"),
+        (r"This \w+ is mirrored (\d+) times, .* break the mirroring link first\.", r"mirrored \1"),
+        (r"This .* is associated with (\d+) .* will delete them all .* will remain in those\.", r"all \1 go"),
+        (r"Also deleted:", "+"), (r"Kept, but removed from this (.*), along with any counts there:", r"| \1 keeps")]
+    deletions = {"Rack": "EdgeDeviceGroup", "Buy": "UsageJourneyStep", "Sync": "UsageJourneyStep", "Send": "EdgeFunction",
+                 "Home": "UsageJourneyStep", "Device need": "RecurrentEdgeDeviceNeed", "Video server": "Server",
+                 "Pattern": "UsagePattern", "Computer": "EdgeComputer", "Appliance": "EdgeAppliance"}
+
+    seen = {}
+    for name, class_name in deletions.items():
+        SessionSystemRepository(client.session).save_data(cascades_system_data)
+        object_id = _id_by_name(cascades_system_data, class_name, name)
+        before = ModelWeb(SessionSystemRepository(client.session)).flat_efootprint_objs_dict
+        confirmation = client.get(f"/model_builder/ask-delete-object/{object_id}/").content.decode()
+        dialog = re.search(r'<div class="modal-body.*(?=<div class="modal-footer)', confirmation, re.DOTALL).group()
+        says = " ".join(re.sub(r"<[^>]+>", " ", dialog).split())
+        for full, short in shortened:
+            says = re.sub(full, short, says)
+        client.post(f"/model_builder/delete-object/{object_id}/")
+        after = ModelWeb(SessionSystemRepository(client.session)).flat_efootprint_objs_dict
+        gone = sorted(before[gone_id].name for gone_id in before.keys() - after.keys() - {object_id})
+        seen[name] = f"{says}; gone: {', '.join(gone) or 'none'}" if object_id not in after else "not deleted"
+
+    assert seen == {
+        "Rack": "asks | edge device group keeps edge device group (1), edge device (1); gone: none",
+        "Buy": "asks + GPU job (1) | usage journey step keeps job (1); gone: GPU job",
+        "Sync": "asks | usage journey step keeps job (1); gone: none",
+        "Send": "asks + recurrent server need (1), job (1); gone: Report, Server need",
+        "Home": "mirrored 2 + job (1); gone: Home job",
+        "Device need": "asks + recurrent edge storage need (1); gone: Storage need",
+        "Video server": "asks + video streaming application (1); gone: Streaming, Video disk",
+        "Pattern": "asks; gone: Germany, Mobile, Phone",
+        "Computer": "asks; gone: Computer CPU, Computer RAM, SSD",
+        "Appliance": "asks; gone: Appliance appliance",
+    }

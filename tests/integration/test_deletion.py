@@ -8,6 +8,7 @@ Dropped:
 """
 from efootprint.builders.external_apis.ecologits.ecologits_external_api import EcoLogitsGenAIExternalAPI
 
+from comprehension_harness.python.declare import planned_test
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from tests.fixtures.form_data_builders import create_post_data_from_class_default_values
 from tests.fixtures.use_case_helpers import create_object, delete_object
@@ -137,6 +138,11 @@ def test_delete_ecologits_job_then_service(default_system_repository_with_journe
     sd = default_system_repository.get_system_data()
     assert api_id not in sd.get("EcoLogitsGenAIExternalAPI", {})
     assert "EcoLogitsGenAIExternalAPIServer" not in sd
+
+
+@planned_test("bug-fixes-2026-10#services-have-cards: deleting a service removes it from the saved model and leaves its server without it")
+def test_delete_service_leaves_its_server():
+    pass
 
 
 def test_delete_edge_computer_cascades_to_components(default_system_repository):

@@ -22,6 +22,10 @@ class DeleteObjectInput:
 class DeleteCheckResult:
     """Result of checking if an object can be deleted."""
     can_delete: bool
+
+    # @planned bug-fixes-2026-10#confirmation-tells-the-deletion The three accordion fields and is_list_or_dict_deletion go: the
+    # objects also deleted and the children kept take their place.
+
     is_list_or_dict_deletion: bool = False
     blocking_containers: List[str] = field(default_factory=list)
     has_accordion_children: bool = False
@@ -135,6 +139,11 @@ class DeleteObjectUseCase:
         selected = [FieldAddress(owner, attribute) for owner, attributes in definition["fields"].items()
                     for attribute, setting in attributes.items() if setting["included"]]
         removed_fields = []
+        planned("bug-fixes-2026-10#confirmation-tells-the-deletion:trial",
+                "The trial always runs: the objects it deletes and the direct children it keeps replace the count.",
+                lambda: {"deleting": web_obj.name, "counted_as_deleted": len(accordion_children),
+                         "trial_runs": bool(selected)},
+                expect={"trial_runs": True})
         if selected:
             preview = ModelWeb(self.model_web.repository, system_data=self.model_web.to_json(save_computed_state=False))
             DeleteObjectUseCase(preview, self.catalog_factory)._delete(DeleteObjectInput(object_id))

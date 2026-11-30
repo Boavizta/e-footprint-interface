@@ -1,4 +1,5 @@
 """Canvas placement shared by initial rendering and mutation responses."""
+from model_builder.narrate import planned
 
 
 def canvas_root_lists(model_web):
@@ -25,4 +26,6 @@ def has_canvas_card(obj):
         return any(parent.renders_relationship_children_as_nested_cards and is_rendered(parent)
                    for parent in list_parents + dict_parents)
 
+    planned("bug-fixes-2026-10#services-have-cards:service-answer", "A service has a card when its server has one.",
+            lambda: {"object": obj.name, "has_card": is_rendered(obj)}, expect={"has_card": True})
     return is_rendered(obj)

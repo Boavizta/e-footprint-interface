@@ -1,4 +1,5 @@
 {% extends "model_builder/modals/modal_template.html" %}
+{% load narrate %}
 
 {% block modal-footer %}
     <button type="button" class="btn btn-danger rounded-2 px-4 py-3 mb-3"
@@ -22,6 +23,7 @@
 {% endblock %}
 
 {% block additional_warning %}
+    {% planned "bug-fixes-2026-10#confirmation-tells-the-deletion:dialog-lines" "The two lines stand here, above the Simplified inputs warning." deleting=obj.name %}
     {% if selected_fields_removed %}
         <p>These inputs will also be removed from Simplified inputs:</p>
         <ul class="text-start">{% for label in selected_fields_removed %}<li>{{ label }}</li>{% endfor %}</ul>
