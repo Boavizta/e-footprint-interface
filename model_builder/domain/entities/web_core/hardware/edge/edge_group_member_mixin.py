@@ -11,7 +11,8 @@ class EdgeGroupMemberMixin:
     """
 
     # The pre_delete hook below removes self from parent group dicts, so the generic delete flow
-    # must not treat those dicts as containers to edit (see DeleteObjectUseCase).
+    # must not treat those dicts as containers to edit (see DeleteObjectUseCase). The groups then
+    # count among the holders that block a deletion: can_delete below is the flag's pair.
     handles_own_dict_memberships = True
 
     @classmethod
