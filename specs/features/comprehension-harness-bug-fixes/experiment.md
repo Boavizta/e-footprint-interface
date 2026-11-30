@@ -40,31 +40,55 @@ The small batch is fixed, reviewed and approved again (2026-11-23): Tasks 9 and 
 one lot. What its run showed is under Findings, and the skills and the harness were changed for
 it the same day.
 
-Now **the rest of run B, ported in full before any of it is fixed**, as a batch is run: Tasks 7,
-16, 12 and 2, a session a bug, in that order. They join the plan that holds the two fixed bugs:
-each is an edit of an approved plan, and the four are approved together, with the lots they add.
-The plan is not closed between rounds: it is archived whole, at the end (Decided so far).
+**The second round is approved, and is fixed next** (2026-11-30, `11fe3180`): four bugs, five pieces,
+four lots. They are Tasks 7 and 16, ported, and two bugs found on the way, the service card and the
+delete confirmation, diagnosed with `bug-fixes`. The rest of run B was to be ported in full first.
+The reviewer chose to fix these before Tasks 12 and 2: the service card is a released regression,
+and no lot waits for either task.
 
-Task 7 is ported (2026-11-23), and the three views are taken back with it. Task 16 is ported
-(2026-11-30), in two pieces. Two bugs found on the way were diagnosed with `bug-fixes` and join the
-plan the same day: the service card and the delete confirmation, whose lots come before Task 16's.
-All wait for the approval. Task 12 is next.
+The lots are built one a run of `feature-implement`, a session each, and what each run showed is
+written below:
+
+1. `service-cards`, first, for the released regression;
+2. `deletion-dialog`, which uses the corrected canvas check;
+3. `group-member-deletion`, after the dialog, which would otherwise announce a subgroup's members
+   as deleted;
+4. `recurrent-constant-editor` (Task 7), at any point: it stands on none of the others. `## Delivery`
+   lists it before them.
+
+**Then the third round**: Tasks 12 and 2 are ported, a session each, in that order, then approved
+and fixed. Task 12 changes the card ids, and one of Task 16's reproductions reads the id of a nested
+card: its lot updates that test. The plan is not closed between rounds: it is archived whole, at the
+end (Decided so far).
 
 Three things were to be met for the first time, a misfit of any reported and not worked around:
 
-- `bug-fixes-plan` in its new form: run on Task 7, its misfits under Findings. `bug-fixes` waits
-  for a batch not yet diagnosed: these four are;
+- `bug-fixes-plan` in its new form: run on Task 7, its misfits under Findings. `bug-fixes` was
+  run on the two bugs found on the way, its misfits there too;
 - an edit that takes back a built place, the `unbuilt` claim: made with Task 7's port;
-- an approval made with the tools that hold a reproduction as written and freeze its chain,
-  still to come. The first fix after it is the first time a real page shows a bug's chain under
-  a built piece.
+- an approval made with the tools that hold a reproduction as written and freeze its chain: made
+  for the second round (2026-11-30), with five chains. The first fix after it is the first time a
+  real page shows a bug's chain under a built piece.
 
 To open the next session:
 
+> Implement the lot `service-cards` of `bug-fixes-2026-10` with `feature-implement`. The plan and its
+> delivery are approved (`11fe3180`). Deliver this lot only: the others have a run each, in the
+> order that `specs/features/comprehension-harness-bug-fixes/experiment.md` § "Next" gives.
+>
+> This is a session of that experiment: read it first. This is the first fix after an approval that
+> froze the reproductions' chains: look at what the plan page shows under the built piece. At the
+> end, write under Findings where the skills, the check, the map or the pages did not fit, and work
+> around none of them. Name your files in each commit: another session may share the tree.
+
+The other lots open the same way, with the lot's name changed. The sentence on the first fix is
+for `service-cards` alone.
+
+To open the third round, once the four lots are delivered:
+
 > Port Task 12 of `bug-fixes-2026-10` into its plan, with `bug-fixes-plan`. The plan
-> (`specs/features/bug-fixes-2026-10/plan.md`) holds two bugs, fixed and approved, and four that
-> wait for the approval: Tasks 7 and 16, ported, and two found on the way. Task 12 joins it as a `## Bug:` section with its
-> pieces, and its lot joins `## Delivery`. Fix nothing.
+> (`specs/features/bug-fixes-2026-10/plan.md`) holds six bugs, approved and fixed. Task 12
+> joins it as a `## Bug:` section with its pieces, and its lot joins `## Delivery`. Fix nothing.
 >
 > This is a session of the experiment
 > `specs/features/comprehension-harness-bug-fixes/experiment.md`: read it first. Its loop applies:
@@ -84,11 +108,10 @@ To open the next session:
 > not fit, and work around none of them. Stop before the approval: it is the reviewer's, and
 > waits for Task 2.
 
-The session of Task 2 opens the same way, the task and what it probes changed. Each puts its
-pieces in a lot, since the check holds every piece to one. The last one reads the six
-together, groups in one lot the bugs that share a surface, and hands the plan to the reviewer.
-
-**Then the fix**, one lot a run of `feature-implement`, and back here with what each run listed.
+The session of Task 2 opens the same way, with the task and what it probes changed. Each puts its
+pieces in a lot, since the check holds every piece to one. Task 2's session reads the two together,
+groups them in one lot if they share a surface, and hands the plan to the reviewer. They are then
+fixed as the second round is, one lot a run.
 
 ## Order
 
@@ -96,10 +119,12 @@ together, groups in one lot the bugs that share a surface, and hands the plan to
 |---|---|---|
 | Task 9 — empty calculated dict entries | In-process reproduction, the baseline's richest chain of values, four Python links and one template link | Fixed (2026-11-23), in the lot `calculated-attribute-panel` |
 | Task 10 — explanation ids per item | Template-only: template sites as the only evidence. Shares Task 9's test file and its cluster of the baseline | Fixed (2026-11-23), in the same lot |
-| Task 7 — "each hour" after the unit | Template-only: third use of the template site. First run of `bug-fixes-plan` in its new form, and of an edit that takes a built place back | Ported (2026-11-23), in the lot `recurrent-constant-editor` |
-| Task 16 — group-member confirmation | Pure Python, no reproduction yet: one written from scratch with the new primitives | Ported (2026-11-30), two pieces, in the lot `group-member-deletion` |
-| Task 12 — system prefix first in card ids | Cause in Python, symptom in a jest test: two evidence tests joined at the piece | Next to port |
-| Task 2 — membership-section region | Symptom in a browser: an in-process cause test, and a browser reproduction, whose run is to settle then | |
+| Task 7 — "each hour" after the unit | Template-only: third use of the template site. First run of `bug-fixes-plan` in its new form, and of an edit that takes a built place back | Approved (2026-11-30), to fix in the lot `recurrent-constant-editor` |
+| Task 16 — group-member confirmation | Pure Python, no reproduction yet: one written from scratch with the new primitives | Approved (2026-11-30), two pieces, to fix in the lot `group-member-deletion` |
+| The service card, found on the way | First run of `bug-fixes` in its new form: a released regression, and a planned test beside the reproduction | Approved (2026-11-30), the first to fix, in the lot `service-cards` |
+| The delete confirmation, found on the way | The same run: a fix widened by the reviewer after its reproduction was written | Approved (2026-11-30), to fix in the lot `deletion-dialog` |
+| Task 12 — system prefix first in card ids | Cause in Python, symptom in a jest test: two evidence tests joined at the piece | To port in the third round |
+| Task 2 — membership-section region | Symptom in a browser: an in-process cause test, and a browser reproduction, whose run is to settle then | To port in the third round |
 | Run C — Tasks 13, 14, 15 | Refactors: the check that the bug primitives stay optional | |
 | A JavaScript stack, then Task 1 | Task 1 is pure JavaScript; it waits for a stack that gives its code sites | |
 
