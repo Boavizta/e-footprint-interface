@@ -64,6 +64,8 @@ Today it counts the children without asking the deletion. The trial run for Simp
 
 Confirmed: **The design page is edited by hand.**
 
+Changed: **The new label is written in `class_ui_config.json`, and its place was built by taking a line off.** A JSON file can hold no place, so the plan put this one as a comment on the consistency test's list of exemptions. Built, the JSON file gives RecurrentEdgeStorageNeed the label "Recurrent edge storage need", and the test's list loses the class: a file that no place names, and a place where no line was added. → code class_ui_config.json; code test_ui_config_consistency.py; commit 322d659d
+
 ## Bug: A device or a subgroup held by a group cannot be deleted
 
 Deleting one is refused: "This EdgeDevice is referenced by Rack. To delete it, first delete or reorient these edge device groups." It should be deleted and leave its groups, unless something else refers to it, as a need does. Task 16, diagnosed in [grouped-member-delete-confirmation-blocked.md](diagnostics/grouped-member-delete-confirmation-blocked.md).

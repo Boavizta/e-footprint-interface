@@ -52,6 +52,15 @@ The second run. Each is the look its lot's reason names; a look that fails reope
    on a server, once for a service a job uses and once for one nothing uses, and save. Look for:
    the service's card under its server shows the new name at once, with no reload.
    Verdict:
+3. **The delete confirmations** (`plan.md` § `#confirmation-tells-the-deletion`). Open the delete
+   dialog of an edge device group that has members, of a usage journey with steps and jobs, and
+   of a server with a service, then confirm each. Look for: under the question, one list of the
+   cards that also go and one of the direct children kept, an item a type, the names in
+   alphabetical order; a group's members under the kept ones, a server's services under the
+   deleted ones and its storage in neither; and after confirming, the canvas as the dialog said.
+   Read the wording too: the question names the class as the code does ("this UsageJourneyStep ?")
+   and the kept list's heading as the interface does ("this usage journey step").
+   Verdict:
 
 ## Post-run operations
 
@@ -127,6 +136,24 @@ From the reviewer of `service-cards`:
 - In the planned deletion test, the last assertion (the server's `installed_services`) cannot fail
   once the one before it passed.
 - Added by the lot: nothing exported, no helper.
+
+From the reviewer of `deletion-dialog`:
+
+- **`has_canvas_card` rebuilds the set of canvas roots at each call, and the dialog now calls it
+  once an object the deletion takes.** The roots computed once a response would serve the
+  deletion and the edits; `canvas.py` is the file `service-cards` changed.
+- **The trial runs `delete_side_effects()` on the copy and nobody reads what it gives.** The last
+  lot moves that method to the group-member mixin, so it also runs inside every member's
+  confirmation.
+- **The kept list is not filtered by `has_canvas_card`**, where the deleted one is. Safe today:
+  the one class whose children are not drawn as nested cards, the usage pattern, gives no child.
+- **"this {type}" lowercases the class's label.** No class that has nested children has a label
+  that lowercases badly today; "AI server", "External API" and "GPU job" would.
+- Left by the diagnostic and still there: the plural of the "can't delete" modal ("these recurrent
+  edge processs", "these gen ai jobs"), and the raw class name in the question.
+- Added by the lot: `HtmxPresenter._names_by_type`, a private static method with a local import of
+  `LabelResolver`; `DeleteCheckResult.also_deleted` and `kept_children`, which carry web objects
+  of the request's model.
 
 ## End-of-run gate
 
