@@ -75,7 +75,8 @@ def edge_system_data():
 
 @pytest.fixture
 def rack_system_data():
-    """A rack that holds a free sensor, a free computer, an empty shelf, and a sensor a need uses."""
+    """A rack that holds a free sensor, a free computer, an empty shelf, and a sensor a need uses; a sensor no group
+    holds."""
     used_sensor = EdgeDevice.from_defaults("Used sensor", components=[])
     edge_function = EdgeFunction(
         "Edge function", recurrent_server_needs=[], recurrent_edge_device_needs=[
@@ -91,7 +92,9 @@ def rack_system_data():
         edge_device_counts={device: SourceValue(1 * u.dimensionless) for device in devices})
     system = System("Rack system", usage_patterns=[], edge_usage_patterns=[edge_usage_pattern])
     assert rack in used_sensor.parent_groups
-    return system_to_json(system, save_computed_state=False)
+    model_web = ModelWeb(InMemorySystemRepository(initial_data=system_to_json(system, save_computed_state=False)))
+    model_web.add_new_efootprint_object_to_system(EdgeDevice.from_defaults("Loose sensor", components=[]))
+    return model_web.to_json(save_computed_state=False)
 
 
 @pytest.fixture
@@ -274,7 +277,8 @@ def test_group_members_are_deleted_through_their_confirmation(client, rack_syste
 def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data, settings):
     settings.STORAGES = {**settings.STORAGES, "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
-    members = {"Sensor": "EdgeDevice", "Computer": "EdgeComputer", "Shelf": "EdgeDeviceGroup"}
+    members = {"Sensor": "EdgeDevice", "Computer": "EdgeComputer", "Shelf": "EdgeDeviceGroup",
+               "Loose sensor": "EdgeDevice"}
 
     on_canvas, not_redrawn, removed_without_a_card = [], [], []
     for name, class_name in members.items():
@@ -282,7 +286,9 @@ def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data
         object_id = _id_by_name(rack_system_data, class_name, name)
         canvas = client.get("/model_builder/").content.decode()
         if f'id="{class_name}-{object_id}_in_' in canvas:
-            on_canvas.append(name)
+            on_canvas.append(f"{name} in the rack")
+        elif re.search(rf'id="sys-[^"]*-{class_name}-{object_id}"', canvas):
+            on_canvas.append(f"{name} at the root")
         body = client.post(f"/model_builder/delete-object/{object_id}/").content.decode()
         if not all(f"hx-swap-oob='outerHTML:#{list_id}'" in body
                    for list_id in ("edge-device-groups-list", "edge-devices-list")):
@@ -290,10 +296,11 @@ def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data
         if any(f'id="{removed_id}"' not in canvas
                for removed_id in re.findall(r'<div id="([^"]*)" hx-swap-oob="delete">', body)):
             removed_without_a_card.append(name)
-    seen = {"members with a card in the rack": on_canvas, "edge lists not redrawn for": not_redrawn,
+    seen = {"where each card is": on_canvas, "edge lists not redrawn for": not_redrawn,
             "a card that is not there removed for": removed_without_a_card}
 
-    assert seen == {"members with a card in the rack": ["Sensor", "Computer", "Shelf"],
+    assert seen == {"where each card is": ["Sensor in the rack", "Computer in the rack", "Shelf in the rack",
+                                           "Loose sensor at the root"],
                     "edge lists not redrawn for": [], "a card that is not there removed for": []}
 
 
