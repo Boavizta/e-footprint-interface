@@ -354,7 +354,7 @@ class HtmxPresenter:
         names_by_label = {}
         for web_obj in web_objs:
             names_by_label.setdefault(LabelResolver.get_class_label(web_obj.class_as_simple_str), []).append(web_obj.name)
-        return [f"{label}: {', '.join(sorted(names))}" for label, names in names_by_label.items()]
+        return [f"{label}: {', '.join(sorted(names, key=str.casefold))}" for label, names in names_by_label.items()]
 
     def present_delete_confirmation(
         self, check_result: DeleteCheckResult, web_obj, object_id: str

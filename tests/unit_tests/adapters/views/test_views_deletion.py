@@ -121,7 +121,7 @@ def cascades_system_data():
         "Device need", edge_device=sensor, recurrent_edge_component_needs=[storage_need])
     server_need = RecurrentServerNeed.from_defaults(
         "Server need", edge_device=sensor, jobs=counts(
-            upload, Job.from_defaults("Report", server=server), Job.from_defaults("Alert", server=server)))
+            upload, Job.from_defaults("Alert", server=server), Job.from_defaults("Report", server=server)))
     edge_functions = [
         EdgeFunction("Store", recurrent_edge_device_needs=[device_need], recurrent_server_needs=[]),
         EdgeFunction("Send", recurrent_edge_device_needs=[], recurrent_server_needs=[server_need])]
@@ -297,7 +297,7 @@ def test_deleting_a_group_member_redraws_the_edge_lists(client, rack_system_data
 
 
 @titled("bug-fixes-2026-10#confirmation-tells-the-deletion: a delete confirmation names the cards that also go and "
-            "the nested children kept, as the deletion does")
+        "the nested children kept, as the deletion does")
 @pytest.mark.django_db
 def test_delete_confirmation_tells_what_the_deletion_does(client, cascades_system_data):
     shortened = [
