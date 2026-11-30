@@ -46,7 +46,9 @@ each is an edit of an approved plan, and the four are approved together, with th
 The plan is not closed between rounds: it is archived whole, at the end (Decided so far).
 
 Task 7 is ported (2026-11-23), and the three views are taken back with it. Task 16 is ported
-(2026-11-30), in two pieces. All wait for the approval. Task 12 is next.
+(2026-11-30), in two pieces. Two bugs found on the way were diagnosed with `bug-fixes` and join the
+plan the same day: the service card and the delete confirmation, whose lots come before Task 16's.
+All wait for the approval. Task 12 is next.
 
 Three things were to be met for the first time, a misfit of any reported and not worked around:
 
@@ -60,8 +62,8 @@ Three things were to be met for the first time, a misfit of any reported and not
 To open the next session:
 
 > Port Task 12 of `bug-fixes-2026-10` into its plan, with `bug-fixes-plan`. The plan
-> (`specs/features/bug-fixes-2026-10/plan.md`) holds two bugs, fixed and approved, and Tasks 7
-> and 16, ported and waiting for the approval: Task 12 joins it as a `## Bug:` section with its
+> (`specs/features/bug-fixes-2026-10/plan.md`) holds two bugs, fixed and approved, and four that
+> wait for the approval: Tasks 7 and 16, ported, and two found on the way. Task 12 joins it as a `## Bug:` section with its
 > pieces, and its lot joins `## Delivery`. Fix nothing.
 >
 > This is a session of the experiment
@@ -83,7 +85,7 @@ To open the next session:
 > waits for Task 2.
 
 The session of Task 2 opens the same way, the task and what it probes changed. Each puts its
-pieces in a lot, since the check holds every piece to one. The last one reads the four
+pieces in a lot, since the check holds every piece to one. The last one reads the six
 together, groups in one lot the bugs that share a surface, and hands the plan to the reviewer.
 
 **Then the fix**, one lot a run of `feature-implement`, and back here with what each run listed.
@@ -631,3 +633,34 @@ device group is associated with 6 edge device group. This action will delete the
 is deleted and all six members stay. It is true of a root group today, and the fix of Task 16 makes
 it reachable for a subgroup that has members. `present_delete_confirmation` says it of any object
 with nested children.
+
+### Two bugs found on the way — diagnosed and planned (2026-11-30)
+
+The first run of `bug-fixes` in its new form: the delete confirmation's false warning, found by
+Task 16's port, and the service card, found by a question of the reviewer on the first one's fix. A
+diagnostician each, then one piece and one lot each: `#confirmation-tells-the-deletion` and
+`#services-have-cards`. No primitive was added.
+
+What the diagnoses gave:
+
+- **They corrected what they were handed.** The service's response should swap the service's own
+  card, where the brief said the server's. The canvas check that the dialog's decision relied on also
+  says yes for three built-in edge parts with no card.
+- **A regression was dated by replay**: the old commits ran in copies, each with the library of its
+  date. Task 6 of this batch brought it, and it is released.
+- **A tempting fix was refused on a run**: overriding a service's containers passes the
+  reproduction and breaks the service's deletion, which no test held. A test is planned.
+
+Where the skills, the check and the pages did not fit:
+
+1. **An answer can undo a finished reproduction.** The first one read the text in place, which every
+   fork it listed kept. The reviewer chose a wider fix and a new text, and it was rewritten. "Assert
+   only what nobody disputes" holds for the forks the diagnosis sees, and not for a wider fix.
+2. **A JSON file holds no tag.** The missing label goes in `class_ui_config.json`, and its place is
+   a comment on the test's list of exemptions. Whether the lot check asks for the JSON file is not
+   known yet.
+3. **The design page's question is asked the other way round.** The workflow proposes the port and
+   gives the hand edit as the alternative. The port is much more work than the fix here, so the hand
+   edit is the proposal, and the question says what the default is.
+4. **The tree was shared with another session**, on `bug-fixes-2026-11`. The whole check and the
+   render also ran that batch's reproductions, and the commits of this batch name their files.
