@@ -48,6 +48,10 @@ The second run. Each is the look its lot's reason names; a look that fails reope
    when the form is drawn: look in the browsers you support, and at a component need once its
    component is chosen, since a script changes the unit there.
    Verdict:
+2. **A renamed service's card** (`plan.md` § `#services-have-cards`). Rename a service installed
+   on a server, once for a service a job uses and once for one nothing uses, and save. Look for:
+   the service's card under its server shows the new name at once, with no reload.
+   Verdict:
 
 ## Post-run operations
 
@@ -106,6 +110,22 @@ From the reviewer of `recurrent-constant-editor`:
 - **The unit box is now a wrapper** that holds the read-only input, then a span. What styles or
   measures the box targets the wrapper; every reader of the input reads its value, by id or name.
 - The changelog line names no issue; the diagnostic asked for #150, the plan does not.
+- Added by the lot: nothing exported, no helper.
+
+From the reviewer of `service-cards`:
+
+- **The canvas check holds its first rule for one class**: `canvas.py` imports `ServiceWeb` and
+  answers for it by `isinstance`. The dialog's lot refuses a guard for built-in parts in the same
+  check, in favour of each object's own lookup: the two lots meet there.
+- **`has_canvas_card` and `ModelingObjectWeb.mirrored_cards` repeat one climb** through list and
+  dict parents, and only the first knows a service. For a service `mirrored_cards` gives the
+  service alone, right while a server has one card. Look for drift if a later lot touched either.
+- **No test of the canvas check itself holds that a service has a card**: `test_canvas.py` covers
+  roots, a job, a storage, devices and the system. The holder is the reproduction, at the view.
+- The docstring of `has_canvas_card` ("a canvas root or a nested child of a rendered parent") fits
+  a service loosely.
+- In the planned deletion test, the last assertion (the server's `installed_services`) cannot fail
+  once the one before it passed.
 - Added by the lot: nothing exported, no helper.
 
 ## End-of-run gate

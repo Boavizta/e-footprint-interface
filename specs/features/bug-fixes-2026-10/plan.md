@@ -50,6 +50,8 @@ A service has a canvas card when its server has one, so an edit redraws the serv
 
 The check climbs to the parents that hold an object in a list or a dict; a service holds its server instead. Refused: overriding a service's containers, which deletion reads too: it then answers 200 and the service stays saved. No test sees that, so one is planned.
 
+Note: **A service's answer is read from its server, on the model as it stands.** Once the service or its server is deleted there is nothing to read: what lists the cards a deletion takes asks before it deletes.
+
 ## Bug: A delete confirmation announces what the deletion does not do
 
 Deleting an edge device group warns "This action will delete them all", and its members stay; so does a step's job that a server need uses. Other counts are too high, and some objects go unannounced, as a server's services. It should say what goes and what stays. Diagnosed in [group-delete-warning-members-kept.md](diagnostics/group-delete-warning-members-kept.md).
