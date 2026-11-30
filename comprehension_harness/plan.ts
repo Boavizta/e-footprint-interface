@@ -1401,7 +1401,7 @@ export const REPRODUCTIONS = 'reproductions';
 /** A reproduction by what does not move when it is fixed: its file and its title. */
 export const reproductionKeyOf = (t: Pick<PlanTodo, 'file' | 'title' | 'rule'>) => `${t.file} — ${t.title}${t.rule ? ` [${t.rule}]` : ''}`;
 const BODY = ' ⇒ ';
-const reproductionLineOf = (t: PlanTodo) => `${reproductionKeyOf(t)}${BODY}${t.body}`;
+export const reproductionLineOf = (t: PlanTodo) => `${reproductionKeyOf(t)}${BODY}${t.body}`;
 /** The key of a line of the facet: the line without its hash. */
 const reproductionOfLine = (line: string) => line.slice(0, line.lastIndexOf(BODY));
 

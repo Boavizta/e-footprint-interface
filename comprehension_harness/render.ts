@@ -106,7 +106,7 @@ import { loadPlanDiff, openSource, strip, titles } from './project-stack';
 import { reviewHtml } from './review-answers';
 import { SourceIndex, type SourceSite } from './source-index';
 import type { Location, NarrativeKind, NarrativeScope, PlannedSite, Resolution, SourceReader, Story, StoryFrame, StoryHit, Stripped, SymbolContext, TestTitle } from './stack';
-import { affectedBehavior, approvalRefusal, assemblePlans, builtPlaceOf, idsToKeep, landingsToFreeze, markOf, type BuiltLanding, commitBlocks, commitsNamed, editItems, filesNamed, findings, isOpenTest, isOwnNotice, namesFeature, isStoryOf, lotLeft, names, shared, siteLineOf, unexpected, type CommitBlock, type Crossing, type FrozenChain, type FunctionLines, BESIDE, NOTES, asksNoEdit, changedAway, REPRODUCTIONS, UNPLANNED, chainsToFreeze, fixedChains, isBuiltPlace, placesCrossed, reproductionKeyOf, type PieceCommit, overArrivalBudget, overSentenceBudget, parseTag, pieceDocOf, pieceQuestion, planDocOf, reviewItems, waiverQuestion, writeAcceptedAnswers, type PointerTarget, replaceSlugRefs, scanJourneyCases, scanPlannedComments, scanTodos, todosByTier, TIERS, type FeatureDocs, type JourneyCase, type PlanBaseline, type DeltaLine, type PlanChange, type PlanSplit, type PlanFeedback, type PlanLot, type PlanMove, type ReviewItem, type UnitDelta, type Plan, type PlanGroup, type PlanSite, type PlanSection, type PlanPiece, type PlanTodo, type StaticSite } from './plan';
+import { affectedBehavior, approvalRefusal, assemblePlans, builtPlaceOf, idsToKeep, landingsToFreeze, markOf, type BuiltLanding, commentLineOf, commitBlocks, commitsNamed, editItems, filesNamed, findings, isOpenTest, isOwnNotice, namesFeature, isStoryOf, lotLeft, names, shared, siteLineOf, unexpected, type CommitBlock, type Crossing, type FrozenChain, type FunctionLines, BESIDE, NOTES, asksNoEdit, changedAway, REPRODUCTIONS, UNPLANNED, chainsToFreeze, fixedChains, isBuiltPlace, placesCrossed, reproductionKeyOf, reproductionLineOf, testLineOf, type PieceCommit, overArrivalBudget, overSentenceBudget, parseTag, pieceDocOf, pieceQuestion, planDocOf, reviewItems, waiverQuestion, writeAcceptedAnswers, type PointerTarget, replaceSlugRefs, scanJourneyCases, scanPlannedComments, scanTodos, todosByTier, TIERS, type FeatureDocs, type JourneyCase, type PlanBaseline, type DeltaLine, type PlanChange, type PlanSplit, type PlanFeedback, type PlanLot, type PlanMove, type ReviewItem, type UnitDelta, type Plan, type PlanGroup, type PlanSite, type PlanSection, type PlanPiece, type PlanTodo, type StaticSite } from './plan';
 import { commitsOfLines, hunkReader, readPieceCommits, type HunkReader } from './commits';
 import { buildBacklinks, describeEntry, markersFor, unresolvedDeclaredLooking, untracedEntries, type BacklinkIndex, type Marker, type PageEntry, type StepKeys } from './backlinks';
 
@@ -2024,6 +2024,17 @@ function fixedBugHtml(piece: PlanPiece, plan: Plan): string {
   return `<div class="bug fixed"><p class="bug-head"><b>The bug, as approved${plan.approved ? ` on ${esc(plan.approved.approvedOn)}` : ''}</b> — what each reproduction saw then at the piece's places, and how it failed. The places are code now, and the evidence went with the fix.</p>${told.join('')}</div>`;
 }
 
+/** What of a piece is not as approved, under its card. The card of a new piece is all of its plan: only what it
+ *  does not show is left, its edits to answer and what its commits did beyond the plan. */
+function sinceApprovalHtml(d: UnitDelta, plan: Plan, index: SourceIndex): string {
+  const isNew = d.state === 'new';
+  const html = unitDeltaHtml(d, plan, index, (l) => isNew && l.facet !== UNPLANNED && l.facet !== BESIDE);
+  if (!html) return '';
+  const summary = isNew ? 'new since your approval — what the card above does not show'
+    : 'since your approval — the card above is the plan as it stands; this is what differs from the plan you approved';
+  return `<details class="pfold since" open><summary>${summary}</summary>${html}${isNew ? '' : `<p class="legend">${DELTA_LEGEND}</p>`}</details>`;
+}
+
 function planPieceHtml(piece: PlanPiece, ctx: PlanContext): string {
   const { plan } = ctx;
   const group = plan.groups.find((g) => g.pieces.includes(piece));
@@ -2059,7 +2070,7 @@ function planPieceHtml(piece: PlanPiece, ctx: PlanContext): string {
   ${places.length ? `<div class="plines">${places.join('')}</div>` : ofABug ? '' : `<div class="plines">${noPlace}</div>`}
   ${tests.length ? `<div class="plines tests">${tests.join('')}</div>` : ofABug ? '' : '<p class="also">No planned test yet.</p>'}
   ${piece.sql.map((file) => dbDiffHtml(file, ctx)).join('')}
-  ${moved && unitDeltaHtml(moved, plan, ctx.index) ? `<details class="pfold since" open><summary>since your approval — the card above is the plan as it stands; this is what differs from the plan you approved</summary>${unitDeltaHtml(moved, plan, ctx.index)}<p class="legend">${DELTA_LEGEND}</p></details>` : ''}
+  ${moved ? sinceApprovalHtml(moved, plan, ctx.index) : ''}
   ${reached}
   ${across}
 </section>`;
@@ -2358,14 +2369,18 @@ function pieceAskHtml(piece: PlanPiece, plan: Plan): string {
  * edit comes to, then the commits it names, then the reviewer's answer. A question the unit raises is no line of it: it is drawn on the
  * piece's card. The lines no edit names follow — every line of a unit that says no `Changed:`; under several
  * edits they are flagged, since `--check` fails on them.
+ *
+ * `shown` says which lines the page already shows beside the unit, `claimed` when an edit names the line: they
+ * are left out, but for the lines that are flagged.
  */
-function unitDeltaHtml(d: UnitDelta, plan: Plan, index: SourceIndex): string {
+function unitDeltaHtml(d: UnitDelta, plan: Plan, index: SourceIndex, shown: (line: DeltaLine, claimed: boolean) => boolean = () => false): string {
   const piece = plan.pieces.find((x) => `#${x.slug}` === d.name);
   const files = filesOf(piece);
   const items = editItems(d);
   const said = (c: PlanChange) => `<p class="chg"><span class="askmark">changed</span> ${c.what ? `<b>${codeInline(c.what, plan, files, index)}.</b> ` : ''}${codeInline(c.why, plan, files, index)} <small>${srcLink(plan.doc!.file, c.line, 1, 'plan.md')}</small></p>`;
   const need = d.reason === 'needed' ? `<p class="note red">Not as approved, and its section of plan.md says no <code>Changed:</code> — <code>--check</code> fails on it.</p>` : '';
   const edits = d.edits.map((e, n) => {
+    const own = e.lines.filter((l) => !shown(l, true));
     const renderAffected = (a: typeof e.affected[number]) => {
       const v = a.after ?? a.before!;
       const at = v.line ? { file: v.file, line: v.line, column: v.column ?? 1 } : v.fn ? functionPlace(index, v.file, v.fn) : null;
@@ -2383,14 +2398,15 @@ function unitDeltaHtml(d: UnitDelta, plan: Plan, index: SourceIndex): string {
     const context = e.affected.filter((a) => a.status === 'unchanged');
     const affected = changed ? `<div class="affected-work"><h4>Changed work</h4>${changed}</div>` : '';
     const unchanged = context.length ? `<details class="unchanged-context"><summary>Unchanged context (${context.length})</summary>${context.map(renderAffected).join('')}</details>` : '';
-    const lines = e.lines.filter((l) => !PLAN_WORDING.has(l.facet) && !e.affected.some((a) => [a.before, a.after].some((v) => v && v.piece === d.name && v.facet === l.facet && v.text === l.text)));
+    const lines = own.filter((l) => !PLAN_WORDING.has(l.facet) && !e.affected.some((a) => [a.before, a.after].some((v) => v && v.piece === d.name && v.facet === l.facet && v.text === l.text)));
     const other = lines.length ? `<div class="plines">${deltaLinesHtml(lines, d, plan, index)}</div>` : '';
-    return `<div class="edit">${said(e.change)}${e.invalidSplit ? `<p class="note red">${esc(e.invalidSplit)}</p>` : ''}${planUpdateHtml(e.lines, plan, index, files, e.split)}${affected}${e.invalidAffects.map((problem) => `<p class="note red">${esc(problem)}</p>`).join('')}${e.affected.length && other ? `<details><summary>Additional changes</summary>${other}</details>` : other}${unchanged}${namedCommitsHtml(e.change.commits, plan, piece?.slug ?? null)}${verdictHtml(items[n])}</div>`;
+    return `<div class="edit">${said(e.change)}${e.invalidSplit ? `<p class="note red">${esc(e.invalidSplit)}</p>` : ''}${planUpdateHtml(own, plan, index, files, e.split)}${affected}${e.invalidAffects.map((problem) => `<p class="note red">${esc(problem)}</p>`).join('')}${e.affected.length && other ? `<details><summary>Additional changes</summary>${other}</details>` : other}${unchanged}${namedCommitsHtml(e.change.commits, plan, piece?.slug ?? null)}${verdictHtml(items[n])}</div>`;
   }).join('');
   // A note is drawn with its piece, as a note: it is no line to answer.
-  const lines = d.unclaimed.filter((l) => !isOwnNotice(l.facet));
+  const unclaimed = d.unclaimed.filter((l) => !isOwnNotice(l.facet));
   // A line no edit has to name is listed with no flag: what the lot changed at no place of the plan.
-  const owed = d.edits.length > 1 && lines.some((l) => !asksNoEdit(l.facet));
+  const owed = d.edits.length > 1 && unclaimed.some((l) => !asksNoEdit(l.facet));
+  const lines = owed ? unclaimed : unclaimed.filter((l) => !shown(l, false));
   const loose = lines.length ? `${owed ? '<p class="note red">Lines no edit names:</p>' : ''}<div class="plines">${deltaLinesHtml(lines, d, plan, index)}</div>` : '';
   return `${need}${edits}${loose}`;
 }
@@ -2532,8 +2548,9 @@ function namedCommitsHtml(hashes: string[], plan: Plan, home: string | null): st
 }
 
 /** A lot's tests: to write, to change, to delete — each deletion beside what holds it — then its journey cases.
- *  What is done stays listed, greyed: a test written, and a test a commit deleted or changed as planned. */
-function ledgerHtml(plan: Plan, lot: PlanLot | null, pieces: PlanPiece[], index: SourceIndex): string {
+ *  What is done stays listed, greyed: a test written, and a test a commit deleted or changed as planned.
+ *  `drawn` holds the planned lines it lists, by piece (`ledgerKey`). */
+function ledgerHtml(plan: Plan, lot: PlanLot | null, pieces: PlanPiece[], index: SourceIndex): { html: string; drawn: Set<string> } {
   const inline = (piece: PlanPiece, text: string) => codeInline(text, plan, filesOf(piece), index);
   const chip = (slug: string) => `<a class="slug" href="#piece-${slug}">#${slug}</a>`;
   const isNew = (piece: PlanPiece, line: string, facet: string) => (plan.delta ?? []).some((d) => d.name === `#${piece.slug}` && d.facets.some((f) => f.facet === facet && f.added.includes(line)));
@@ -2574,6 +2591,13 @@ function ledgerHtml(plan: Plan, lot: PlanLot | null, pieces: PlanPiece[], index:
   }) : [];
   // A reproduction was written before the approval: it is no test to write. It is owed until it passes.
   const reproduces = ({ piece, t }: typeof todos[number]) => t.reproduction || piece.reproduced.includes(reproductionKeyOf(t));
+  // A comment on a reproduction is drawn by no row: a reproduction's row holds no note.
+  const noted = todos.filter((x) => !reproduces(x) || extends_(x.t)).flatMap(({ piece, t }) => (notes.get(t) ?? []).map((x) => ({ piece, x })));
+  const drawn = new Set([
+    ...todos.map(({ piece, t }) => ledgerKey(piece.slug, 'tests', testLineOf(t))),
+    ...todos.filter(reproduces).map(({ piece, t }) => ledgerKey(piece.slug, REPRODUCTIONS, reproductionLineOf(t))),
+    ...[...changing, ...going, ...noted].map(({ piece, x }) => ledgerKey(piece.slug, 'comments', commentLineOf(x))),
+  ]);
   const out = [
     block('Reproductions, to make pass', todos.filter(reproduces).map(({ piece, t }) => `<div class="lrow${t.reproduction ? '' : ' done'}"><span class="mark">${t.reproduction ? 'fails today' : 'passes'}</span><span>${inline(piece, t.title)}${t.rule ? ` <span class="rule">${esc(t.rule)}</span>` : ''}</span><span class="where">${placeLink(t.file, t.line, t.column)} ${chip(piece.slug)}</span></div>`)),
     block('Tests to write', todos.filter((x) => !extends_(x.t) && !reproduces(x)).map(({ piece, t }) => `<div class="lrow${t.written ? ' done' : ''}"><span class="mark">${t.written ? 'written' : t.tier}</span><span>${inline(piece, t.title)}${t.rule ? ` <span class="rule">${esc(t.rule)}</span>` : ''} ${isNew(piece, `${t.tier} ${t.file} — ${t.title}${t.rule ? ` [${t.rule}]` : ''}`, 'tests') ? fresh : ''}${notesHtml(piece, t, 'how it is written: ')}</span><span class="where">${placeLink(t.file, t.line, t.column)} ${chip(piece.slug)}</span></div>`)),
@@ -2581,11 +2605,15 @@ function ledgerHtml(plan: Plan, lot: PlanLot | null, pieces: PlanPiece[], index:
     block('Tests that go', going.map(({ piece, x }) => `<div class="lrow go"><span class="mark">delete</span><span><b>${title(piece, x)}</b><br>${inline(piece, x.text)} ${isNew(piece, `removes ${x.file} — ${x.text}`, 'comments') ? fresh : ''}</span><span class="where">${placeLink(x.file, x.line, x.column)} ${chip(piece.slug)}</span></div>`).concat(builtTests.filter((b) => b.removes).map(builtRow))),
     block('Journey cases, written last', [...cases.map((c) => `<div class="lrow"><span class="mark">journey</span><span>${clauseInline(c.title)}</span><span class="where">${placeLink(c.file, c.line, c.column)} <small>${esc(c.screen)}</small></span></div>`), ...builtCases]),
   ].join('');
-  return out ? `<div class="pbox ledger">${out}</div>` : '<p class="legend">No test planned, changed or removed.</p>';
+  return { html: out ? `<div class="pbox ledger">${out}</div>` : '<p class="legend">No test planned, changed or removed.</p>', drawn };
 }
 
-/** A piece on the delivery page: its statement, a link to its card on the plan page, and what of it is not as approved. */
-function deliveryPieceHtml(piece: PlanPiece | undefined, slug: string, plan: Plan, index: SourceIndex): string {
+const ledgerKey = (slug: string, facet: string, line: string) => `${slug} ${facet} ${line}`;
+
+/** A piece on the delivery page: its statement, a link to its card on the plan page, and what of it is not as
+ *  approved. A new piece repeats neither its statement nor the tests its lot lists (`drawn`), but for the lines an
+ *  edit names: they stand beside its answer. */
+function deliveryPieceHtml(piece: PlanPiece | undefined, slug: string, plan: Plan, index: SourceIndex, drawn: Set<string>): string {
   const d = (plan.delta ?? []).find((x) => x.kind === 'piece' && x.name === `#${slug}`);
   const card = `<a class="slug big" href="${esc(plan.feature)}.html#piece-${slug}" title="its card on the plan page">#${slug}</a>`;
   if (!piece) return `<section class="piece" id="piece-${slug}"><header>${card}<small>nothing of it is planned any more: its sites are code</small></header>${d ? `${unitDeltaHtml(d, plan, index)}` : ''}</section>`;
@@ -2593,13 +2621,14 @@ function deliveryPieceHtml(piece: PlanPiece | undefined, slug: string, plan: Pla
   const state = done ? `<b class="ok">built</b>${piece.commits.length ? `, in ${plural(piece.commits.length, 'commit')}` : ' · <span class="flag">no commit names it</span>'}`
     : `${plural(left, 'place')} and ${plural(toWrite, 'test')} to go${started ? ` · ${plural(built, 'place')} built` : ''}`;
   const builtLines = builtLinesHtml(piece, plan, index, false);
+  const shown = (l: DeltaLine, claimed: boolean) => d?.state === 'new' && !claimed && (l.facet === 'statement' || drawn.has(ledgerKey(slug, l.facet, l.text)));
   return `
 <section class="piece${d ? ' moved' : ''}${done ? ' built' : ''}" id="piece-${slug}">
   <header>${card}${pieceKindHtml(piece)}<small>${state}${d ? ` · <b>${d.state === 'new' ? 'new' : 'modified'} since your approval</b>` : ' · as approved'}</small></header>
   ${piece.doc ? `<p class="what">${codeInline(piece.doc.what, plan, filesOf(piece), index)}</p>` : ''}
   ${notesHtml(piece, plan, (t) => codeInline(t, plan, filesOf(piece), index))}
   ${pieceAskHtml(piece, plan)}
-  ${d ? `${unitDeltaHtml(d, plan, index)}` : ''}
+  ${d ? unitDeltaHtml(d, plan, index, shown) : ''}
   ${fixedBugHtml(piece, plan)}
   ${builtLines ? `<div class="plines">${builtLines}</div>` : ''}
   ${commitsHtml(piece, plan)}
@@ -2639,17 +2668,20 @@ ${answers}
 ${delta.length ? `<div class="pbox">${delta.map((d) => `<div class="pline"><span class="mark">${d.state === 'changed' ? 'modified' : d.state}</span><span class="where">${unitLink(d)}</span><span class="clause">${count(d)}${d.reason === 'needed' ? ' <span class="flag">no "Changed:"</span>' : ''}</span></div>`).join('')}</div>` : ''}
 ${movesHtml(plan, index)}
 ${others.map((d) => `<section class="piece moved" id="unit-${anchorFor(d.name)}"><header><b>${esc(d.name)}</b><small>${d.kind} · ${d.state === 'changed' ? 'modified' : d.state} since your approval</small></header>${unitDeltaHtml(d, plan, index)}</section>`).join('')}`;
+  const piecesHtml = (lot: PlanLot | null, slugs: string[]) => {
+    const ledger = ledgerHtml(plan, lot, plan.pieces.filter((x) => slugs.includes(x.slug)), index);
+    return `${ledger.html}\n${slugs.map((slug) => deliveryPieceHtml(plan.pieces.find((x) => x.slug === slug), slug, plan, index, ledger.drawn)).join('\n')}`;
+  };
   const lotHtml = (lot: PlanLot, n: number) => `
 <h2 id="lot-${lot.slug}">Lot ${n} — ${esc(lot.slug)} <small>${lot.difficulty} · ${owes(lot)}</small></h2>
 <p class="lede">${planInline(lot.reason, plan)}</p>
-${ledgerHtml(plan, lot, plan.pieces.filter((x) => lot.pieces.includes(x.slug)), index)}
-${lot.pieces.map((slug) => deliveryPieceHtml(plan.pieces.find((x) => x.slug === slug), slug, plan, index)).join('\n')}`;
+${piecesHtml(lot, lot.pieces)}`;
   const body = `
 <h1>${esc(doc.title.replace(/\s+[—–-]\s+plan$/i, ''))} — delivery</h1>
 <p class="lede">What is not as you approved it, then the lots in the order they are delivered: one implementer and one review a lot, one commit a piece. A piece that is built lists the places that became code, each where it stands today, and its commits, which open as the one diff they come to. The design is on <a href="${esc(plan.feature)}.html">the plan page</a>.${lots.length ? ` ${lots.map((l, i) => `<a href="#lot-${l.slug}">${i + 1} · ${esc(l.slug)}</a>`).join(' → ')}` : ''}</p>
 ${since}
 ${lots.length ? lots.map((l, i) => lotHtml(l, i + 1)).join('\n') : `<h2>No delivery yet</h2><p class="pbox">plan.md holds no "## Delivery": the tasks stage writes it.</p>`}
-${loose.length && lots.length ? `<h2 id="loose">In no lot</h2>${ledgerHtml(plan, null, loose, index)}${loose.map((x) => deliveryPieceHtml(x, x.slug, plan, index)).join('\n')}` : ''}
+${loose.length && lots.length ? `<h2 id="loose">In no lot</h2>${piecesHtml(null, loose.map((x) => x.slug))}` : ''}
 ${reviewHtml(plan.feature, plan.feedback)}
 `;
   const crumb = `comprehension · plans / ${esc(plan.feature)} / delivery · <b>generated</b> from ${stories.length} stor${stories.length === 1 ? 'y' : 'ies'} at ${generatedAt}`;
