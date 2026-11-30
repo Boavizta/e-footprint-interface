@@ -581,7 +581,7 @@ the helper's place has no value, a template no narrative crosses is searched for
 
 Two pieces, `#group-membership-never-blocks` and `#deleted-member-redraws-lists`, and a lot of
 their own, `group-member-deletion`. One evidence call, one `planned` call with two expected
-values, one `planned.remove`, four comments, two reproductions. No primitive was added.
+values, one `planned.remove`, three comments, two reproductions. No primitive was added.
 
 What the port did that the baseline did not:
 
@@ -621,6 +621,10 @@ Where the skills, the check, the map and the pages did not fit:
    tried.
 4. **The whole check still fails on `ai-bootstrap-edge`**, with the same three findings before and
    after this port.
+5. **The port copied a doc edit the baseline listed** (the reviewer's). An architecture page was to
+   gain a sentence on the new hook, where nothing it says becomes false: a local rule, which stays
+   beside the code. The place was taken off. The one kept, in `rendering.html`, corrects a
+   sentence the fix makes false. Nothing asks of a doc's place which of the two it is.
 
 Found on the way, and not planned: **the confirmation of a group says its members go.** "This edge
 device group is associated with 6 edge device group. This action will delete them all": the group
