@@ -18,8 +18,6 @@ A fragment view that fails shows the exception modal, a not-found at its own 404
 
 A raw 500 is swapped nowhere: a stale pane and no error (constitution §1.4). A view's own not-found is as silent, on a stale Sources row: it shows the modal and keeps its 404, a missing thing being no server error. A full page, a download, a fetched endpoint stays as it is. The chart preparers gain no empty-value branch.
 
-Changed: **Three views keep no decorator.** The two calculus-graph views are full pages and the Sankey card deletion is called by a script: the reason leaves each as it is, and the lot's review undid them. → unbuilt get_calculus_graph; unbuilt display_calculus_graph; unbuilt sankey_delete_card
-
 Note: **Seven fragment views stay undecorated.** They wait for the backlog's HTMX-aware server error handler, one fallback for every fragment, which would also retire the bare decorators added here.
 
 ## Bug: A formula button opens another object's explanation
@@ -36,8 +34,6 @@ Today they are built from the attribute name, which several objects of one panel
 
 In a recurrent need's constant editor, the unit box shows the bare unit, "occurrence", and the helper says the value "will be repeated over the entire canonical week (168 hours)". It reads as a week's total when it is each hour's: a total entered there gives results 168 times too high. Task 7, [GitHub issue 150](https://github.com/Boavizta/e-footprint-interface/issues/150), diagnosed in [recurrent-unit-each-hour.md](diagnostics/recurrent-unit-each-hour.md).
 
-Changed: **Task 7 joins the plan.** A bug of run B, ported from the baseline after the approval. Nothing of it is fixed.
-
 ## #recurrent-unit-each-hour
 
 Every recurrent constant editor reads per hour: its unit box shows the unit then "each hour", words no field posts, and its helper says all 168 hours use the value.
@@ -47,8 +43,6 @@ The stored unit holds no time, and stays: one suffix reads for amounts and level
 ## Bug: A renamed service keeps its old name on the canvas
 
 Rename a service installed on a server: the new name is saved, and the response leaves its card under the server with the old one, until something redraws it. The card should take the new name, as before V1.14.1. Diagnosed in [service-card-not-refreshed.md](diagnostics/service-card-not-refreshed.md).
-
-Changed: **The service card bug joins the plan.** It was found on the question whether a service has a canvas card, while the deletion dialog's fix was discussed. Task 6 brought it, and it is released. Its fix comes before the dialog's, which uses the same check to list a server's services. Nothing is fixed.
 
 ## #services-have-cards
 
@@ -60,21 +54,17 @@ The check climbs to the parents that hold an object in a list or a dict; a servi
 
 Deleting an edge device group warns "This action will delete them all", and its members stay; so does a step's job that a server need uses. Other counts are too high, and some objects go unannounced, as a server's services. It should say what goes and what stays. Diagnosed in [group-delete-warning-members-kept.md](diagnostics/group-delete-warning-members-kept.md).
 
-Changed: **The group's warning joins the plan, fixed for every deletion.** Task 16 would show it on subgroups. The reviewer chose one text for every object over a line for groups. The dialog lists cards, and three overrides make built-in edge parts pass for cards. Task 8 kept them, to redraw the device's card after a part's rename. It also refuses that rename, so they go. Nothing is fixed.
-
 ## #confirmation-tells-the-deletion
 
 A delete confirmation says what the deletion does, for every object: the cards that also go, and the direct children kept, named under their type.
 
 Today it counts the children without asking the deletion. The trial run for Simplified inputs knows; rules written twice drift. The presenter asks which objects have a card, before they go. Counts would not say which are lost. Refused: a guard for built-in parts in the canvas check, a second rule. A failing trial and grouped members take tested paths.
 
-To confirm: **The design page is edited by hand.** `build-a-model.html` quotes, draws or describes the old warning in eight places, and each takes the two lists. The alternative is the port the workflow proposes by default: the page's flows become generated journeys, as a piece and a lot of their own. That is much more work than this fix.
+Confirmed: **The design page is edited by hand.**
 
 ## Bug: A device or a subgroup held by a group cannot be deleted
 
 Deleting one is refused: "This EdgeDevice is referenced by Rack. To delete it, first delete or reorient these edge device groups." It should be deleted and leave its groups, unless something else refers to it, as a need does. Task 16, diagnosed in [grouped-member-delete-confirmation-blocked.md](diagnostics/grouped-member-delete-confirmation-blocked.md).
-
-Changed: **Task 16 joins the plan.** A bug of run B, ported from the baseline after the approval. The second piece is not in the baseline, which keeps the deletion itself unchanged unless a test shows a defect. One does: once confirmed, a grouped device is deleted from the model and its card stays in the group. Nothing is fixed.
 
 ## #group-membership-never-blocks
 
