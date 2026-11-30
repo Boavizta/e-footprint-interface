@@ -328,11 +328,11 @@ def test_delete_confirmation_tells_what_the_deletion_does(client, cascades_syste
     shortened = [
         (r"Are you sure you want to delete this \w+ \?", "asks"),
         (r"This \w+ is mirrored (\d+) times, .* break the mirroring link first\.", r"mirrored \1"),
-        (r"This .* is associated with (\d+) .* will delete them all .* will remain in those\.", r"all \1 go"),
         (r"Also deleted:", "+"), (r"Kept, but removed from this (.*), along with any counts there:", r"| \1 keeps")]
-    deletions = {"Rack": "EdgeDeviceGroup", "Shelf": "EdgeDeviceGroup", "Buy": "UsageJourneyStep", "Sync": "UsageJourneyStep", "Send": "EdgeFunction",
-                 "Home": "UsageJourneyStep", "Device need": "RecurrentEdgeDeviceNeed", "Video server": "Server",
-                 "Pattern": "UsagePattern", "Computer": "EdgeComputer", "Appliance": "EdgeAppliance"}
+    deletions = {"Rack": "EdgeDeviceGroup", "Shelf": "EdgeDeviceGroup", "Buy": "UsageJourneyStep",
+                 "Sync": "UsageJourneyStep", "Send": "EdgeFunction", "Home": "UsageJourneyStep",
+                 "Device need": "RecurrentEdgeDeviceNeed", "Video server": "Server", "Pattern": "UsagePattern",
+                 "Computer": "EdgeComputer", "Appliance": "EdgeAppliance"}
 
     seen = {}
     for name, class_name in deletions.items():
