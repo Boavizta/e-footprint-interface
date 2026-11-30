@@ -100,7 +100,7 @@ def test_machine_learning_example_survives_interface_persistence_round_trip():
 
     reloaded = ModelWeb(repository)
     assert [usage_pattern.name for usage_pattern in reloaded.usage_patterns] == [
-        "Weekly retraining pattern",
+        "Annual retraining pattern",
         "Production inference pattern",
     ]
 
