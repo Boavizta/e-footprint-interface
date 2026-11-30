@@ -1,9 +1,13 @@
 # bug-fixes-2026-10 — gates (for the user, after the run)
 
-The run of 2026-11-23: the one lot of the ported plan, `calculated-attribute-panel` (Tasks 9 and
-10 of the earlier form). Runs of the earlier form (`tasks.md`, `plan.html`) keep no gates here.
+Two runs of the ported plan. The first, 2026-11-23: the lot `calculated-attribute-panel` (Tasks 9
+and 10 of the earlier form). The second, 2026-11-30: the four lots approved at `11fe3180`, in the
+order of the delivery. Under each heading the first run's lines come first, as it left them. Runs
+of the earlier form (`tasks.md`, `plan.html`) keep no gates here.
 
 ## Standing calls
+
+The first run:
 
 - **No user-held gate was sorted for the lot.** Its reason and its three pieces name no check on
   a device, no evidence to read and no operation after the run.
@@ -17,10 +21,33 @@ The run of 2026-11-23: the one lot of the ported plan, `calculated-attribute-pan
   hourly-chart link and the sweep for duplicate ids, which `tasks.md` holds and the ported plan
   does not.
 
+The second run:
+
+- **Each lot's reason names a look for the user, and each is a validation**: the lot ships fully
+  tested, and the look is an item of the checklist below. None is an evidence gate, and none an
+  operation after the run.
+- **The supervisor ran on `claude-fable-5-2`**; `implementer-hard` pins `claude-fable-5-2[1m]`, the
+  same model with the long context.
+- **Deferred, found by the reviewer of `recurrent-constant-editor` in code the lot did not touch**:
+  a storage component need reads "bit_stored each hour" in its constant editor, where an edge
+  process's storage reads "GB_stored each hour". The unit map of
+  `recurrent_edge_component_need_web.py` turns `bit_ram` into `GB_ram` and leaves `bit_stored`. The
+  unit was `bit_stored` before the lot too. It is yours to send to a round of this batch or to the
+  backlog.
+
 ## Checklist
 
-Nothing. What is to answer is on the delivery page, not here: two edits and one question in
-`#fragment-views-show-modal`.
+The first run: nothing.
+
+The second run. Each is the look its lot's reason names; a look that fails reopens its lot.
+
+1. **The unit box of a recurrent constant editor** (`plan.md` § `#recurrent-unit-each-hour`). On a
+   model with an edge device, open the form that adds a recurrent edge process and look at the
+   storage needed, in its constant mode. Look for: one box, "GB_stored each hour" on one line, the
+   unit neither cut nor scrolling inside the box. The unit's width is its count of characters, set
+   when the form is drawn: look in the browsers you support, and at a component need once its
+   component is chosen, since a script changes the unit there.
+   Verdict:
 
 ## Post-run operations
 
@@ -31,6 +58,8 @@ Nothing.
 Nothing.
 
 ## Watch in normal use
+
+The first run:
 
 - **Opening an edge computer's panel** (one with a CPU, a RAM and a storage), calculated
   attributes unfolded: the storage's three empty per-usage-pattern entries read "no value", with a
@@ -46,7 +75,7 @@ Nothing.
 
 ## Leads for the global review
 
-From the reviewer of `calculated-attribute-panel`:
+From the reviewer of `calculated-attribute-panel` (the first run):
 
 - **The dict's include by class is interim.** A library subclass of an hourly value, or a
   recurrent value, as an entry of a calculated dict has no template of its own or no dict branch.
@@ -68,15 +97,28 @@ From the reviewer of `calculated-attribute-panel`:
   `tests/unit_tests/adapters/views/test_views_calculated_attributes.py`, which classes a
   fragment's answer.
 
+From the reviewer of `recurrent-constant-editor`:
+
+- **The weekly-pattern editor still shows the bare unit** in its baseline and its ranges
+  (`weekly_pattern_builder.js`, `recurrent_quantities_from_weekly_pattern.html`). Those values are
+  each hour's too, so the two editors of one field word the unit differently. The plan says the
+  weekly editor stays: read the two together once the delivery is whole.
+- **The unit box is now a wrapper** that holds the read-only input, then a span. What styles or
+  measures the box targets the wrapper; every reader of the input reads its value, by id or name.
+- The changelog line names no issue; the diagnostic asked for #150, the plan does not.
+- Added by the lot: nothing exported, no helper.
+
 ## End-of-run gate
 
-Green on `767be804`, 2026-11-23, with no retry:
+The first run. Green on `767be804`, 2026-11-23, with no retry:
 
 - `poetry run pytest --ignore=tests/e2e`: 1283 passed, 4 xfailed.
 - `npm run jest`: 306 passed, 24 suites.
 - `poetry run pytest tests/e2e -n 4`, on a local server: 175 passed, 2 skipped, 1 xfailed.
 
 ## Spend
+
+The first run:
 
 ```
 Usage snapshot: 171 requests · USD API-equivalent (tokens only) · rates 2026-09-30
