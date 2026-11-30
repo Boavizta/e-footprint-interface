@@ -34,6 +34,12 @@ The second run:
   `recurrent_edge_component_need_web.py` turns `bit_ram` into `GB_ram` and leaves `bit_stored`. The
   unit was `bit_stored` before the lot too. It is yours to send to a round of this batch or to the
   backlog.
+- **Not fixed, and asked on the delivery page** (`plan.md` § `#deleted-member-redraws-lists`): after
+  a redraw of the edge lists, their cards cannot be dragged until a reload. The reviewer of the
+  last lot ran it in a browser, on a database of its own: a drag reorders and saves on a fresh
+  load; after an ungrouped device is deleted, after a group is renamed and after one is created,
+  the list holds no sortable and a drag saves nothing. The last two were so before this run. The
+  run of the code before the lot was not made.
 
 ## Checklist
 
@@ -60,6 +66,12 @@ The second run. Each is the look its lot's reason names; a look that fails reope
    deleted ones and its storage in neither; and after confirming, the canvas as the dialog said.
    Read the wording too: the question names the class as the code does ("this UsageJourneyStep ?")
    and the kept list's heading as the interface does ("this usage journey step").
+   Verdict:
+4. **A group member's deletion** (`plan.md` § `#deleted-member-redraws-lists`,
+   § `#group-membership-never-blocks`). With the browser's console open, delete a sensor that a
+   group holds, then a subgroup that has members, then a device that a need uses. Look for: the
+   first two are confirmed and their cards go, the subgroup's members staying; the third is
+   refused, and its message names the need and no group; the console stays clean.
    Verdict:
 
 ## Post-run operations
@@ -154,6 +166,29 @@ From the reviewer of `deletion-dialog`:
 - Added by the lot: `HtmxPresenter._names_by_type`, a private static method with a local import of
   `LabelResolver`; `DeleteCheckResult.also_deleted` and `kept_children`, which carry web objects
   of the request's model.
+
+From the reviewer of `group-member-deletion`:
+
+- **One fact, two mechanisms**: `handles_own_dict_memberships` drives what the use case takes a
+  member out of, and the new `can_delete` of the mixin derives the same parent groups again. The
+  plan refused the other way. Read whether the docstring of the use case's container removal and
+  the comment at the head of `edge_group_member_mixin.py` should name the hook.
+- **The refusal's label and its names come from two places**: the presenter takes the label from
+  the first of the object's holders, the names from the hook. They agree while a need is loaded
+  before a group among a device's holders; `ServerWeb` has the same coupling, jobs against
+  services.
+- **Deleting an ungrouped device now renders both edge lists**, where a removal by id did. The
+  plan chose it.
+- **The edge lists' redraw and their drag-ordering**: the point to confirm above. If it is fixed,
+  three tests assert the literal `outerHTML` swap (`test_views_dict_mutation.py`,
+  `test_views_edition.py`, the redraw test of `test_views_deletion.py`), and no test drags after
+  a redraw: the one browser drag test is on the server list.
+- In `test_views_deletion.py`, the `deletions` line of the dialog's test is 150 characters, over
+  the project's 120.
+- A grouped appliance is in neither test of the lot: it takes the path of the other devices.
+- Added by the lot: `EdgeGroupMemberMixin.can_delete`, the second such hook beside
+  `ServerWeb.can_delete`, and `EdgeGroupMemberMixin.delete_side_effects`, for devices and
+  subgroups alike.
 
 ## End-of-run gate
 
