@@ -75,8 +75,8 @@ def edge_system_data():
 
 @pytest.fixture
 def rack_system_data():
-    """A rack that holds a free sensor, a free computer, an empty shelf, and a sensor a need uses; a sensor no group
-    holds."""
+    """A rack that holds a free sensor, a free computer, a shelf, and a sensor a need uses; a sensor the rack and its
+    shelf both hold; a sensor no group holds."""
     used_sensor = EdgeDevice.from_defaults("Used sensor", components=[])
     edge_function = EdgeFunction(
         "Edge function", recurrent_server_needs=[], recurrent_edge_device_needs=[
@@ -85,13 +85,17 @@ def rack_system_data():
         "Edge usage pattern",
         edge_usage_journeys=[EdgeUsageJourney.from_defaults("Edge usage journey", edge_functions=[edge_function])],
         network=Network.wifi_network(), country=Countries.FRANCE(), hourly_deployment_starts=create_hourly_usage())
+    twin_sensor = EdgeDevice.from_defaults("Twin sensor", components=[])
     devices = [used_sensor, EdgeDevice.from_defaults("Sensor", components=[]),
-               EdgeComputer.from_defaults("Computer", storage=EdgeStorage.from_defaults("Computer storage"))]
+               EdgeComputer.from_defaults("Computer", storage=EdgeStorage.from_defaults("Computer storage")),
+               twin_sensor]
+    shelf = EdgeDeviceGroup("Shelf", edge_device_counts={twin_sensor: SourceValue(1 * u.dimensionless)})
     rack = EdgeDeviceGroup(
-        "Rack", sub_group_counts={EdgeDeviceGroup("Shelf"): SourceValue(1 * u.dimensionless)},
+        "Rack", sub_group_counts={shelf: SourceValue(1 * u.dimensionless)},
         edge_device_counts={device: SourceValue(1 * u.dimensionless) for device in devices})
     system = System("Rack system", usage_patterns=[], edge_usage_patterns=[edge_usage_pattern])
     assert rack in used_sensor.parent_groups
+    assert {group.name for group in twin_sensor.parent_groups} == {"Rack", "Shelf"}
     model_web = ModelWeb(InMemorySystemRepository(initial_data=system_to_json(system, save_computed_state=False)))
     model_web.add_new_efootprint_object_to_system(EdgeDevice.from_defaults("Loose sensor", components=[]))
     return model_web.to_json(save_computed_state=False)
@@ -238,36 +242,49 @@ def test_internally_managed_objects_reject_standalone_edits_and_deletion(
 @pytest.mark.django_db
 def test_group_members_are_deleted_through_their_confirmation(client, rack_system_data):
     members = {"Sensor": "EdgeDevice", "Computer": "EdgeComputer", "Shelf": "EdgeDeviceGroup",
-               "Used sensor": "EdgeDevice"}
+               "Used sensor": "EdgeDevice", "Twin sensor": "EdgeDevice"}
     rack_id = _id_by_name(rack_system_data, "EdgeDeviceGroup", "Rack")
 
-    confirmations, still_saved, left_in_rack = [], [], []
+    confirmations, still_saved, left_in_rack, still_in_a_group = [], [], [], []
     for name, class_name in members.items():
         SessionSystemRepository(client.session).save_data(rack_system_data)
         object_id = _id_by_name(rack_system_data, class_name, name)
         confirmation = client.get(f"/model_builder/ask-delete-object/{object_id}/").content.decode()
+        message = re.search(r'<p id="exception-msg"[^>]*>(.*?)</p>', confirmation).group(1)
         if "Yes, delete" in confirmation:
-            confirmations.append(f"{name}: offered")
+            plain_question = message.startswith("Are you sure")
+            confirmations.append(f"{name}: offered" if plain_question else f"{name}: offered, {message}")
             client.post(f"/model_builder/delete-object/{object_id}/")
         else:
-            holders = re.search(r"is referenced by (.*?)\. To delete it", confirmation).group(1)
-            confirmations.append(f"{name}: held by {holders}")
+            confirmations.append(f"{name}: {message}")
         reopened = ModelWeb(SessionSystemRepository(client.session))
         if object_id in reopened.flat_efootprint_objs_dict:
             still_saved.append(name)
         rack = reopened.flat_efootprint_objs_dict[rack_id]
         left = sorted(member.name for member in [*rack.sub_group_counts, *rack.edge_device_counts])
         left_in_rack.append(f"{name}: {', '.join(left)}")
+        holding_groups = sorted(
+            group.name for group in reopened.flat_efootprint_objs_dict.values() if isinstance(group, EdgeDeviceGroup)
+            and name in [member.name for member in [*group.sub_group_counts, *group.edge_device_counts]])
+        if holding_groups:
+            still_in_a_group.append(f"{name}: {', '.join(holding_groups)}")
     seen = {"what each confirmation says": confirmations, "who is still saved": still_saved,
-            "who is left in the rack": left_in_rack}
+            "who is left in the rack": left_in_rack, "who a group still holds": still_in_a_group}
 
     assert seen == {
         "what each confirmation says": [
-            "Sensor: offered", "Computer: offered", "Shelf: offered", "Used sensor: held by Device need"],
+            "Sensor: offered", "Computer: offered", "Shelf: offered",
+            "Used sensor: This EdgeDevice is referenced by Device need. To delete it, first delete or reorient these "
+            "recurrent edge device needs.",
+            "Twin sensor: offered, This EdgeDevice is mirrored 2 times, this action will delete all mirrored "
+            "EdgeDevices."],
         "who is still saved": ["Used sensor"],
         "who is left in the rack": [
-            "Sensor: Computer, Shelf, Used sensor", "Computer: Sensor, Shelf, Used sensor",
-            "Shelf: Computer, Sensor, Used sensor", "Used sensor: Computer, Sensor, Shelf, Used sensor"],
+            "Sensor: Computer, Shelf, Twin sensor, Used sensor", "Computer: Sensor, Shelf, Twin sensor, Used sensor",
+            "Shelf: Computer, Sensor, Twin sensor, Used sensor",
+            "Used sensor: Computer, Sensor, Shelf, Twin sensor, Used sensor",
+            "Twin sensor: Computer, Sensor, Shelf, Used sensor"],
+        "who a group still holds": ["Used sensor: Rack"],
     }
 
 
