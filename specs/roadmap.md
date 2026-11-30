@@ -26,8 +26,7 @@ Tasks 9 and 10 are ported on the bug forms they asked for (reproductions, eviden
 approved and fixed as one small run of `feature-implement` (2026-11-23). What that run showed is in the
 experiment, and changed the skills and the harness: a bug batch is now diagnosed and planned in pieces.
 The second round is approved (2026-11-30): Tasks 7 and 16, and two bugs found on the way. Its four lots are
-next, one a run of `feature-implement`, starting with `service-cards`, a released regression. Tasks 12 and 2
-are then ported, approved and fixed.
+next, in one run of `feature-implement`. Tasks 12 and 2 are then ported, approved and fixed.
 
 ### AI bootstrap for edge systems — shipped in V1.16.0, awaiting the answers on its delivery and the archive
 

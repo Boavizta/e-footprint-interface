@@ -46,15 +46,17 @@ delete confirmation, diagnosed with `bug-fixes`. The rest of run B was to be por
 The reviewer chose to fix these before Tasks 12 and 2: the service card is a released regression,
 and no lot waits for either task.
 
-The lots are built one a run of `feature-implement`, a session each, and what each run showed is
-written below:
+The four lots are built in a row, in one run of `feature-implement` that names no lot, in the order
+of `## Delivery`:
 
-1. `service-cards`, first, for the released regression;
-2. `deletion-dialog`, which uses the corrected canvas check;
-3. `group-member-deletion`, after the dialog, which would otherwise announce a subgroup's members
-   as deleted;
-4. `recurrent-constant-editor` (Task 7), at any point: it stands on none of the others. `## Delivery`
-   lists it before them.
+1. `recurrent-constant-editor` (Task 7), which stands on none of the others;
+2. `service-cards`;
+3. `deletion-dialog`, which uses the corrected canvas check;
+4. `group-member-deletion`, after the dialog, which would otherwise announce a subgroup's members
+   as deleted.
+
+The run reopens `gates.md`, which holds the first round's leads, and ends with one global review and
+the end-of-run gate. What it showed is written below.
 
 **Then the third round**: Tasks 12 and 2 are ported, a session each, in that order, then approved
 and fixed. Task 12 changes the card ids, and one of Task 16's reproductions reads the id of a nested
@@ -72,17 +74,15 @@ Three things were to be met for the first time, a misfit of any reported and not
 
 To open the next session:
 
-> Implement the lot `service-cards` of `bug-fixes-2026-10` with `feature-implement`. The plan and its
-> delivery are approved (`11fe3180`). Deliver this lot only: the others have a run each, in the
-> order that `specs/features/comprehension-harness-bug-fixes/experiment.md` § "Next" gives.
+> Implement `bug-fixes-2026-10` with `feature-implement`: every lot that is left, in a row, in the
+> order of `## Delivery`. The plan and its delivery are approved (`11fe3180`).
 >
-> This is a session of that experiment: read it first. This is the first fix after an approval that
-> froze the reproductions' chains: look at what the plan page shows under the built piece. At the
-> end, write under Findings where the skills, the check, the map or the pages did not fit, and work
-> around none of them. Name your files in each commit: another session may share the tree.
-
-The other lots open the same way, with the lot's name changed. The sentence on the first fix is
-for `service-cards` alone.
+> This is a session of the experiment
+> `specs/features/comprehension-harness-bug-fixes/experiment.md`: read it first. These are the first
+> fixes after an approval that froze the reproductions' chains: look at what the plan page shows
+> under the built pieces. `gates.md` holds the first round's leads for the global review: keep them.
+> At the end, write under Findings where the skills, the check, the map or the pages did not fit, and
+> work around none of them. Name your files in each commit: another session may share the tree.
 
 To open the third round, once the four lots are delivered:
 
@@ -111,7 +111,7 @@ To open the third round, once the four lots are delivered:
 The session of Task 2 opens the same way, with the task and what it probes changed. Each puts its
 pieces in a lot, since the check holds every piece to one. Task 2's session reads the two together,
 groups them in one lot if they share a surface, and hands the plan to the reviewer. They are then
-fixed as the second round is, one lot a run.
+fixed as the second round is, in one run.
 
 ## Order
 
