@@ -34,7 +34,7 @@ from efootprint.core.usage.usage_journey_step import UsageJourneyStep
 from efootprint.core.usage.usage_pattern import UsagePattern
 from pint import Quantity
 
-from comprehension_harness.python.declare import reproduces, titled
+from comprehension_harness.python.declare import titled
 from model_builder.adapters.repositories import InMemorySystemRepository, SessionSystemRepository
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from tests.fixtures.system_builders import create_hourly_usage
@@ -229,7 +229,7 @@ def test_internally_managed_objects_reject_standalone_edits_and_deletion(
     assert SessionSystemRepository(client.session).get_system_data() == saved_before
 
 
-@reproduces("bug-fixes-2026-10#group-membership-never-blocks: a group member is deleted through its confirmation, unless "
+@titled("bug-fixes-2026-10#group-membership-never-blocks: a group member is deleted through its confirmation, unless "
             "something other than a group refers to it")
 @pytest.mark.django_db
 def test_group_members_are_deleted_through_their_confirmation(client, rack_system_data):

@@ -26,8 +26,13 @@ class EdgeGroupMemberMixin:
         apply_parent_group_memberships_from_form_data(added_obj, form_data, model_web)
         return None
 
-    # @planned bug-fixes-2026-10#group-membership-never-blocks A can_delete hook names as blocking each
-    # container that is not one of the object's parent_groups.
+    @classmethod
+    def can_delete(cls, web_obj) -> tuple:
+        """Parent groups never block: pre_delete takes the object out of them. Every other holder does."""
+        parent_group_ids = {group.id for group in web_obj.modeling_obj.parent_groups}
+        blocking_names = [container.name for container in web_obj.modeling_obj_containers
+                          if container.efootprint_id not in parent_group_ids]
+        return not blocking_names, blocking_names
 
     def delete_side_effects(self):
         from model_builder.domain.oob_region import OobRegion
