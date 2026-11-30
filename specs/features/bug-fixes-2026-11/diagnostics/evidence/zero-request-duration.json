@@ -1,0 +1,307 @@
+{
+  "system_name": "E-commerce catalog and checkout",
+  "servers": [
+    {
+      "name": "Web application server",
+      "kind": "cpu",
+      "cores": 8,
+      "ram_gb": 16,
+      "storage_gb": 100,
+      "cloud_provider": "ovhcloud",
+      "comments": {
+        "cores": "2 web servers serving 50,000 visits a day; 8 cores each is a typical mid-size general-purpose instance",
+        "ram_gb": "Typical 2:1 RAM-to-core ratio for a web app instance",
+        "storage_gb": "Local disk for app and logs; product images live in object storage",
+        "cloud_provider": "Cloud region in Paris, OVHcloud is a French provider"
+      }
+    },
+    {
+      "name": "PostgreSQL database",
+      "kind": "cpu",
+      "cores": 8,
+      "ram_gb": 32,
+      "storage_gb": 200,
+      "cloud_provider": "ovhcloud",
+      "comments": {
+        "cores": "Single shared database for catalog reads and checkout writes",
+        "ram_gb": "Databases benefit from larger RAM for caching; 4 GB per core is common",
+        "storage_gb": "Catalog and order data for 20,000 products, far below the 500 GB image store",
+        "cloud_provider": "Same Paris region as the web servers"
+      }
+    },
+    {
+      "name": "Object storage",
+      "kind": "cpu",
+      "cores": 2,
+      "ram_gb": 4,
+      "storage_gb": 500,
+      "cloud_provider": "ovhcloud",
+      "comments": {
+        "storage_gb": "Stated: 500 GB of product images",
+        "cores": "Object storage nodes are lightweight for request handling; sizing is dominated by stored volume",
+        "ram_gb": "Generic small sizing for a storage node",
+        "cloud_provider": "Same Paris region"
+      }
+    },
+    {
+      "name": "Payment API",
+      "kind": "cpu",
+      "cores": 4,
+      "ram_gb": 8,
+      "comments": {
+        "cores": "External third-party payment service; sized small since load is only 10,000 payments a month"
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "name": "Catalog search app",
+      "server": "Web application server",
+      "data_transferred_kb": 100,
+      "request_duration_s": 0.5,
+      "comments": {
+        "data_transferred_kb": "Search results page: HTML, JSON and thumbnails, order of 100 KB",
+        "request_duration_s": "Sub-second server response for a catalog query"
+      }
+    },
+    {
+      "name": "Catalog search DB query",
+      "server": "PostgreSQL database",
+      "data_transferred_kb": 20,
+      "request_duration_s": 0.1,
+      "cpu_cores": 0.5,
+      "comments": {
+        "data_transferred_kb": "Product rows returned to the app for a search result page",
+        "request_duration_s": "Indexed catalog query, ~100 ms",
+        "cpu_cores": "Query uses a fraction of a core"
+      }
+    },
+    {
+      "name": "Product page render",
+      "server": "Web application server",
+      "data_transferred_kb": 100,
+      "request_duration_s": 0.5,
+      "comments": {
+        "data_transferred_kb": "Page HTML and metadata per product view",
+        "request_duration_s": "Sub-second dynamic page render"
+      }
+    },
+    {
+      "name": "Product image delivery",
+      "server": "Object storage",
+      "data_transferred_kb": 2400,
+      "data_stored_kb": 0,
+      "request_duration_s": 1,
+      "comments": {
+        "data_transferred_kb": "8 product photos per page at ~300 KB each after compression"
+      }
+    },
+    {
+      "name": "Product page DB query",
+      "server": "PostgreSQL database",
+      "data_transferred_kb": 20,
+      "request_duration_s": 0.1,
+      "cpu_cores": 0.5,
+      "comments": {
+        "data_transferred_kb": "One product record plus stock and price data",
+        "request_duration_s": "Primary key lookup, ~100 ms"
+      }
+    },
+    {
+      "name": "Cart app",
+      "server": "Web application server",
+      "data_transferred_kb": 50,
+      "request_duration_s": 0.3,
+      "comments": {
+        "data_transferred_kb": "Cart page and update payloads are lightweight"
+      }
+    },
+    {
+      "name": "Cart DB write",
+      "server": "PostgreSQL database",
+      "data_transferred_kb": 5,
+      "request_duration_s": 0.05,
+      "cpu_cores": 0.5,
+      "comments": {
+        "data_transferred_kb": "Cart state is a few KB of rows"
+      }
+    },
+    {
+      "name": "Login",
+      "server": "Web application server",
+      "data_transferred_kb": 20,
+      "request_duration_s": 0.5,
+      "comments": {
+        "data_transferred_kb": "Small auth request/response",
+        "request_duration_s": "Password hashing adds latency, ~0.5 s"
+      }
+    },
+    {
+      "name": "Payment call",
+      "server": "Payment API",
+      "data_transferred_kb": 10,
+      "request_duration_s": 3,
+      "comments": {
+        "request_duration_s": "External payment authorisation typically takes a few seconds",
+        "data_transferred_kb": "Tokenised payment payload is tiny"
+      }
+    },
+    {
+      "name": "Stock and price update",
+      "server": "PostgreSQL database",
+      "data_transferred_kb": 5000,
+      "data_stored_kb": 1000,
+      "request_duration_s": 1800,
+      "cpu_cores": 2,
+      "comments": {
+        "request_duration_s": "Stated: batch runs about 30 minutes nightly",
+        "data_transferred_kb": "Feed for 20,000 products, order of a few MB",
+        "data_stored_kb": "Updated rows for 20,000 products, ~50 bytes each",
+        "cpu_cores": "Bulk update uses a couple of cores for the duration"
+      }
+    },
+    {
+      "name": "Image ingestion",
+      "server": "Object storage",
+      "data_transferred_kb": 0,
+      "data_stored_kb": 0,
+      "request_duration_s": 0,
+      "comments": {
+        "data_stored_kb": "1,000 new images a month at ~500 KB each; per-job stored value left to the nightly pattern volume (the whole batch stores ~500 MB)"
+      }
+    }
+  ],
+  "journeys": [
+    {
+      "name": "Catalog browsing",
+      "steps": [
+        {
+          "name": "Search catalog",
+          "user_time_spent_min": 1.5,
+          "jobs": ["Catalog search app", "Catalog search DB query"],
+          "comments": {
+            "user_time_spent_min": "3 searches spread across the 5-minute visit"
+          }
+        },
+        {
+          "name": "View product pages",
+          "user_time_spent_min": 3.5,
+          "jobs": ["Product page render", "Product image delivery", "Product page DB query"],
+          "comments": {
+            "user_time_spent_min": "8 product pages in the remainder of the 5-minute visit"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkout and payment",
+      "steps": [
+        {
+          "name": "Cart and login",
+          "user_time_spent_min": 1.5,
+          "jobs": ["Cart app", "Cart DB write", "Login"]
+        },
+        {
+          "name": "Pay",
+          "user_time_spent_min": 1.5,
+          "jobs": ["Payment call"]
+        }
+      ],
+      "comments": {
+        "steps": "Stated 3-minute checkout split between cart/login and payment"
+      }
+    },
+    {
+      "name": "Nightly stock and price batch",
+      "steps": [
+        {
+          "name": "Update 20,000 products",
+          "user_time_spent_min": 0,
+          "jobs": ["Stock and price update", "Image ingestion"],
+          "comments": {
+            "user_time_spent_min": "No human involved; the batch itself runs ~30 min"
+          }
+        }
+      ]
+    }
+  ],
+  "usage_patterns": [
+    {
+      "name": "Browsing France",
+      "journey": "Catalog browsing",
+      "device": "smartphone",
+      "network": "mobile",
+      "country": "FRANCE",
+      "volume": {"value": 23300, "per": "day"},
+      "comments": {
+        "volume": "200,000 French users × 5 visits / 30 days ≈ 33,000 visits a day; 70% on smartphone ≈ 23,300"
+      }
+    },
+    {
+      "name": "Browsing France laptop",
+      "journey": "Catalog browsing",
+      "device": "laptop",
+      "network": "wifi",
+      "country": "FRANCE",
+      "volume": {"value": 10000, "per": "day"},
+      "comments": {
+        "volume": "Remaining 30% of French browsing visits on laptop over wifi"
+      }
+    },
+    {
+      "name": "Browsing Poland",
+      "journey": "Catalog browsing",
+      "device": "smartphone",
+      "network": "mobile",
+      "country": "POLAND",
+      "volume": {"value": 11700, "per": "day"},
+      "comments": {
+        "volume": "100,000 Polish users × 5 visits / 30 days ≈ 16,700 visits a day; 70% smartphone ≈ 11,700"
+      }
+    },
+    {
+      "name": "Browsing Poland laptop",
+      "journey": "Catalog browsing",
+      "device": "laptop",
+      "network": "wifi",
+      "country": "POLAND",
+      "volume": {"value": 5000, "per": "day"},
+      "comments": {
+        "volume": "Remaining 30% of Polish browsing visits on laptop"
+      }
+    },
+    {
+      "name": "Purchasing France",
+      "journey": "Checkout and payment",
+      "device": "smartphone",
+      "network": "mobile",
+      "country": "FRANCE",
+      "volume": {"value": 7000, "per": "month"},
+      "comments": {
+        "volume": "Stated: 7,000 orders a month in France, mostly from smartphones"
+      }
+    },
+    {
+      "name": "Purchasing Poland",
+      "journey": "Checkout and payment",
+      "device": "smartphone",
+      "network": "mobile",
+      "country": "POLAND",
+      "volume": {"value": 3000, "per": "month"},
+      "comments": {
+        "volume": "Stated: 3,000 orders a month in Poland"
+      }
+    },
+    {
+      "name": "Nightly batch",
+      "journey": "Nightly stock and price batch",
+      "device": "none",
+      "country": "FRANCE",
+      "volume": {"value": 1, "per": "day"},
+      "comments": {
+        "volume": "One run per night, from the Paris cloud region",
+        "country": "Runs in the Paris cloud region, no user country"
+      }
+    }
+  ]
+}

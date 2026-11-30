@@ -1,0 +1,39 @@
+{
+  "system_name": "E-commerce catalog and checkout",
+  "servers": [
+    {"name": "Web application server", "kind": "cpu", "cores": 8, "ram_gb": 16, "comments": {"cores": "Two app servers pooled into one entry; core count left as a sensible default.", "ram_gb": "General-purpose sizing for a small-to-medium web frontend."}},
+    {"name": "Product database", "kind": "cpu", "cores": 4, "ram_gb": 16, "comments": {"cores": "Single PostgreSQL server, size defaulted.", "ram_gb": "Typical sizing for a catalog database serving searches and product pages."}},
+    {"name": "Product image storage", "kind": "cpu", "storage_gb": 500, "comments": {"storage_gb": "Stated 500 GB of product images, growing by 1,000 images a month."}},
+    {"name": "Payment provider", "kind": "cpu", "cores": 2, "ram_gb": 4, "comments": {"cores": "External payment API infrastructure modeled as a small generic server."}}
+  ],
+  "genai_apis": [],
+  "jobs": [
+    {"name": "Catalog search web", "server": "Web application server", "data_transferred_kb": 50, "request_duration_s": 1, "comments": {"data_transferred_kb": "Search request with results payload, order-of-magnitude estimate.", "request_duration_s": "Short API call per search."}},
+    {"name": "Catalog search db", "server": "Product database", "data_transferred_kb": 20, "request_duration_s": 0.2, "comments": {"data_transferred_kb": "Query results for 3 searches per visit.", "request_duration_s": "Indexed catalog query."}},
+    {"name": "Product page web", "server": "Web application server", "data_transferred_kb": 200, "request_duration_s": 1, "comments": {"data_transferred_kb": "HTML and metadata per product page; images counted separately on storage.", "request_duration_s": "Page render per product page view."}},
+    {"name": "Product image fetch", "server": "Product image storage", "data_transferred_kb": 3200, "comments": {"data_transferred_kb": "8 product photos per page view at about 400 KB each."}},
+    {"name": "Checkout web", "server": "Web application server", "data_transferred_kb": 100, "request_duration_s": 3, "comments": {"data_transferred_kb": "Cart, login and payment pages over a 3-minute checkout.", "request_duration_s": "User time spent is carried by the step; server time is a fraction of it."}},
+    {"name": "Checkout db", "server": "Product database", "data_transferred_kb": 30, "request_duration_s": 0.5, "comments": {"data_transferred_kb": "Cart persistence and order writes.", "request_duration_s": "Order and cart transactions."}},
+    {"name": "Payment API call", "server": "Payment provider", "data_transferred_kb": 10, "request_duration_s": 2, "comments": {"data_transferred_kb": "Tokenized payment request payload.", "request_duration_s": "Typical external payment authorization round trip."}},
+    {"name": "Nightly stock update", "server": "Product database", "request_duration_s": 1800, "comments": {"request_duration_s": "Stated batch duration of about 30 minutes for 20,000 products."}}
+  ],
+  "journeys": [
+    {"name": "Browsing visit", "steps": [
+      {"name": "Catalog searches", "user_time_spent_min": 1, "jobs": ["Catalog search web", "Catalog search db"], "comments": {"user_time_spent_min": "3 searches within the 5-minute visit."}},
+      {"name": "Product page views", "user_time_spent_min": 4, "jobs": ["Product page web", "Product page db", "Product image fetch"], "comments": {"user_time_spent_min": "8 product pages over the remaining 4 minutes.", "jobs": "Product page db merged with catalog search db; images fetched from object storage."}}
+    ]},
+    {"name": "Checkout", "steps": [
+      {"name": "Cart, login and payment", "user_time_spent_min": 3, "jobs": ["Checkout web", "Checkout db", "Payment API call"], "comments": {"user_time_spent_min": "Stated 3-minute checkout."}}
+    ]},
+    {"name": "Nightly stock batch", "steps": [
+      {"name": "Update stock and prices", "jobs": ["Nightly stock update"], "comments": {"jobs": "Single database batch job over 20,000 products."}}
+    ]}
+  ],
+  "usage_patterns": [
+    {"name": "Browsing FR smartphone", "journey": "Browsing visit", "device": "smartphone", "network": "mobile", "country": "FRANCE", "volume": {"value": 1000000, "per": "month"}, "comments": {"volume": "200,000 French users x 5 visits each; 70% of browsing traffic is on smartphones."}},
+    {"name": "Browsing PL smartphone", "journey": "Browsing visit", "device": "smartphone", "network": "mobile", "country": "POLAND", "volume": {"value": 500000, "per": "month"}, "comments": {"volume": "100,000 Polish users x 5 visits each; smartphone share averaged at 70%."}},
+    {"name": "Purchasing FR", "journey": "Checkout", "device": "smartphone", "network": "wifi", "country": "FRANCE", "volume": {"value": 7000, "per": "month"}, "comments": {"volume": "Stated 7,000 French orders a month; device assumed smartphone on wifi."}},
+    {"name": "Purchasing PL", "journey": "Checkout", "device": "smartphone", "network": "wifi", "country": "POLAND", "volume": {"value": 3000, "per": "month"}, "comments": {"volume": "Stated 3,000 Polish orders a month."}},
+    {"name": "Nightly batch run", "journey": "Nightly stock batch", "device": "none", "network": "wifi", "country": "FRANCE", "volume": {"value": 365, "per": "year"}, "comments": {"volume": "One run per night on the Paris infrastructure; no human device involved."}}
+  ]
+}
