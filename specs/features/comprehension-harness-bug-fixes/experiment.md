@@ -45,8 +45,8 @@ Now **the rest of run B, ported in full before any of it is fixed**, as a batch 
 each is an edit of an approved plan, and the four are approved together, with the lots they add.
 The plan is not closed between rounds: it is archived whole, at the end (Decided so far).
 
-Task 7 is ported (2026-11-23), and the three views are taken back with it: both wait for the
-approval. Task 16 is next.
+Task 7 is ported (2026-11-23), and the three views are taken back with it. Task 16 is ported
+(2026-11-30), in two pieces. All wait for the approval. Task 12 is next.
 
 Three things were to be met for the first time, a misfit of any reported and not worked around:
 
@@ -59,31 +59,31 @@ Three things were to be met for the first time, a misfit of any reported and not
 
 To open the next session:
 
-> Port Task 16 of `bug-fixes-2026-10` into its plan, with `bug-fixes-plan`. The plan
-> (`specs/features/bug-fixes-2026-10/plan.md`) holds two bugs, fixed and approved, and Task 7,
-> ported and waiting for the approval: Task 16 joins it as a `## Bug:` section with its pieces,
-> and its lot joins `## Delivery`. Fix nothing.
+> Port Task 12 of `bug-fixes-2026-10` into its plan, with `bug-fixes-plan`. The plan
+> (`specs/features/bug-fixes-2026-10/plan.md`) holds two bugs, fixed and approved, and Tasks 7
+> and 16, ported and waiting for the approval: Task 12 joins it as a `## Bug:` section with its
+> pieces, and its lot joins `## Delivery`. Fix nothing.
 >
 > This is a session of the experiment
 > `specs/features/comprehension-harness-bug-fixes/experiment.md`: read it first. Its loop applies:
 > port the bug with the harness as it is, compare the generated page with the bug's section of
-> `plan.html`, write the gaps under Findings as Tasks 9, 10 and 7 have theirs, and add a primitive
+> `plan.html`, write the gaps under Findings as Tasks 9, 10, 7 and 16 have theirs, and add a primitive
 > only for a gap you name. `tasks.md`, `plan.html` and `diagnostics/` are the baseline the bug is
 > ported from: the first two are the earlier form, not edited and not run. The table "Order" says
-> what Task 16 probes.
+> what Task 12 probes.
 >
-> The bug is diagnosed already: `bug-fixes` is not run. Its diagnosis left the shape of a
-> reproduction and no test: one is written in the stack's form, to observe, then assert once
-> (`bug-fixes` § "The reproduction").
+> The bug is diagnosed already: `bug-fixes` is not run. A reproduction that is not in
+> the stack's form is rewritten to observe, then assert once (`bug-fixes` § "The reproduction").
+> Read how each one fails: a run accepts an expected failure whatever it fails on.
 >
 > The plan is approved: the new bug's section takes a `Changed:`, for itself and its pieces.
 >
 > End your report with where `bug-fixes-plan`, `spec-plan`, the check, the map or the pages did
 > not fit, and work around none of them. Stop before the approval: it is the reviewer's, and
-> waits for Tasks 12 and 2.
+> waits for Task 2.
 
-The sessions of Tasks 12 and 2 open the same way, the task and what it probes changed. Each puts
-its pieces in a lot, since the check holds every piece to one. The last one reads the four
+The session of Task 2 opens the same way, the task and what it probes changed. Each puts its
+pieces in a lot, since the check holds every piece to one. The last one reads the four
 together, groups in one lot the bugs that share a surface, and hands the plan to the reviewer.
 
 **Then the fix**, one lot a run of `feature-implement`, and back here with what each run listed.
@@ -95,8 +95,8 @@ together, groups in one lot the bugs that share a surface, and hands the plan to
 | Task 9 — empty calculated dict entries | In-process reproduction, the baseline's richest chain of values, four Python links and one template link | Fixed (2026-11-23), in the lot `calculated-attribute-panel` |
 | Task 10 — explanation ids per item | Template-only: template sites as the only evidence. Shares Task 9's test file and its cluster of the baseline | Fixed (2026-11-23), in the same lot |
 | Task 7 — "each hour" after the unit | Template-only: third use of the template site. First run of `bug-fixes-plan` in its new form, and of an edit that takes a built place back | Ported (2026-11-23), in the lot `recurrent-constant-editor` |
-| Task 16 — group-member confirmation | Pure Python, no reproduction yet: one written from scratch with the new primitives | Next to port |
-| Task 12 — system prefix first in card ids | Cause in Python, symptom in a jest test: two evidence tests joined at the piece | |
+| Task 16 — group-member confirmation | Pure Python, no reproduction yet: one written from scratch with the new primitives | Ported (2026-11-30), two pieces, in the lot `group-member-deletion` |
+| Task 12 — system prefix first in card ids | Cause in Python, symptom in a jest test: two evidence tests joined at the piece | Next to port |
 | Task 2 — membership-section region | Symptom in a browser: an in-process cause test, and a browser reproduction, whose run is to settle then | |
 | Run C — Tasks 13, 14, 15 | Refactors: the check that the bug primitives stay optional | |
 | A JavaScript stack, then Task 1 | Task 1 is pure JavaScript; it waits for a stack that gives its code sites | |
@@ -576,3 +576,54 @@ the helper's place has no value, a template no narrative crosses is searched for
   and the skills say that a reproduction reads its cases itself, each observation kept short.
 - **The plan page's first block** says, in a plan of bugs, that the cards stand in the order of
   `plan.md`, a bug at a time.
+
+### Task 16 — ported with the harness as it is (2026-11-30)
+
+Two pieces, `#group-membership-never-blocks` and `#deleted-member-redraws-lists`, and a lot of
+their own, `group-member-deletion`. One evidence call, one `planned` call with two expected
+values, one `planned.remove`, four comments, two reproductions. No primitive was added.
+
+What the port did that the baseline did not:
+
+- **It found a defect behind the bug.** The refusal hid it: a grouped device is deleted from the
+  model and its card stays in its group. The response removes the root card's id, which no grouped
+  card has, and only a group's deletion redraws the edge lists. The baseline's tests read the
+  model after a reload and the confirmation, and neither shows it. It is a piece of its own, first
+  in the lot.
+- **It fixes the confirmation with the hook that exists.** The baseline edits the generic check;
+  a class can already say what blocks it, as a server does. The check is not touched.
+- **It is not about custom devices alone**: a grouped computer is refused too, and is in both
+  reproductions. A grouped appliance was seen refused in a scratch run only.
+- **Its reproductions are independent.** On a scratch copy, the two pieces built make both tests
+  pass, and each piece alone its own only. This is recorded here alone, as for Task 7.
+
+What the generated page cannot say:
+
+1. **A hook that is missing has no place that runs.** The evidence stands where the check falls to
+   its default; the fix is a comment in another file, listed under the chain.
+2. **The browser's error is not seen.** The test sees that the response removes an id the rendered
+   canvas does not hold. The console is a look for the user, named in the lot's reason.
+3. **No home**, gap 8 again: the verdict, and the dependence on Tasks 8 and 11.
+
+Where the skills, the check, the map and the pages did not fit:
+
+1. **A hook found by its name cannot be a shell.** The check calls `can_delete` wherever a class
+   has one: a shell would be reached by the product, and fail. An override of a method that
+   exists is the same. Both are comments, which no test crosses; neither the skill nor the
+   formats give the case.
+2. **A comment names no place, and the formats can be read as if it did.** "A place that becomes
+   code names itself" does not leave comments out. With a place in a comment, the render stops on
+   the first one, and the map says only that its build failed, then suggests a stale story. A new
+   method planned as a comment then has no id for a `built` call to carry.
+3. **A reproduction can fail for another reason, and its run accepts it.** The second one first
+   failed on a missing static file, before the deletion it is about. It was seen by reading the
+   failure. Whether the check would have said something, its place not being crossed, was not
+   tried.
+4. **The whole check still fails on `ai-bootstrap-edge`**, with the same three findings before and
+   after this port.
+
+Found on the way, and not planned: **the confirmation of a group says its members go.** "This edge
+device group is associated with 6 edge device group. This action will delete them all": the group
+is deleted and all six members stay. It is true of a root group today, and the fix of Task 16 makes
+it reachable for a subgroup that has members. `present_delete_confirmation` says it of any object
+with nested children.
