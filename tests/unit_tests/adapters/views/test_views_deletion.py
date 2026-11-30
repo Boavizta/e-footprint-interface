@@ -128,7 +128,8 @@ def cascades_system_data():
     edge_usage_pattern = EdgeUsagePattern(
         "Edge pattern", edge_usage_journeys=[EdgeUsageJourney.from_defaults("Edge journey", edge_functions=edge_functions)],
         network=Network.wifi_network(), country=Countries.FRANCE(), hourly_deployment_starts=create_hourly_usage())
-    rack = EdgeDeviceGroup("Rack", sub_group_counts=counts(EdgeDeviceGroup("Shelf")), edge_device_counts=counts(sensor))
+    shelf = EdgeDeviceGroup("Shelf", edge_device_counts=counts(EdgeDevice.from_defaults("Probe", components=[])))
+    rack = EdgeDeviceGroup("Rack", sub_group_counts=counts(shelf), edge_device_counts=counts(sensor))
     system = System("Cascades system", usage_patterns=[usage_pattern], edge_usage_patterns=[edge_usage_pattern])
     assert sensor.parent_groups == [rack]
 
@@ -305,7 +306,7 @@ def test_delete_confirmation_tells_what_the_deletion_does(client, cascades_syste
         (r"This \w+ is mirrored (\d+) times, .* break the mirroring link first\.", r"mirrored \1"),
         (r"This .* is associated with (\d+) .* will delete them all .* will remain in those\.", r"all \1 go"),
         (r"Also deleted:", "+"), (r"Kept, but removed from this (.*), along with any counts there:", r"| \1 keeps")]
-    deletions = {"Rack": "EdgeDeviceGroup", "Buy": "UsageJourneyStep", "Sync": "UsageJourneyStep", "Send": "EdgeFunction",
+    deletions = {"Rack": "EdgeDeviceGroup", "Shelf": "EdgeDeviceGroup", "Buy": "UsageJourneyStep", "Sync": "UsageJourneyStep", "Send": "EdgeFunction",
                  "Home": "UsageJourneyStep", "Device need": "RecurrentEdgeDeviceNeed", "Video server": "Server",
                  "Pattern": "UsagePattern", "Computer": "EdgeComputer", "Appliance": "EdgeAppliance"}
 
@@ -326,6 +327,7 @@ def test_delete_confirmation_tells_what_the_deletion_does(client, cascades_syste
 
     assert seen == {
         "Rack": "asks | edge device group keeps Edge device group: Shelf Edge device: Sensor; gone: none",
+        "Shelf": "asks | edge device group keeps Edge device: Probe; gone: none",
         "Buy": "asks + GPU job: Render | usage journey step keeps Job: Shared job; gone: Render",
         "Sync": "asks | usage journey step keeps Job: Upload; gone: none",
         "Send": "asks + Recurrent server need: Server need Job: Alert, Report; gone: Alert, Report, Server need",
