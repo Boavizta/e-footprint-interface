@@ -61,7 +61,7 @@ crossed by the narrative. A collector that records the test body alone omits the
 | `state`, `durationMs` | Shown on the page, never judged. `xfailed` for a failure the run expected |
 | `hits` | The calls crossed, in order |
 | `reproduction` | Optional. The test is declared to fail today, for a bug its piece fixes: it has a story whatever it crossed |
-| `failure` | Optional. How the test failed, of a failure the run expected too: `{ message, file, line }` |
+| `failure` | Optional. How the test failed, of a failure the run expected too: `{ message, file, line }`. The message is text for a page: none of the colours a run gives its terminal |
 | `capped` | Optional. `[{ file, line, phase?, kept, omitted }]`: a site keeps its first hits per phase, up to a cap the stack sets, and counts the rest. A `built` call keeps its first hit per phase and counts nothing: one crossing tells where the place lands. Without phases, the limits apply to the test |
 
 A hit:
