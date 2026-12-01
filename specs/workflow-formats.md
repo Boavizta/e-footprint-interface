@@ -104,12 +104,21 @@ One of three, each carrying `<feature>#<slug>`:
   comment goes, and names what holds it instead. The comment is in the file's own syntax. Its text
   runs over the comment lines directly under it, and all of it counts in the clause's budget: leave
   a blank line before any comment that was there already, the one the tag is about included.
+  **A comment that announces code names its place, as a call does**:
+  `@planned <feature>#<slug>:<place>`, and what is said of a call's id holds for its own. Its
+  `built` call then stands in the code written, and the check holds the place to it as it holds
+  a call's. A comment that names no place announces no code: a line of a doc, a note on a test,
+  a type. One that says what goes names none.
 
 On code that runs, a site is a call, never a comment: no test crosses a comment. A new function
 is named, in backticks, by the clause of the site that will call it, so the check can connect it
 to its caller. An entry point that nothing in the repository calls is named by the title of a
 planned test that calls it, as the test stands for its caller. A shell named by neither fails
 the check; its caller need not be in a narrative.
+
+One exception: new code that cannot be a shell, because the product would reach the shell and
+fail. A hook found by its name is one, an override of a method that exists another. It is a
+comment that names its place, where the code will stand.
 
 An existing test that changes carries an `@planned` comment. One a planned case now holds carries
 an `@planned.remove` comment naming the holder, and says "planned" when the holder is not written
@@ -247,8 +256,8 @@ origin from similar prose. Changes to either proposed scope invalidate the split
 answer. Ordinary additions without this relation continue to show their new wording alone.
 
 **Link a change to its concrete planned work with `affects`.** After the same arrow, write
-`affects #piece:place` for an existing planned-call id. For a test, removal or comment without an id,
-write `affects #piece "unique fragment"`, choosing a fragment of its annotation, function, test title
+`affects #piece:place` for an existing planned-call id. For a test, a removal or a comment, with an id
+or without, write `affects #piece "unique fragment"`, choosing a fragment of its annotation, function, test title
 or file that identifies one annotation. References stay within the feature, can name either the
 approved or current piece, and are separated by semicolons alongside ordinary claims and commits.
 
@@ -418,7 +427,8 @@ the code.
 nothing.** A ripple and a small extraction are common and sound: the reviewer is shown them, with
 the piece, and an edit names one (`→ code <fragment>`) only when it is a decision. In code it is a
 function that changed and that no place names; a line in no function, as an import, and a new
-function that a line written elsewhere names are left out. A file with no function, as a
+function that a line written elsewhere names are left out. The function a comment's `built` call
+stands in is one its place names. A file with no function, as a
 template, lists only what is certain: a change above its first place, since a tag stands above
 what it changes and nothing says how far down that goes.
 
@@ -430,8 +440,10 @@ what it changes and nothing says how far down that goes.
   the `planned` call off. A new function holds it as its first line. It is inert, as the other
   calls are, and stays until the archive. A story that crosses it tells which step the built
   place lands in, and the plan page draws the clause approved there, linked to that line.
+  A comment that named its place leaves its `built` call the same way, in the code it announced:
+  its line of the piece opens there, and it is drawn on no flow.
 - **The check holds a built place to its call.** A place the approval holds with an id, whose
-  `planned` call is gone and that no `built` call names, fails; so do a call that names no place
+  `planned` call or comment is gone and that no `built` call names, fails; so do a call that names no place
   of the approval, a second call of one place, and a call left at a place a `Changed:` took back:
   taking a place back is taking its call off.
 - Each planned test becomes a test under the same title, tag and `[rule]` kept until the archive.

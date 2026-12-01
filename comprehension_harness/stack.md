@@ -18,7 +18,10 @@ stack with a command that prints a JSON document, which a reader of this folder 
 same interface. Where each one lives is the project's configuration (`config.ts`).
 
 `plan.md`, the `@planned` comments, the approval, the answers and the commits need nothing from a
-stack: the comment scanner reads each file's own comment syntax, `#` included.
+stack: the comment scanner reads each file's own comment syntax, `#` included. A comment that
+announces code names its place as a `planned` call's tag does, `@planned <feature>#<slug>:<place>`.
+The `built` call that stands for it once it is code is the stack's, read as any other: the function
+it stands in is the place's.
 
 A parser without a type checker gives names, not identities. A link from a symbol of a sentence
 to its declaration, and "Open call", are then found by name through the file's imports; two
