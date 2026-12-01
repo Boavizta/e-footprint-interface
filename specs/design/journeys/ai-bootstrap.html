@@ -306,19 +306,20 @@
   .pguide { font-size: .48rem; color: var(--primary); margin-top: .25rem; }
 </style>
 </head>
-<!-- @planned bug-fixes-2026-11#bootstrap-journey-reference Point overlapping description and summary screens and request ordering to the generated journey and narrative. -->
 <body>
 
 <p class="crumb"><a href="../index.html">← Design hub</a> · journeys</p>
 <h1>Start a modeling with AI <span class="role">Web</span><span class="role beta">Beta</span></h1>
 <p class="lede">A <b>fresh start from a description</b>. Instead of picking an example or an empty canvas, the user writes what
   their digital service does — its usages, their volumes, the infrastructure behind them — and gets back a <b>complete,
-  computable web modeling</b> in the active slot, built from one AI request. Success isn't "the AI answered": it's an
+  computable web modeling</b> in the active slot, with one correction attempt when an answer can be
+  repaired. Success isn't "the AI answered": it's an
   <b>ordinary modeling the user goes on to review and edit</b> with the normal editor, the generation's details shown once
   and then gone. The feature is <b>Beta</b> and only exists on instances configured for it.</p>
-<p class="note">Today's shipped behaviour, faithful to the deployed app. Drawn from the two AI side panels, the Modeling
-  actions menu and the example picker, the two AI views (start and generate) and the browser and narrative tests of the
-  bootstrap. Code-level pointers are collected for agents in <a href="#pointers">Implementation pointers</a> at the foot of
+<p class="note">Today's shipped behaviour, faithful to the deployed app. Drawn from the entry and replacement
+  confirmation, with tested generation screens in the <a href="../journeys-generated/start-a-modeling-with-ai.html">generated browser journey</a>
+  and execution in the <a href="../../comprehension_harness/narratives/the-user-bootstraps-a-modeling-from-a-description.html">bootstrap narrative</a>.
+  Code-level pointers are collected for agents in <a href="#pointers">Implementation pointers</a> at the foot of
   the page. The modeling the user then edits is the <a href="build-a-model.html">build-a-model</a> loop.</p>
 
 <!-- ============ PHASE A — START WITH AI ============ -->
@@ -440,279 +441,37 @@
        spells out the consequence of every later exit. It is the same guard as the app's other replacing actions (Reset,
        picking an example, opening a file), with its own wording.</p>
     <div class="states">
-      <div class="state"><span class="k">Asked only if needed</span><span class="v">The question appears only when the active canvas holds at least one object. Starting over an empty modeling goes straight to screen 3.</span></div>
+      <div class="state"><span class="k">Asked only if needed</span><span class="v">The question appears only when the active canvas holds at least one object. Starting over an empty modeling opens the description panel.</span></div>
       <div class="state"><span class="k">Cancel</span><span class="v">Nothing is sent: the modeling, its canvas and the current view stay exactly as they were.</span></div>
       <div class="state"><span class="k">OK</span><span class="v">The active modeling is replaced by an empty one, its interface settings dropped. The other modeling is untouched.</span></div>
     </div>
   </div>
 </div>
 
-<!-- ============ PHASE B — DESCRIBE ============ -->
+<!-- ============ PHASE B — GENERATE AND REVIEW ============ -->
 <div class="phase">
-  <span class="tag">B · Describe your system</span><span class="conn">the description panel · one request, the page locked while it runs</span><span class="rule"></span>
+  <span class="tag">B · Generate and review</span><span class="conn">tested screens · correction flow · ordinary modeling</span><span class="rule"></span>
 </div>
-
-<!-- screen 3 — description panel -->
-<div class="screen">
-  <div class="mock-col">
-    <div class="win">
-      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="url">e-footprint.boavizta.org/model_builder/</span></div>
-      <div class="appbar">
-        <div class="tabs"><span class="tab active">Reference modeling</span><span class="tab add">＋ Add ▾</span><span class="tab compare disabled">⇄ Compare</span></div>
-      </div>
-      <div class="toolrow"><span class="sysname">My system</span><span class="vtoggle"><span class="on">Modeling</span><span>Simplified inputs</span></span><span class="actbtn">Modeling actions ▾</span><span class="tbtn">⬇</span></div>
-      <div class="stage">
-        <div class="canvas dim" style="min-height:560px">
-          <div class="col"><h5><b>Usage patterns</b></h5><div class="addbtn locked"><span class="plus">＋</span> Add usage pattern</div></div>
-          <div class="col"><h5><b>Usage journeys</b></h5><div class="addbtn"><span class="plus">＋</span> Add usage journey</div></div>
-          <div class="col"><h5><b>Infrastructure</b></h5><div class="addbtn"><span class="plus">＋</span> Add server</div></div>
-        </div>
-        <div class="panel" style="width:72%">
-          <div class="phead"><b>Start with AI · Beta</b><span class="x">×</span></div>
-          <p class="ptext">Beta — a first version, built to improve with your feedback and contributions while keeping strong ecodesign principles. Use Feedback in the top right.</p>
-          <div class="ftitle">What does your system run on?</div>
-          <p class="ptext">◉ Web only &nbsp; ○ Web + edge</p>
-          <p class="ptext">What are your system's usages? How often do they occur? What infrastructure supports them?</p>
-          <p class="ptext">Give volumes for each usage journey: for example, 50,000 monthly users browsing four times each per month, separately from 5,000 photo uploads per month. Distinguish users from visits. Include session or step durations, servers, locations, APIs and background work where known.</p>
-          <p class="ptext">Missing consequential inputs become explained assumptions; other omitted fields use library defaults. Review the generated modeling.</p>
-          <div class="ftitle">Describe your system</div>
-          <div class="tarea">A recipe app: 200,000 monthly users browse recipes three times a week…</div>
-          <p class="ptext sm" style="margin-top:.4rem">Uses zai-glm-5-3-flash on Mistral infrastructure; your description is sent to Mistral. Indicative cost: about 0.12 US cent (USD 0.0012). Estimated impact: typically below 1 g CO2-eq, based on EcoLogits estimates for the parent model. These are uncertain expectations, not caps or measurements. A call-specific estimate will be shown after generation.</p>
-          <p class="ptext sm">We do not log your prompt or the generated response. Latency and estimated cost may be logged. Save your description if you want to keep it. These generation details won’t be available after closing this panel.</p>
-          <button class="savebtn">Build my modeling</button>
-        </div>
-        <div class="resultsbar locked" style="position:absolute;left:0;bottom:0;width:28%"><span class="rb">Results</span></div>
-      </div>
-    </div>
-    <div class="mock-help"><span class="lbl">On this screen</span>The builder comes back with the <b>Start with AI · Beta</b> panel docked over the now-empty canvas, and no example picker. The panel opens on <b>Web only</b> in the scope choice, or on <b>Web + edge</b> when <b>Edge modeling</b> is on, says what to describe for that scope, then the <b>Describe your system</b> field, then the provider, the indicative cost and impact, and what is not logged. One commit: <b>Build my modeling</b>.</div>
-  </div>
-  <div class="info-col">
-    <div class="step"><span class="n">3</span><h3>The description panel</h3></div>
-    <p>The guidance asks for the three things a modeling needs — usages, how often they happen, the infrastructure — and for
-       volumes per usage journey, users kept apart from visits. It sets expectations before anything is sent: what is
-       missing becomes an explained assumption or a library default, the description goes to Mistral, and the call's cost and
-       impact are announced up front, with a call-specific estimate promised after generation.</p>
-    <div class="states">
-      <div class="state"><span class="k">Empty modeling behind</span><span class="v">The active slot already holds an empty modeling named <em>"My system"</em>. The Results bar is locked, as for any empty modeling.</span></div>
-      <div class="state"><span class="k">Web + edge</span><span class="v">Checking <b>Web + edge</b> swaps the guidance for the devices and their hardware, how many are deployed per period and for how long, what runs on each device, how often it reaches a server, and the web usages; the disclosure reads its own indicative cost, <em>"about 0.15 US cent (USD 0.0015)"</em>, with the same model and impact wording. The typed description stays; switching sends nothing. Each Start with AI opens on Web only, or on Web + edge when Edge modeling is on.</span></div>
-      <div class="state"><span class="k">Required field</span><span class="v">The browser refuses to submit an empty field. A description of only spaces reaches the server and is refused (screen 5).</span></div>
-      <div class="state"><span class="k">Closing the panel</span><span class="v">The <b>×</b> closes it at once, with no pending-changes warning: the typed description is lost and the empty modeling stays — as the confirmation warned.</span></div>
-      <div class="state"><span class="k">Nothing stored</span><span class="v">The description is kept only in the page. Reloading shows the empty modeling without the panel.</span></div>
-    </div>
-  </div>
-</div>
-
-<!-- screen 4 — building -->
-<div class="screen">
-  <div class="mock-col">
-    <div class="win">
-      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="url">e-footprint.boavizta.org/model_builder/</span></div>
-      <div class="appbar locked-ui">
-        <div class="tabs"><span class="tab active">Reference modeling</span><span class="tab add">＋ Add ▾</span><span class="tab compare disabled">⇄ Compare</span></div>
-      </div>
-      <div class="toolrow"><span class="sysname">My system</span><span class="vtoggle locked-ui"><span class="on">Modeling</span><span>Simplified inputs</span></span><span class="actbtn locked-ui">Modeling actions ▾</span><span class="tbtn">⬇</span></div>
-      <div class="stage">
-        <div class="canvas dim" style="min-height:260px">
-          <div class="col"><h5><b>Usage patterns</b></h5></div>
-          <div class="col"><h5><b>Usage journeys</b></h5></div>
-          <div class="col"><h5><b>Infrastructure</b></h5></div>
-        </div>
-        <div class="panel" style="width:72%">
-          <div class="phead"><b>Start with AI · Beta</b><span class="x locked-ui">×</span></div>
-          <p class="ptext" style="color:var(--g350)">Beta — a first version, built to improve with your feedback… · What are your system's usages? …</p>
-          <div class="ftitle">Describe your system</div>
-          <div class="tarea">A recipe app: 200,000 monthly users browse recipes three times a week. 50,000 dish photos are uploaded each month…</div>
-          <button class="savebtn off">Build my modeling</button>
-        </div>
-      </div>
-    </div>
-    <div class="mock-help"><span class="lbl">On this screen</span>After <b>Build my modeling</b>, the button greys out — and so does <b>every button on the page</b> that was enabled: the panel's <b>×</b>, <b>Modeling actions</b>, the <b>Modeling / Simplified inputs</b> switch, the tabs. There is no spinner: the page simply waits for the answer.</div>
-  </div>
-  <div class="info-col">
-    <div class="step"><span class="n">4</span><h3>Build my modeling — one request</h3></div>
-    <p>Submitting sends one request to the AI provider, with the description and nothing else. While it runs, the page offers
-       no other action: a second click cannot send a second request, and the user cannot close the panel or switch modeling
-       halfway. The wait ends in one of two screens: the panel again with an error (screen 5), or the generated modeling with
-       its summary (screen 6).</p>
-    <div class="states">
-      <div class="state"><span class="k">Locked page</span><span class="v">Every enabled button is disabled until the answer arrives, then restored. Buttons that were already disabled stay so.</span></div>
-      <div class="state"><span class="k">Nothing saved yet</span><span class="v">The slot still holds the empty modeling. It is replaced only once the generated modeling has been built, prepared like an imported file and found computable — in one save.</span></div>
-    </div>
-  </div>
-</div>
-
-<!-- ============ PHASE C — THE OUTCOME ============ -->
-<div class="phase">
-  <span class="tag">C · The outcome</span><span class="conn">refused in the panel · or a generated modeling and its summary</span><span class="rule"></span>
-</div>
-
-<!-- screen 5 — refused -->
-<div class="screen">
-  <div class="mock-col">
-    <div class="win">
-      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="url">e-footprint.boavizta.org/model_builder/</span></div>
-      <div class="appbar">
-        <div class="tabs"><span class="tab active">Reference modeling</span><span class="tab add">＋ Add ▾</span><span class="tab compare disabled">⇄ Compare</span></div>
-      </div>
-      <div class="toolrow"><span class="sysname">My system</span><span class="vtoggle"><span class="on">Modeling</span><span>Simplified inputs</span></span><span class="actbtn">Modeling actions ▾</span><span class="tbtn">⬇</span></div>
-      <div class="stage">
-        <div class="canvas dim" style="min-height:300px">
-          <div class="col"><h5><b>Usage patterns</b></h5><div class="addbtn locked"><span class="plus">＋</span> Add usage pattern</div></div>
-          <div class="col"><h5><b>Usage journeys</b></h5><div class="addbtn"><span class="plus">＋</span> Add usage journey</div></div>
-          <div class="col"><h5><b>Infrastructure</b></h5><div class="addbtn"><span class="plus">＋</span> Add server</div></div>
-        </div>
-        <div class="panel" style="width:72%">
-          <div class="phead"><b>Start with AI · Beta</b><span class="x">×</span></div>
-          <p class="ptext" style="color:var(--g350)">Beta — a first version, built to improve with your feedback…</p>
-          <div class="ftitle">What does your system run on?</div>
-          <p class="ptext">◉ Web only &nbsp; ○ Web + edge</p>
-          <p class="ptext" style="color:var(--g350)">What are your system's usages? …</p>
-          <div class="ftitle">Describe your system</div>
-          <div class="tarea">A recipe app: 200,000 monthly users browse recipes three times a week. 50,000 dish photos are uploaded each month…</div>
-          <p class="errtxt">The generated modeling is incomplete. Describe its usages and infrastructure, then try again.</p>
-          <p class="ptext sm" style="color:var(--g350)">Uses zai-glm-5-3-flash on Mistral infrastructure; … · We do not log your prompt …</p>
-          <button class="savebtn">Build my modeling</button>
-        </div>
-      </div>
-    </div>
-    <div class="mock-help"><span class="lbl">On this screen</span>A refused generation brings the same panel back, <b>the description still in the field and the scope still checked</b>, and one red message under it saying what went wrong. The canvas behind is still the empty modeling. <b>Build my modeling</b> is live again to retry.</div>
-  </div>
-  <div class="info-col">
-    <div class="step"><span class="n">5</span><h3>Refused — the panel, the description kept, one message</h3></div>
-    <p>Whatever fails, nothing reaches the modeling: the slot keeps the empty one, and the user's text is never thrown away,
-       so editing the description and retrying is one click. The message names the kind of failure, not its technical
-       detail — an answer the AI got wrong can contain generated text, which is never shown.</p>
-    <div class="states">
-      <div class="state"><span class="k">Provider failure</span><span class="v"><em>"The AI provider could not complete the request. You can try again."</em> — unreachable, timed out, or an unfinished answer.</span></div>
-      <div class="state"><span class="k">Unbuildable answer</span><span class="v"><em>"The AI answer could not be built into a modeling. Review your description and try again."</em></span></div>
-      <div class="state"><span class="k">Not computable</span><span class="v"><em>"The generated modeling could not be computed. Review your description and try again."</em></span></div>
-      <div class="state"><span class="k">Memory limit</span><span class="v"><em>"The generated modeling could not be computed within this instance's memory limit."</em> — when the final save's computation runs out of memory.</span></div>
-      <div class="state"><span class="k">Incomplete</span><span class="v"><em>"The generated modeling is incomplete. Describe its usages and infrastructure, then try again."</em> — it built, but is not complete enough to compute results.</span></div>
-      <div class="state"><span class="k">Size limit</span><span class="v"><em>"The generated modeling exceeds this workspace's size limit. Try a smaller description."</em></span></div>
-      <div class="state"><span class="k">Slot no longer empty</span><span class="v"><em>"Start with AI again to replace this modeling."</em> — the active modeling gained content since Start with AI; a generation never overwrites work. No request is sent.</span></div>
-      <div class="state"><span class="k">Blank description</span><span class="v"><em>"Describe your system before building your modeling."</em> — only spaces were submitted. No request is sent.</span></div>
-    </div>
-  </div>
-</div>
-
-<!-- screen 6 — the summary -->
-<div class="screen">
-  <div class="mock-col">
-    <div class="win">
-      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="url">e-footprint.boavizta.org/model_builder/</span></div>
-      <div class="appbar">
-        <div class="tabs"><span class="tab active">Reference modeling</span><span class="tab add">＋ Add ▾</span><span class="tab compare disabled">⇄ Compare</span></div>
-      </div>
-      <div class="toolrow"><span class="sysname">Recipe app</span><span class="vtoggle"><span class="on">Modeling</span><span>Simplified inputs</span></span><span class="actbtn">Modeling actions ▾</span><span class="tbtn">⬇</span></div>
-      <div class="stage">
-        <div class="canvas dim" style="min-height:620px">
-          <div class="col"><h5><b>Usage patterns</b></h5><div class="ocard"><span class="ic">◷</span> Browsing</div><div class="ocard"><span class="ic">◷</span> Photo uploads</div></div>
-          <div class="col"><h5><b>Usage journeys</b></h5><div class="ocard"><span class="ic">⤳</span> Browse recipes</div><div class="ocard"><span class="ic">⤳</span> Upload dish photo</div></div>
-          <div class="col"><h5><b>Infrastructure</b></h5><div class="ocard"><span class="ic">▤</span> API server</div><div class="ocard"><span class="ic">▤</span> Photo store</div></div>
-        </div>
-        <div class="panel" style="width:72%">
-          <div class="phead"><b>Your starting modeling is ready</b><span class="x">×</span></div>
-          <p class="ptext">Your starting modeling is ready. Review its assumptions using the normal editor. Values set from the description carry a comment; other omitted values use library defaults.</p>
-          <p class="ptext"><b>Save your description if you want to keep it. These generation details won’t be available after closing this panel.</b></p>
-          <div class="ph6">Review your modeling</div>
-          <ol class="plist">
-            <li><b>Time spent:</b> check durations in usage journey steps.</li>
-            <li><b>Volumes:</b> check usage patterns for each journey, including visits per user and the time period.</li>
-            <li><b>Infrastructure:</b> check servers, resources, locations, APIs and assumed sizes.</li>
-          </ol>
-          <dl class="pdl">
-            <dt>Estimated API cost</dt>
-            <dd>USD 0.001150 (rate card 2026-11-09)<br>Cached-input discounts not accounted for; this may overestimate the bill.</dd>
-            <dt>Estimated inference impact — parent model</dt>
-            <dd>310 mg – 920 mg CO2-eq</dd>
-          </dl>
-          <p class="ptext sm">EcoLogits reference: mistralai / zai-glm-5-3, unscaled. This uncertain parent-model estimate is not a measured Flash result or a guaranteed ceiling. The upfront expectation is typically below 1 g CO2-eq.</p>
-          <div class="ph6">Changes made to the AI answer</div>
-          <ul class="plist"><li>network: 4G → mobile (normalized)</li><li>device: tablet → laptop (fallback)</li></ul>
-          <div class="ph6">Ignored answer fields</div>
-          <ul class="plist"><li>servers.0.region</li></ul>
-          <div class="pdisc">Your description</div>
-          <p class="ptext sm">Beta — a first version, improving with your feedback and contributions while keeping strong ecodesign principles. Use Feedback in the top right.</p>
-        </div>
-        <div class="resultsbar" style="position:absolute;left:0;bottom:0;width:28%"><span class="rb">Results</span></div>
-      </div>
-    </div>
-    <div class="mock-help"><span class="lbl">On this screen</span>The generated <b>Recipe app</b> fills the canvas behind a read-only panel, <b>Your starting modeling is ready</b>: what to do next, a three-point <b>Review your modeling</b> checklist, the call's <b>estimated cost</b> and <b>impact</b>, any <b>changes made to the AI answer</b> and <b>ignored answer fields</b>, and the description folded under <b>Your description</b>. No Save button.</div>
-  </div>
-  <div class="info-col">
-    <div class="step"><span class="n">6</span><h3>The generated modeling and its summary</h3></div>
-    <p>The modeling is already saved in the active slot: complete, computable, the Results bar available. The summary is a
-       one-time read: it tells the user the modeling is a <b>starting point to review</b>, points at the three places where a
-       description is most often wrong — time spent, volumes, infrastructure — and reports what the call cost and what the
-       app changed in the AI's answer to make it fit.</p>
-    <div class="states">
-      <div class="state"><span class="k">Call estimate</span><span class="v">The cost comes in US dollars with the date of its rate card, plus the cached-input caveat. The impact is the parent model's EcoLogits estimate, often a range. Either reads <em>"Cost estimate unavailable"</em> / <em>"Impact estimate unavailable"</em> when it cannot be computed — the modeling is kept anyway.</span></div>
-      <div class="state"><span class="k">Web + edge checks</span><span class="v">After a Web + edge generation, four checks follow the web ones: <b>Deployments</b>, <b>Devices per group</b>, <b>Device characteristics</b> and <b>Server calls</b>. The canvas shows the edge devices, groups and usage patterns, with Edge modeling on.</span></div>
-      <div class="state"><span class="k">Changes made to the AI answer</span><span class="v">Each value the app replaced to match its catalogs — a network, a device, a provider, a cloud instance, an AI model, an object name, a comment it could not attach — and a dated web usage started too early for the 10 years Growth projection holds to reach the end of 2027, moved later; after a Web + edge generation, also a web usage or deployment cut to those 10 years, a device written as a sub-group and moved, or a device no deployment runs, left out of the footprint; each as <em>kind: requested → used (how)</em>. Shown only when there is one.</span></div>
-      <div class="state"><span class="k">Ignored answer fields</span><span class="v">Fields of the AI's answer the app does not know, dropped rather than failing the run. Shown only when there is one.</span></div>
-      <div class="state"><span class="k">Your description</span><span class="v">Folded by default; opened, it shows the text exactly as sent, selectable so it can be copied and kept.</span></div>
-      <div class="state"><span class="k">Comments on values</span><span class="v">Values the AI set from the description carry a comment, visible in the ordinary edit panels; everything else is a library default.</span></div>
-      <div class="state"><span class="k">Results closed</span><span class="v">The Results panel is not opened for the user; the bar is available once they want it.</span></div>
-    </div>
-  </div>
-</div>
-
-<!-- ============ PHASE D — AN ORDINARY MODELING ============ -->
-<div class="phase">
-  <span class="tag">D · An ordinary modeling</span><span class="conn">close the summary · it does not come back</span><span class="rule"></span>
-</div>
-
-<!-- screen 7 — after close -->
-<div class="screen">
-  <div class="mock-col">
-    <div class="win">
-      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="url">e-footprint.boavizta.org/model_builder/</span></div>
-      <div class="appbar">
-        <div class="tabs"><span class="tab active">Reference modeling</span><span class="tab add">＋ Add ▾</span><span class="tab compare disabled">⇄ Compare</span></div>
-      </div>
-      <div class="toolrow"><span class="sysname">Recipe app</span><span class="vtoggle"><span class="on">Modeling</span><span>Simplified inputs</span></span><span class="actbtn">Modeling actions ▾</span><span class="tbtn">⬇</span></div>
-      <div class="stage">
-        <div class="canvas">
-          <div class="col">
-            <h5><b>Usage patterns</b></h5>
-            <div class="addbtn"><span class="plus">＋</span> Add usage pattern <span class="q">?</span></div>
-            <div class="ocard"><span class="ic">◷</span> Browsing <span class="pencil">✎</span></div>
-            <div class="ocard"><span class="ic">◷</span> Photo uploads <span class="pencil">✎</span></div>
-            <div class="ocard"><span class="ic">◷</span> Chef sessions <span class="pencil">✎</span></div>
-          </div>
-          <div class="col">
-            <h5><b>Usage journeys</b></h5>
-            <div class="addbtn"><span class="plus">＋</span> Add usage journey <span class="q">?</span></div>
-            <div class="ocard"><span class="ic">⤳</span> Browse recipes <span class="pencil">✎</span></div>
-            <div class="ocard"><span class="ic">⤳</span> Upload dish photo <span class="pencil">✎</span></div>
-            <div class="ocard"><span class="ic">⤳</span> Ask the chef <span class="pencil">✎</span></div>
-          </div>
-          <div class="col">
-            <h5><b>Infrastructure</b></h5>
-            <div class="addbtn"><span class="plus">＋</span> Add server <span class="q">?</span></div>
-            <div class="ocard"><span class="ic">▤</span> API server <span class="pencil">✎</span></div>
-            <div class="ocard"><span class="ic">▤</span> Postgres database <span class="pencil">✎</span></div>
-            <div class="ocard"><span class="ic">▤</span> Photo store <span class="pencil">✎</span></div>
-            <div class="ocard"><span class="ic">⇆</span> OpenAI <span class="pencil">✎</span></div>
-          </div>
-        </div>
-        <div class="resultsbar"><span class="rb">Results</span><span class="chev">︿</span></div>
-      </div>
-    </div>
-    <div class="mock-help"><span class="lbl">On this screen</span>The <b>×</b> closes the summary and the canvas takes the full width: the <b>Recipe app</b> modeling with its usage patterns, journeys, servers and external API, every card editable, the <b>Results</b> bar ready. Nothing on screen says it was generated.</div>
-  </div>
-  <div class="info-col">
-    <div class="step"><span class="n">7</span><h3>Close — an ordinary modeling</h3></div>
-    <p>From here the user is on the <a href="build-a-model.html">build-a-model</a> loop: open a card, check the assumptions the
-       checklist pointed at, edit, look at results, export. The generated modeling has no special status — it is saved,
-       exported and compared like any other.</p>
-    <div class="states">
-      <div class="state"><span class="k">Summary gone for good</span><span class="v">There is no way to reopen the summary. Opening an edit panel replaces it, and reloading the page drops it too.</span></div>
-      <div class="state"><span class="k">Not saved with the modeling</span><span class="v">Neither the description nor the estimates are kept in the session, the saved modeling or an exported file — hence the panel's advice to save the description.</span></div>
-      <div class="state"><span class="k">Other modeling untouched</span><span class="v">With two modelings open, the other tab's modeling is exactly as it was before Start with AI.</span></div>
-      <div class="state"><span class="k">Start again</span><span class="v">Start with AI again replaces this modeling, through the same confirmation (screen 2).</span></div>
-    </div>
-  </div>
+<div class="note">
+  <p>The browser journey records the tested path through the <a href="../journeys-generated/start-a-modeling-with-ai.html#description-panel">description panel</a>,
+    the <a href="../journeys-generated/start-a-modeling-with-ai.html#generated-summary">generated summary</a>, and the
+    <a href="../journeys-generated/start-a-modeling-with-ai.html#generated-modeling">ordinary modeling</a>, including both Web only and Web + edge.
+    The <a href="../../comprehension_harness/narratives/the-user-bootstraps-a-modeling-from-a-description.html">bootstrap narrative</a>
+    follows answer validation, one correction attempt for eligible failures, refusal, and the single save.</p>
+  <p>The existing-model confirmation remains above because the journey starts from an empty modeling. The following
+    cases remain here because those journey captures do not exercise them.</p>
+  <ul>
+    <li><b>Scope and input:</b> the default scope follows Edge modeling. Switching scope keeps the typed description and sends nothing. An empty field is blocked by the browser; whitespace reaches the server and is refused with “Describe your system before building your modeling.”</li>
+    <li><b>While generating:</b> enabled page buttons stay disabled until the response returns. The active slot remains empty until a complete, computable result is saved once. If the slot gains content before generation, the request is refused with “Start with AI again to replace this modeling.”</li>
+    <li><b>Refusals:</b> the panel keeps the description and selected scope, and shows one message. Provider failure says
+      “The AI provider could not complete the request. You can try again.” An answer that remains unbuildable after its
+      correction says “The AI answer could not be built into a modeling. Review your description and try again.” An
+      incomplete result says “The generated modeling is incomplete. Describe its usages and infrastructure, then try
+      again.” An uncomputable result, memory-limit failure, or workspace-size failure also keeps the empty modeling.</li>
+    <li><b>Closing and reload:</b> closing the input panel loses the unsent description. The generated summary is shown once; neither it nor the description is saved in the session, modeling, or export.</li>
+  </ul>
+  <p>After closing the summary, the user continues in the <a href="build-a-model.html">build-a-model</a> editing
+    loop.</p>
 </div>
 
 <!-- ============ DECISIONS ============ -->
@@ -721,8 +480,8 @@
   <tr><th>Decision</th><th>Why / why-not-X</th></tr>
   <tr><td><b>The AI starts a modeling; it never edits one.</b></td><td>Start with AI replaces the active modeling with an empty one, and a generation goes on only while that modeling is still empty. Why-not-merge into existing work: a generated graph mixed with the user's objects would be impossible to review, and a generation must never overwrite work.</td></tr>
   <tr><td><b>The active modeling is emptied at the start, and the confirmation says so.</b></td><td>The question names every later exit — closing the panel, a failed generation — so the user decides once, knowing the outcome. It asks only when there is something to lose, like the app's other replacing actions.</td></tr>
-  <tr><td><b>Only a complete, computable modeling is installed; anything else is refused in the panel.</b></td><td>A half-built or uncomputable modeling would be a worse start than the empty canvas. The refusal keeps the description, so retrying costs one edit and one click; the message names the kind of failure, never generated text.</td></tr>
-  <tr><td><b>One request, the whole page locked while it runs.</b></td><td>Each call has a cost and an impact the panel announces; a double click must not pay twice, and the modeling must not change under a running generation.</td></tr>
+  <tr><td><b>Only a complete, computable modeling is installed; anything else is refused in the panel.</b></td><td>A half-built or uncomputable modeling would be a worse start than the empty canvas. An eligible answer error gets one correction request; if generation is refused, the description remains for the user to edit and submit again. The message names the kind of failure, never generated text.</td></tr>
+  <tr><td><b>One generation locks the page, with at most one correction request.</b></td><td>The first request has an announced cost and impact; an eligible invalid answer may need one correction. Locking the page prevents duplicate submissions and changes to the active modeling during either request.</td></tr>
   <tr><td><b>Cost and impact are stated before and after the call.</b></td><td>The panel gives the indicative cost and impact up front, the summary the call's own estimate — consistent with the app's purpose of making digital impact visible, including its own.</td></tr>
   <tr><td><b>The summary is shown once and kept nowhere.</b></td><td>The description and the answer are not logged or stored, in the session, the saved modeling or an export. The panel tells the user to save the description if they want it, rather than the app keeping it for them.</td></tr>
   <tr><td><b>The result is an ordinary modeling, reviewed in the normal editor.</b></td><td>Why-not-a-special-review-mode: the editor already shows every value with its source and comment. The checklist points at the inputs most worth checking; comments on values say what came from the description.</td></tr>
@@ -739,10 +498,10 @@
       <dd><code>adapters/ai_provider.py::is_available</code> — <code>AI_BOOTSTRAP_ENABLED</code> and a <code>MISTRAL_API_KEY</code>. Exposed to templates as <code>AI_BOOTSTRAP_AVAILABLE</code> by <code>adapters/context_processors.py::ai_bootstrap</code>; the picker card is appended by <code>adapters/presenters/example_picker_presenter.py::build_picker_groups</code> to the <code>scratch</code> group. Both views raise 404 when unavailable.</dd>
       <dt>Entry points and confirmation (Phase A)</dt>
       <dd>Menu: <code>upload_download_reboot_model_tooltips.html</code> (<code>data-ai-bootstrap-entry="toolbar"</code>); picker: <code>onboarding/template_picker.html</code> (<code>data-ai-bootstrap-entry="picker"</code>). Both <code>hx-post start-ai-bootstrap/</code> → <code>#main-content-block</code> and carry <code>data-confirm-when-model-not-empty</code>, read by the body-level <code>htmx:confirm</code> listener in <code>theme/static/scripts/model_builder_main.js</code> (native <code>window.confirm</code>, only when the active canvas has a <code>.model-builder-card</code>). First-run tour suppression: <code>theme/static/scripts/onboarding_first_run.js</code> (<code>[data-ai-bootstrap-panel]</code>).</dd>
-      <dt>Start (screen 3)</dt>
+      <dt>Start</dt>
       <dd><code>adapters/views/views_ai_bootstrap.py::start_ai_bootstrap</code> — empties <code>interface_config</code> of the active repository, loads <code>get_example_system_data(SCRATCH_ID)</code> through <code>load_system_into_session</code>, renders the builder with <code>ai_panel="input"</code> and <code>show_example_picker=False</code>. <code>model_builder_main.html</code> includes <code>side_panels/ai_bootstrap_input.html</code> (header <em>"Start with AI · Beta"</em>) into <code>#sidePanel</code> already open; both AI panels extend <code>side_panel_structure.html</code> (close: <code>warnBeforeClosingSidePanel()</code> → <code>closeAndEmptySidePanel()</code>; the textarea never sets <code>formModified</code>).</dd>
-      <dt>Generate (screens 4–6)</dt>
-      <dd><code>views_ai_bootstrap.py::generate_ai_bootstrap</code>: <code>is_empty_model</code> guard → blank guard → <code>application/ai_bootstrap/service.py::generate</code> with <code>complete_mistral</code> (one call, <code>ProviderError</code> on any failure) → <code>system_to_json</code> → <code>prepare_system_for_session</code> → <code>SystemValidationService.validate_for_computation</code> → <code>persist_to_cache</code> (the one save) → <code>application/ai_bootstrap/metrics.py::estimate_call</code> (optional, after the save). Every refusal goes through <code>_input_response</code> (<code>ai_error</code>, <code>ai_prompt</code>). The form's <code>hx-disabled-elt="button:not(:disabled)"</code> is what locks the page. Summary: <code>side_panels/ai_bootstrap_summary.html</code> (header <em>"Your starting modeling is ready"</em>, no save button); substitutions are <code>Resolution</code>s with <code>how != "exact"</code> (<code>catalogs.py</code>, <code>dsl.py</code>), ignored fields from <code>dsl.py::validate_tolerating_extras</code>.</dd>
+      <dt>Generate</dt>
+      <dd><code>views_ai_bootstrap.py::generate_ai_bootstrap</code>: <code>is_empty_model</code> guard → blank guard → <code>application/ai_bootstrap/service.py::generate</code> with <code>complete_mistral</code>. Parse, schema and construction failures can request one correction; provider failures do not retry. A successful answer follows <code>system_to_json</code> → <code>prepare_system_for_session</code> → <code>SystemValidationService.validate_for_computation</code> → <code>persist_to_cache</code> (the one save) → <code>application/ai_bootstrap/metrics.py::estimate_call</code> (optional, after the save). Every refusal goes through <code>_input_response</code> (<code>ai_error</code>, <code>ai_prompt</code>). The form's <code>hx-disabled-elt="button:not(:disabled)"</code> locks the page. Summary: <code>side_panels/ai_bootstrap_summary.html</code> (header <em>"Your starting modeling is ready"</em>, no save button); substitutions are <code>Resolution</code>s with <code>how != "exact"</code> (<code>catalogs.py</code>, <code>dsl.py</code>), ignored fields from <code>dsl.py::validate_tolerating_extras</code>.</dd>
       <dt>Tests</dt>
       <dd>Narrative: <code>tests/narratives/test_ai_bootstrap.py</code>. Browser: <code>tests/e2e/test_ai_bootstrap.py</code> (cancel sends nothing, the lock during the request, the summary gone after close / edit / reload, picker entry and tour suppression, return to Modeling from Simplified inputs).</dd>
     </dl>
