@@ -79,7 +79,9 @@ to do differently goes in your report.
 Its brief shows it: a reproduction reads "FAILS TODAY", and evidence "goes with the fix"
 (`specs/workflow-formats.md` § "A bug"). It is built as any piece, and:
 
-1. **See each reproduction fail first**, the way the brief says it fails. One that passes, or
+1. **See each reproduction fail first**, the way the brief says it fails. A run expects the
+   failure and does not print it: `repository.md` § "The stack" says how one is run to show it.
+   One that passes, or
    fails for another reason, is a diagnosis that no longer holds: stop at the piece and report it.
 2. **Each evidence call goes, with nothing written in its place**, and so do the `expect` and the
    `distinct` of the piece's other calls. An import or a load line that served only the calls that
