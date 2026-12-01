@@ -316,9 +316,10 @@
   repaired. Success isn't "the AI answered": it's an
   <b>ordinary modeling the user goes on to review and edit</b> with the normal editor, the generation's details shown once
   and then gone. The feature is <b>Beta</b> and only exists on instances configured for it.</p>
-<p class="note">Today's shipped behaviour, faithful to the deployed app. Drawn from the entry and replacement
-  confirmation, with tested generation screens in the <a href="../journeys-generated/start-a-modeling-with-ai.html">generated browser journey</a>
-  and execution in the <a href="../../comprehension_harness/narratives/the-user-bootstraps-a-modeling-from-a-description.html">bootstrap narrative</a>.
+<p class="note">This journey starts with the entry and replacement confirmation. The
+  <a href="../journeys-generated/start-a-modeling-with-ai.html">generated browser journey</a> records the tested generation screens.
+  The <a href="../../comprehension_harness/narratives/the-user-bootstraps-a-modeling-from-a-description.html">bootstrap narrative</a>
+  follows the requests and the save.
   Code-level pointers are collected for agents in <a href="#pointers">Implementation pointers</a> at the foot of
   the page. The modeling the user then edits is the <a href="build-a-model.html">build-a-model</a> loop.</p>
 
@@ -482,7 +483,7 @@
   <tr><td><b>The active modeling is emptied at the start, and the confirmation says so.</b></td><td>The question names every later exit — closing the panel, a failed generation — so the user decides once, knowing the outcome. It asks only when there is something to lose, like the app's other replacing actions.</td></tr>
   <tr><td><b>Only a complete, computable modeling is installed; anything else is refused in the panel.</b></td><td>A half-built or uncomputable modeling would be a worse start than the empty canvas. An eligible answer error gets one correction request; if generation is refused, the description remains for the user to edit and submit again. The message names the kind of failure, never generated text.</td></tr>
   <tr><td><b>One generation locks the page, with at most one correction request.</b></td><td>The first request has an announced cost and impact; an eligible invalid answer may need one correction. Locking the page prevents duplicate submissions and changes to the active modeling during either request.</td></tr>
-  <tr><td><b>Cost and impact are stated before and after the call.</b></td><td>The panel gives the indicative cost and impact up front, the summary the call's own estimate — consistent with the app's purpose of making digital impact visible, including its own.</td></tr>
+  <tr><td><b>Cost and impact are estimated before and after generation.</b></td><td>The panel gives indicative cost and impact before submission. The summary estimates those values for the provider calls used, consistent with the app's purpose of making digital impact visible, including its own.</td></tr>
   <tr><td><b>The summary is shown once and kept nowhere.</b></td><td>The description and the answer are not logged or stored, in the session, the saved modeling or an export. The panel tells the user to save the description if they want it, rather than the app keeping it for them.</td></tr>
   <tr><td><b>The result is an ordinary modeling, reviewed in the normal editor.</b></td><td>Why-not-a-special-review-mode: the editor already shows every value with its source and comment. The checklist points at the inputs most worth checking; comments on values say what came from the description.</td></tr>
   <tr><td><b>The entry is absent, not disabled, where the feature is not configured.</b></td><td>The app's disabled-with-a-reason rule guides the user toward an unblocking step. Here there is none — it depends on the instance, not on the modeling — so the entry is simply not offered.</td></tr>
