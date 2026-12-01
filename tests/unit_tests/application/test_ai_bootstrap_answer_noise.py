@@ -8,6 +8,7 @@ from efootprint.constants.units import u
 from efootprint.core.usage.job import Job
 
 from comprehension_harness.python.declare import titled
+from model_builder.application.ai_bootstrap.dsl import ModelSpec, validate_tolerating_extras
 from model_builder.application.ai_bootstrap.service import build_answer
 
 CASES = Path(__file__).parents[3] / "ai_sandbox/cases"
@@ -170,3 +171,16 @@ def test_a_null_comment_is_dropped():
             "built: Browsing volume comment '200,000 monthly users opening the app 3 times a week.'",
         "a known field's comment": "built: API server, comments None",
         "an edge device group's count, web + edge": "built: Equipped building, 2 device kinds"}
+
+
+@titled("bug-fixes-2026-11#noisy-key-repaired: a numeric field followed by a unit suffix stays ignored")
+def test_a_numeric_field_followed_by_a_unit_suffix_stays_ignored():
+    answer = {
+        "system_name": "Recipe app",
+        "servers": [{"name": "Recipe API"}],
+        "jobs": [{"name": "Recipe query", "server": "Recipe API", "request_duration_s ms": 300}],
+    }
+
+    spec, ignored, renames = validate_tolerating_extras(answer, ModelSpec)
+
+    assert (spec.jobs[0].request_duration_s, ignored, renames) == (None, ["jobs.0.request_duration_s ms"], [])

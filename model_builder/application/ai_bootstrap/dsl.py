@@ -232,12 +232,11 @@ def parse_json(text: str) -> tuple[dict | None, bool, str | None]:
         return None, False, str(first_error)
 
 
-def _is_noisy_spelling(key: str, field: str, *, allow_suffix: bool = True) -> bool:
+def _is_noisy_spelling(key: str, field: str) -> bool:
     removed_length = len(key) - len(field)
     if removed_length < 2:
         return False
-    stop = len(field) + 1 if allow_suffix else len(field)
-    for start in range(stop):
+    for start in range(len(field) + 1):
         end = start + removed_length
         if key[:start] + key[end:] == field:
             removed = key[start:end]
@@ -262,9 +261,9 @@ def _rename_noisy_extras(
         if len(candidates) != 1 or candidates[0] in node:
             continue
         field = candidates[0]
-        # A numeric field's suffix may specify a unit.
+        # A suffix after an exact numeric field may specify a unit even when another deletion fits.
         numeric = owner.model_fields[field].annotation in (int, float, Optional[int], Optional[float])
-        if numeric and not _is_noisy_spelling(key, field, allow_suffix=False):
+        if numeric and key.startswith(field):
             continue
         node[field] = node.pop(key)
         renames.append((".".join(map(str, loc)), field))
