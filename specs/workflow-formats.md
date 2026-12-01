@@ -395,6 +395,8 @@ What asks nothing:
   titles and the comments on unit tests.
 - **A site that became code**, once the approval holds a delivery: the piece keeps its line, as
   approved, and reads as built, until a `Changed:` takes it back (§ "`plan.md`").
+- **A lot edited once the approval holds the delivery**: its reason, its pieces, its place in the
+  order. It is listed, and drawn as it was and as it is: its own reason says why.
 
 The reviewer answers on the served pages: under each edit and each question, approve, or say what
 should change. A question is answered where it is stated, on the plan page and the delivery page,
