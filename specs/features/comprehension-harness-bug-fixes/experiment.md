@@ -840,10 +840,22 @@ What building them showed:
   the collected static files and the virtualenv named: without the static files, 74 tests fail.
   The agents shared one scratch folder and overwrote each other's scripts there.
 
+Settled with the reviewer, a point at a time:
+
+- **An `expect` is its reproductions'.** A way to name one reproduction in the call was set
+  aside: a lambda does it, and no bug has asked for more.
+- **A lot edited after the approval asks no paragraph.** It is drawn as it was and as it is, and
+  its own reason says why: the formats say so now.
+- **What a reviewer says to later work is a note of its piece, never a lead.** The first round's
+  three leads that name Tasks 12, 14 and 15 are notes of this plan, and the leads the global review
+  settled are struck in `gates.md`. The archive already reads the gates file line by line and
+  parks or drops what is left: nothing was missing there.
+- **The first round's 23 places stay without a `built` call.** Nobody reviews that lot again, the
+  archive strips every mark, and the tools refuse the retrofit: a call names an id the approval
+  holds, and no id is given to a place whose `planned` call is gone.
+
 Left open:
 
-- Three points the reviewer settles one at a time: a lot's reason corrected with no why, where
-  the leads that name the baseline's tasks go, the first round's places that hold no `built` call.
 - A lone `Changed:` still answers for a later difference that is no reproduction's: a file no
   place names, a test added.
 - The pages and the whole check still stop on a story older than the source; the map alone runs
