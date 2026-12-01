@@ -14,9 +14,6 @@ class EdgeDeviceGroupWeb(EdgeGroupMemberMixin, ModelingObjectWeb):
     def template_name(self):
         return "edge_device_group"
 
-    # @planned bug-fixes-2026-10#links-follow-moved-cards:noted-members settable_attributes adds, to those of the base,
-    # one for the members noted before an edit.
-
     def _ancestor_ids(self) -> set:
         return {group.id for group in self.modeling_obj._find_all_ancestor_groups()}
 
@@ -55,16 +52,16 @@ class EdgeDeviceGroupWeb(EdgeGroupMemberMixin, ModelingObjectWeb):
         side_effects.replaces_primary_render = True
         return side_effects
 
-    # @planned bug-fixes-2026-10#links-follow-moved-cards:members-before A pre_edit hook notes the ids of the group's
-    # subgroups and devices.
-
     def edit_side_effects(self):
         from model_builder.domain.oob_region import OobRegion
         side_effects = super().edit_side_effects()
         side_effects.oob_regions.append(OobRegion("edge_device_lists"))
         planned("bug-fixes-2026-10#links-follow-moved-cards:edit",
-                "An edit also asks for usage_journey_list when the ids of its members are not those noted before it.",
-                lambda: {"edited": self.name, "regions": [region.key for region in side_effects.oob_regions]})
+                "Every edit also asks for usage_journey_list, a rename or a new count included.",
+                lambda: {"edited": self.name, "regions": [region.key for region in side_effects.oob_regions],
+                         "asks_for_the_journeys": any(
+                             region.key == "usage_journey_list" for region in side_effects.oob_regions)},
+                expect={"asks_for_the_journeys": True})
         side_effects.replaces_primary_render = True
         return side_effects
 

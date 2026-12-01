@@ -236,10 +236,9 @@ other fix's to settle:
   of the piece above. The browser was not given.
 - 2026-12-01, the user: `#links-follow-moved-cards` joins this batch, in a lot of its own. The
   question described a redraw at each creation, edit or deletion of a group.
-- 2026-12-01, at planning: a redraw at every edit also answers a rename and a count edit, where it
-  could overwrite a journey's count being typed (`views_dict_mutation.py`, the comment in
-  `update_dict_count`). The server reproduction now has both, under "needs sent though no card
-  moves". In scratch copies, the trial above fails there (`['rename group', 'recount']`). A trial
-  that notes the members in `pre_edit`, in an attribute added to `settable_attributes`, passes both
-  reproductions, also with the inner swap, with which the sibling's passes too. Whether an edit
-  redraws only then is the `To confirm:` of the piece.
+- 2026-12-01, the user, at planning: every edit of a group redraws the journeys, a rename or a count
+  edit included, as in the trial above. Such a redraw could overwrite a journey's count being typed
+  while the request runs (typically 0.5 s, the user says): unlikely, and the edge lists' redraw
+  already does this to the groups' own counts. Refused: noting the members in `pre_edit` and
+  comparing after the edit. It passed both reproductions in a scratch copy, but needs a hook, a
+  comparison and one more name in `settable_attributes`.

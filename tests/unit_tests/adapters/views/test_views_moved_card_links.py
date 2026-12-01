@@ -99,15 +99,11 @@ def test_a_moved_card_s_new_place_reaches_the_cards_that_link_to_it(client, link
         "edit group": (f"edit-object/{rack}/", {
             "EdgeDeviceGroup_name": "Rack", "EdgeDeviceGroup_sub_group_counts": json.dumps({shelf: 1}),
             "EdgeDeviceGroup_edge_device_counts": json.dumps({**rack_devices, loose: 1})}),
-        "rename group": (f"edit-object/{rack}/", {
-            "EdgeDeviceGroup_name": "Tall rack", "EdgeDeviceGroup_sub_group_counts": json.dumps({shelf: 1}),
-            "EdgeDeviceGroup_edge_device_counts": json.dumps(rack_devices)}),
-        "recount": (f"update-dict-count/{rack}/{racked}/", {"count": "3"}),
         "delete member": (f"delete-object/{ids['Member']}/", {}),
         "delete device": (f"delete-object/{ids['Spare']}/", {}),
     }
 
-    moving, stale, in_vain = [], {}, []
+    moving, stale = [], {}
     for change, (url, data) in changes.items():
         SessionSystemRepository(client.session).save_data(linked_devices_data)
         before = _Cards(client.get("/model_builder/").content.decode())
@@ -117,16 +113,13 @@ def test_a_moved_card_s_new_place_reaches_the_cards_that_link_to_it(client, link
         if any(f"{class_name}-{ids[name]}" in card_id
                for card_id in after.ids - before.ids for name, class_name in used_devices.items()):
             moving.append(change)
-        elif any(ids["Racked need"] in source for source in sent.links):
-            in_vain.append(change)
         left = {**before.links, **sent.links}
         names = [name for name in ("Racked need", "Loose need", "Sensor storage need")
                  if any(ids[name] in source and left.get(source) != link for source, link in after.links.items())]
         if names:
             stale[change] = names
-    seen = {"a linked card moves": moving, "needs left with their old link": stale,
-            "needs sent though no card moves": in_vain}
+    seen = {"a linked card moves": moving, "needs left with their old link": stale}
 
     assert seen == {"a linked card moves": ["delete rack", "delete shelf", "unlink", "link", "create group",
                                             "edit group"],
-                    "needs left with their old link": {}, "needs sent though no card moves": []}
+                    "needs left with their old link": {}}

@@ -110,11 +110,11 @@ Changed: **A bug reported after the approval joins the plan, with its piece.** Y
 
 ## #links-follow-moved-cards
 
-A change of a group that can move a linked card also redraws the usage journeys' cards, inside their list.
+A group's creation, edit or deletion also redraws the usage journeys' cards, inside their list.
 
-A card's id holds its place, and a need keeps the old one. The inner swap keeps the list's Sortable and id. Refused: the whole canvas; an outer swap a journey, whose wrapper has no id; links resolved in the browser. Dropped: the response's size, the grab cursor. The browser's failure: [diagnostic](diagnostics/leader-lines-after-edge-device-deletion.md#reproduction).
+A card's id holds its place, and a need keeps the old one. The inner swap keeps the list's Sortable and id. Refused: the whole canvas; an outer swap a journey, whose wrapper has no id; browser-resolved links; noting a group's members, to redraw only when they change. Dropped: the response's size, the grab cursor. The browser's failure: [diagnostic](diagnostics/leader-lines-after-edge-device-deletion.md#reproduction).
 
-To confirm: **An edit of a group redraws the journeys only when it changes the group's members.** The group's wrapper notes them before the edit, in one more attribute it may set, and compares after. A rename or a new count sends no journey: a redraw could overwrite a count being typed in a journey, which count edits avoid today. The alternative: redraw at every edit, as first put to you, with nothing to note but that risk.
+Confirmed: **Every edit of a group redraws the journeys, a rename or a new count included.**
 
 ## Delivery
 
@@ -124,4 +124,4 @@ To confirm: **An edit of a group redraws the journeys only when it changes the g
 - **deletion-dialog** #confirmation-tells-the-deletion — After service-cards, for a server's services. Before group-member-deletion, which lets a subgroup with members be deleted. For the user, at the end of the batch: read the dialogs of a group, a journey and a server.
 - **group-member-deletion** #deleted-member-redraws-lists #group-membership-never-blocks — The redraw first: no commit offers a deletion that leaves its card. For the user, at the end of the batch: delete a grouped sensor and a subgroup, their cards go, the console stays clean.
 - **edge-list-redraw** (easy) #edge-lists-keep-their-elements — First: it loses a saved order. Its browser reproduction runs with the edge groups' and card order's tests. For the user, at the end of the batch, blocking nothing: delete a device, switch models, drag.
-- **moved-card-links** #links-follow-moved-cards — After edge-list-redraw: both edit the regions' file. Its browser reproduction runs too. For the user, at the end of the batch, blocking nothing: delete a group holding a used device, its line stays; drag a journey, reload.
+- **moved-card-links** (easy) #links-follow-moved-cards — After edge-list-redraw: both edit the regions' file. Its browser reproduction runs too. For the user, at the end of the batch, blocking nothing: delete a group holding a used device, its line stays; drag a journey, reload.
