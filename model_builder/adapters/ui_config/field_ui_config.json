@@ -481,7 +481,8 @@
         "modeling_obj_containers": [
             "VideoStreamingJob"
         ],
-        "label": "video duration"
+        "label": "video duration",
+        "step": 0.01
     },
     "refresh_rate": {
         "modeling_obj_containers": [
