@@ -95,7 +95,7 @@ Changed: **A stated web volume is that of 2027-01-01, discounted to an earlier s
 
 Changed: **A usage span above its devices' shortest lifespan is cut to it and listed.** The library refuses such a span, which refused the whole answer: three of eight at high effort. → test "usage span above its devices"
 
-Changed: **The builder rounds generated values to the editors' steps.** A generated weekly volume opened on a value the browser refused to save unchanged: 28 of 96 recorded answers. The hourly editor keeps its whole-number step: a volume is whole per day, month or year, the shortest that rounding moves by 0.5 % at most (1 a week is 52 a year), and a growth a whole percent. → test "open on the editors' steps"; commit 4baf484b
+Changed: **The builder rounds generated values to the editors' steps.** A generated weekly volume opened on a value the browser refused to save unchanged: 28 of 96 recorded answers. The hourly editor keeps its whole-number step: a volume is whole per day, month or year, the shortest that rounding moves by 0.5 % at most (1 a week is 52 a year), and a growth a whole percent. → code "dsl.py"; test "open on the editors' steps"; commit 4baf484b
 
 Changed: **The recurrent editors' step goes from 0.1 to 0.01, for every user.** A generated workload of 0.05 opened on a value the browser refused to save unchanged. A weekly need is rounded to the new step, so a call once a day, 0.04 an hour, stays above 0. → code "recurrent_quantities_from_constant.html"; code "recurrent_quantities_from_weekly_pattern.html"; code "weekly_pattern_builder.js"; commit 4baf484b
 
