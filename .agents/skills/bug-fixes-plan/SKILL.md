@@ -96,6 +96,9 @@ alternatives, in a clause each.
   nothing under the first.
 - **A place is written or it is not.** A plan leaves nothing "optional" to the implementer: what
   the diagnostic left open is decided here, or asked.
+- **What binds the implementer is in a place's clause or in the piece's reason**, a "do not" of
+  the diagnostic included. The brief prints the plan and never the diagnostic, which stays the
+  record of the investigation.
 - **Read each place against the piece's own reason.** A clause repeated over many places hides
   the one it does not fit: a reason that says what stays as it is (a full page, a download) rules
   places out, and one of
