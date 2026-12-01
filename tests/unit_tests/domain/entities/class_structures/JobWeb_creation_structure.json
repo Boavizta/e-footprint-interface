@@ -193,7 +193,7 @@
                 "web_id": "Job_request_duration",
                 "attr_name": "request_duration",
                 "label": "request duration",
-                "tooltip": "How long the job takes to process from start to finish on the server.",
+                "tooltip": "How long the job takes to process from start to finish on the server. Must be strictly positive.",
                 "metadata": {
                     "confidence": null,
                     "comment": null,
@@ -375,7 +375,7 @@
                 "web_id": "GPUJob_request_duration",
                 "attr_name": "request_duration",
                 "label": "request duration",
-                "tooltip": "How long the job takes to process from start to finish on the server.",
+                "tooltip": "How long the job takes to process from start to finish on the server. Must be strictly positive.",
                 "metadata": {
                     "confidence": null,
                     "comment": null,
@@ -552,7 +552,7 @@
                 "web_id": "VideoStreamingJob_video_duration",
                 "attr_name": "video_duration",
                 "label": "video duration",
-                "tooltip": "Duration of one streaming session, used as the request duration.",
+                "tooltip": "Duration of one streaming session, used as the request duration. Must be strictly positive.",
                 "metadata": {
                     "confidence": null,
                     "comment": null,
