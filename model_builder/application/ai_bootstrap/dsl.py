@@ -14,8 +14,6 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
 
-from model_builder.narrate import planned
-
 from efootprint.abstract_modeling_classes.source_objects import SourceObject, SourceValue
 from efootprint.builders.external_apis.ecologits.ecologits_external_api import (
     EcoLogitsGenAIExternalAPI, EcoLogitsGenAIExternalAPIJob)
@@ -48,7 +46,7 @@ from efootprint.core.usage.usage_journey_step import UsageJourneyStep
 from efootprint.core.usage.usage_pattern import UsagePattern
 
 from model_builder.domain.entities.web_core.usage.usage_pattern_web_base_class import GROWTH_DURATION_LIMITS
-from model_builder.narrate import narrate
+from model_builder.narrate import built, narrate, planned
 
 from .catalogs import Resolution, resolve_cloud_instance, resolve_genai
 
@@ -492,13 +490,17 @@ def build_job(j: JobSpec, servers: dict, apis: dict, resolutions: list[Resolutio
     else:
         server = _lookup(servers, j.server, "server")
         kwargs = {"server": server}
-        planned("bug-fixes-2026-11#zero-duration-is-unset:server-job-fields", "Exclude a zero request duration before applying the common CPU and GPU job fields and append a resolution.")
-        planned.evidence("bug-fixes-2026-11#zero-duration-is-unset", "The server job fields send zero to the library.", lambda: {"zero duration forwarded": j.request_duration_s == 0 and "request_duration_s" in SERVER_JOB_FIELDS}, expect={"zero duration forwarded": False})
+        built("bug-fixes-2026-11#zero-duration-is-unset:server-job-fields")
+        fields = SERVER_JOB_FIELDS
+        if j.request_duration_s == 0:
+            fields = tuple(field for field in fields if field != "request_duration_s")
+            resolutions.append(
+                Resolution("request duration", f"{name}: 0 s", "library default", "zero duration omitted"))
         if isinstance(server, GPUServer):
-            _apply_fields(kwargs, c, JOB_FIELDS, SERVER_JOB_FIELDS + ("gpus",))
+            _apply_fields(kwargs, c, JOB_FIELDS, fields + ("gpus",))
             job = GPUJob.from_defaults(name, **kwargs)
         else:
-            _apply_fields(kwargs, c, JOB_FIELDS, SERVER_JOB_FIELDS + ("cpu_cores",))
+            _apply_fields(kwargs, c, JOB_FIELDS, fields + ("cpu_cores",))
             job = Job.from_defaults(name, **kwargs)
     c.close()
     return job

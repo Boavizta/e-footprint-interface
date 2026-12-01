@@ -3,7 +3,7 @@ from pathlib import Path
 
 from efootprint.core.usage.job import GPUJob, Job
 
-from comprehension_harness.python.declare import reproduces
+from comprehension_harness.python.declare import titled
 from model_builder.application.ai_bootstrap.service import build_answer
 
 RECIPE_APP = (Path(__file__).parents[3] / "ai_sandbox/cases/_handwritten_01_recipe_app.json").read_text()
@@ -21,8 +21,8 @@ def _with_zero_duration(job_name: str, on_gpu: bool) -> str:
     return json.dumps(answer)
 
 
-@reproduces("bug-fixes-2026-11#zero-duration-is-unset: a zero job duration is built as unset, the library "
-            "default applying, and the change is listed")
+@titled("bug-fixes-2026-11#zero-duration-is-unset: a zero job duration is built as unset, the library "
+        "default applying, and the change is listed")
 def test_a_zero_request_duration_is_built_as_unset_and_listed():
     cases = {"Recipe list on a cpu server": ("Recipe list", False, Job),
              "Recipe query on a gpu server": ("Recipe query", True, GPUJob)}
