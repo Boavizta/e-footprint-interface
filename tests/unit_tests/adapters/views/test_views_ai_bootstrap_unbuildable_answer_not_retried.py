@@ -88,10 +88,12 @@ def test_the_panels_disclose_a_retry(client, provider):
     seen = {
         "Web only: the retry's ceiling": price.format("0.12", "0.0012", "0.3", "0.003") in web,
         "Web + edge: the retry's ceiling": price.format("0.15", "0.0015", "0.4", "0.004") in web_edge,
-        "both scopes promise the generation's estimate": all(
-            "An estimate for this generation will be shown after it." in text and "call-specific" not in text
+        "both scopes qualify the generation's estimates": all(
+            "The summary shows any available estimates for this generation." in text and "call-specific" not in text
             for text in (web, web_edge)),
-        "the wait is told": "A generation can take up to a minute and a half." in text_of(panel),
+        "the wait is approximate and covers the AI requests": (
+            "If the answer needs a correction, the AI requests can take around a minute and a half. "
+            "Preparing the modeling takes additional time." in text_of(panel)),
         "a retried summary says both calls are counted": ASKED_AGAIN in retried,
         "a first-try summary does not": bool(first_try) and ASKED_AGAIN not in first_try,
     }
@@ -99,8 +101,8 @@ def test_the_panels_disclose_a_retry(client, provider):
     assert seen == {
         "Web only: the retry's ceiling": True,
         "Web + edge: the retry's ceiling": True,
-        "both scopes promise the generation's estimate": True,
-        "the wait is told": True,
+        "both scopes qualify the generation's estimates": True,
+        "the wait is approximate and covers the AI requests": True,
         "a retried summary says both calls are counted": True,
         "a first-try summary does not": True,
     }
