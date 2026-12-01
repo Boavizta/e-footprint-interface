@@ -353,11 +353,12 @@ function pieceText(plan, piece, code, whole = false, printed = new Map()) {
   const toWrite = piece.todos.filter((t) => !t.written).length;
   const done = piece.sites.length + piece.statics.length + toWrite === 0 && everBuilt.length + piece.todos.length > 0;
   const commits = piece.commits.map((c) => c.sha.slice(0, 8)).join(', ');
-  // The place a comment named holds no function on its line: its `built` call says which, as a call's line does.
+  // The place a comment named holds no function on its line: its `built` call says where the code is, as a
+  // call's line does.
   const whereBuilt = (line) => {
     const id = line.startsWith('changes ') ? Object.keys(piece.ids ?? {}).find((place) => piece.ids[place] === line) : undefined;
     const mark = id === undefined ? undefined : (piece.marks ?? []).find((m) => m.place === id);
-    return mark ? line.replace(' — ', ` in ${mark.fn} — `) : line;
+    return mark ? `changes ${mark.file} in ${mark.fn}${line.slice(line.indexOf(' — '))}` : line;
   };
   const builtLine = everBuilt.length || piece.commits.length
     ? [`  built: ${plural(builtLines.length, 'place')}${piece.todos.length > toWrite ? `, ${plural(piece.todos.length - toWrite, 'test')} written` : ''} — ${commits ? `git show ${commits}` : 'no commit names the piece'}`,

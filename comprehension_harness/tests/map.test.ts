@@ -128,7 +128,7 @@ describe('map brief', () => {
       feature: 'example', approved: null, doc: null, groups: [], rules: [], moves: [], failures: [], delta: null,
       pieces: [
         piece('hook-planned', { statics: [{ feature: 'example', slug: 'hook-planned', place: 'the-hook', file: 'src/hooks.py', line: 2, column: 7, text: 'A can_delete hook names the holders that block.', removes: false, on: null }] }),
-        piece('hook-built', { built: { sites: [], comments: [HOOK, DOC] }, ids: { 'the-hook': HOOK }, marks: [{ place: 'the-hook', file: 'src/hooks.py', line: 4, column: 9, fn: 'Member.can_delete' }] }),
+        piece('hook-built', { built: { sites: [], comments: [HOOK, DOC] }, ids: { 'the-hook': HOOK }, marks: [{ place: 'the-hook', file: 'src/member.py', line: 4, column: 9, fn: 'Member.can_delete' }] }),
       ],
     }] }));
     const brief = (slug: string) => { const asked = spawnSync(process.execPath, ['map.mjs', 'brief', `example#${slug}`], { cwd: root, encoding: 'utf8' }); expect(asked.status, asked.stderr).toBe(0); return asked.stdout; };
@@ -136,7 +136,8 @@ describe('map brief', () => {
     expect(planned).toContain('  static   src/hooks.py:2  :the-hook — A can_delete hook names the holders that block.');
     expect(planned).toContain("    once it is code: built('example#hook-planned:the-hook') stands where the change is");
     const built = brief('hook-built');
-    expect(built).toContain('    built       src/hooks.py in Member.can_delete — A can_delete hook names the holders that block.');
+    // The call says where the code is, the file included: the hook may stand elsewhere than its comment did.
+    expect(built).toContain('    built       src/member.py in Member.can_delete — A can_delete hook names the holders that block.');
     // A comment that named no place is its file, as before.
     expect(built).toContain('    built       docs/deletion.md — The page says which holders block.');
   });
