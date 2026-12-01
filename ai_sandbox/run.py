@@ -152,7 +152,7 @@ def evaluate(data: dict, case: dict, export_path: Path | None, scope: str = "web
 
     result = {"schema_ok": False, "build_ok": False, "compute_ok": False, "export_ok": False}
     try:
-        spec, extra_fields = dsl.validate_tolerating_extras(data, service.SCOPES[scope].schema)
+        spec, extra_fields, _ = dsl.validate_tolerating_extras(data, service.SCOPES[scope].schema)
         result["schema_ok"] = True
         if extra_fields:
             result["extra_fields_ignored"] = extra_fields

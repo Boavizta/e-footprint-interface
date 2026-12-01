@@ -51,13 +51,15 @@ def build_answer(text: str, scope: str) -> GeneratedModel:
     data, _, error = parse_json(text)
     if data is None:
         raise ValueError("Invalid JSON answer")
-    planned("bug-fixes-2026-11#noisy-key-repaired:show-repairs", "Include each renamed key as an answer-field resolution with full requested path, canonical field name and “noise removed”, and update the schema narrative.")
-    spec, ignored = validate_tolerating_extras(data, SCOPES[scope].schema)
+    spec, ignored, renames = validate_tolerating_extras(data, SCOPES[scope].schema)
+    built("bug-fixes-2026-11#noisy-key-repaired:show-repairs")
+    field_repairs = [Resolution("answer field", path, field, "noise removed") for path, field in renames]
     narrate("The answer is read as JSON and **held to the schema of its scope** by `validate_tolerating_extras`: a "
-            "field the schema does not know is dropped and listed, anything else wrong refuses the answer.",
-            lambda: {"scope": scope, "ignored_fields": ignored})
+            "noisy key with one matching field is renamed; remaining unknown fields are dropped. The summary lists "
+            "both changes. Other schema errors refuse the answer.",
+            lambda: {"scope": scope, "ignored_fields": ignored, "renamed_fields": len(renames)})
     system, resolutions = build_system(spec)
-    return GeneratedModel(system, resolutions, ignored)
+    return GeneratedModel(system, field_repairs + resolutions, ignored)
 
 
 # @planned bug-fixes-2026-11#ask-again-once Move RETRY_PROMPT and shared error cleaning here from ai_sandbox/run.py, leaving sandbox stage selection and export policy there.

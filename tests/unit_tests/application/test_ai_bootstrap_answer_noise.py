@@ -7,7 +7,7 @@ from efootprint.builders.hardware.edge.edge_computer import EdgeComputer
 from efootprint.constants.units import u
 from efootprint.core.usage.job import Job
 
-from comprehension_harness.python.declare import reproduces
+from comprehension_harness.python.declare import reproduces, titled
 from model_builder.application.ai_bootstrap.service import build_answer
 
 CASES = Path(__file__).parents[3] / "ai_sandbox/cases"
@@ -87,8 +87,8 @@ DEFAULT_DURATION = f"{Job.default_values['request_duration'].value.to(u.s).magni
 DEFAULT_RAM = f"{EdgeComputer.default_values['ram'].value.to(u.GB_ram).magnitude:g} GB"
 
 
-@reproduces("bug-fixes-2026-11#noisy-key-repaired: a key with a spaced or non-ASCII run of noise is read as its "
-            "field, and listed as a change")
+@titled("bug-fixes-2026-11#noisy-key-repaired: a key with a spaced or non-ASCII run of noise is read as its "
+        "field, and listed as a change")
 def test_a_key_with_a_run_of_noise_is_read_as_its_field():
     repaired = {  # case -> (answer, scope, what to read, (the key written, the field read))
         "server Princeton (refuses)": (

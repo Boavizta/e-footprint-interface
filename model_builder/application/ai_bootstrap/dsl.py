@@ -9,8 +9,9 @@ from __future__ import annotations
 import json
 import math
 import re
+from copy import deepcopy
 from datetime import date, timedelta
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Literal, Optional, get_args
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
 
@@ -226,24 +227,76 @@ def parse_json(text: str) -> tuple[dict | None, bool, str | None]:
         return None, False, str(first_error)
 
 
-def validate_tolerating_extras(data: dict, schema: type[ModelSpec]) -> tuple[ModelSpec, list[str]]:
-    """Strict validation against `schema`, except that unknown fields are stripped and reported instead of failing
-    the run: a Web only answer's edge sections are dropped this way."""
+def _is_noisy_spelling(key: str, field: str, *, allow_suffix: bool = True) -> bool:
+    removed_length = len(key) - len(field)
+    if removed_length < 2:
+        return False
+    stop = len(field) + 1 if allow_suffix else len(field)
+    for start in range(stop):
+        end = start + removed_length
+        if key[:start] + key[end:] == field:
+            removed = key[start:end]
+            if " " in removed or not removed.isascii():
+                return True
+    return False
+
+
+def _rename_noisy_extras(
+    data: dict, schema: type[ModelSpec], extras: list[tuple[str | int, ...]],
+) -> list[tuple[str, str]]:
+    renames = []
+    for loc in extras:
+        node, owner = data, schema
+        for segment in loc[:-1]:
+            node = node[segment]
+            owner = get_args(owner)[0] if isinstance(segment, int) else owner.model_fields[segment].annotation
+        key = loc[-1]
+        if node[key] is None:
+            continue
+        candidates = [field for field in owner.model_fields if _is_noisy_spelling(key, field)]
+        if len(candidates) != 1 or candidates[0] in node:
+            continue
+        field = candidates[0]
+        # A numeric field's suffix may specify a unit.
+        numeric = owner.model_fields[field].annotation in (int, float, Optional[int], Optional[float])
+        if numeric and not _is_noisy_spelling(key, field, allow_suffix=False):
+            continue
+        node[field] = node.pop(key)
+        renames.append((".".join(map(str, loc)), field))
+    return renames
+
+
+def validate_tolerating_extras(
+    data: dict, schema: type[ModelSpec],
+) -> tuple[ModelSpec, list[str], list[tuple[str, str]]]:
+    """Validate an answer, returning its ignored paths and unambiguous field renames."""
     try:
-        return schema.model_validate(data), []
+        return schema.model_validate(data), [], []
     except ValidationError as error:
-        extras = [e["loc"] for e in error.errors() if e["type"] == "extra_forbidden"]
-        planned("bug-fixes-2026-11#noisy-key-repaired:repair-extras", "Rename eligible keys in reported order, then retry validation before stripping remaining extras, and return the renames.")
-        planned.evidence("bug-fixes-2026-11#noisy-key-repaired", "The noisy field is present among forbidden extras.", lambda: {"extra paths": extras})
+        errors = error.errors()
+        extras = [e["loc"] for e in errors if e["type"] == "extra_forbidden"]
         planned.evidence("bug-fixes-2026-11#null-comment-dropped", "Schema validation rejects a null comment.", lambda: {"null comment refused": any(e["type"] == "string_type" and e["input"] is None for e in error.errors())}, expect={"null comment refused": False})
-        if not extras or len(extras) != len(error.errors()):
+        if not extras:
             raise
+        data = deepcopy(data)
+        built("bug-fixes-2026-11#noisy-key-repaired:repair-extras")
+        renames = _rename_noisy_extras(data, schema, extras)
+        if not renames and len(extras) != len(errors):
+            raise
+    if renames:
+        try:
+            return schema.model_validate(data), [], renames
+        except ValidationError as error:
+            errors = error.errors()
+            extras = [e["loc"] for e in errors if e["type"] == "extra_forbidden"]
+            if len(extras) != len(errors):
+                raise
     for loc in extras:
         node = data
         for key in loc[:-1]:
             node = node[key]
         del node[loc[-1]]
-    return schema.model_validate(data), [".".join(str(k) for k in loc) for loc in extras]
+    return schema.model_validate(data), [".".join(map(str, loc)) for loc in extras], renames
 
 
 # --- Builder -------------------------------------------------------------------------------------
