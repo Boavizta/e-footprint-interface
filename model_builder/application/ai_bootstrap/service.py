@@ -5,7 +5,7 @@ from typing import Callable
 
 from efootprint.core.system import System
 
-from model_builder.narrate import narrate, planned
+from model_builder.narrate import built, narrate, planned
 
 from .catalogs import Resolution
 from .dsl import ModelSpec, WebEdgeSpec, build_system, parse_json, validate_tolerating_extras
@@ -41,8 +41,9 @@ SCOPES = {"web": Scope("system_prompt.md", ModelSpec), "web_edge": Scope("system
 
 
 def system_prompt(scope: str) -> str:
-    planned("bug-fixes-2026-11#prompt-no-zero-duration:shared-instruction", "Append one shared line asking the model to estimate or omit durations and lifespans instead of writing zero.")
-    return Path(__file__).with_name(SCOPES[scope].prompt_file).read_text()
+    prompt = Path(__file__).with_name(SCOPES[scope].prompt_file).read_text()
+    built("bug-fixes-2026-11#prompt-no-zero-duration:shared-instruction")
+    return prompt.rstrip() + "\n\nEstimate durations and lifespans or omit them. Never write zero for them.\n"
 
 
 def build_answer(text: str, scope: str) -> GeneratedModel:
