@@ -1732,6 +1732,8 @@ describe('what a file changed at no place of the plan', () => {
     const nested: FunctionLines[] = [{ fn: 'guard', from: 40, line: 40, endLine: 46 }, { fn: 'guard.<locals>.wrapper', from: 41, line: 41, endLine: 45 }];
     expect(changedAway('src/reader.py', [wrote(45, 45)], 'demo', new Set(['guard.<locals>.wrapper']), nested)).toEqual([]);
     expect(changedAway('src/reader.py', [wrote(46, 46)], 'demo', new Set(['guard.<locals>.wrapper']), nested)).toEqual(['function src/reader.py in guard — changed, and no place of the plan names it']);
+    // What is nested in the function a place names is the place's: the fix can stand in an inner function.
+    expect(changedAway('src/reader.py', [wrote(45, 45)], 'demo', new Set(['guard']), nested)).toEqual([]);
   });
 
   it('reads a change of a function named on the line of the one that returns it as the one a place names', () => {
@@ -1745,7 +1747,8 @@ describe('what a file changed at no place of the plan', () => {
     expect(changedAway('src/card.tsx', change, 'demo', new Set(), returned)).toEqual(['function src/card.tsx in moveFigure — changed, and no place of the plan names it']);
     // An outer function that goes on after the one it holds is told apart by its last line.
     const longer: FunctionLines[] = [{ fn: 'outer', from: 50, line: 50, endLine: 58 }, { fn: 'inner', from: 50, line: 50, endLine: 56 }];
-    expect(changedAway('src/card.tsx', [wrote(53, 53)], 'demo', new Set(['outer']), longer)).toEqual(['function src/card.tsx in inner — changed, and no place of the plan names it']);
+    expect(changedAway('src/card.tsx', [wrote(53, 53)], 'demo', new Set(), longer)).toEqual(['function src/card.tsx in inner — changed, and no place of the plan names it']);
+    expect(changedAway('src/card.tsx', [wrote(53, 53)], 'demo', new Set(['outer']), longer)).toEqual([]);
     expect(changedAway('src/card.tsx', [wrote(57, 57)], 'demo', new Set(['inner']), longer)).toEqual(['function src/card.tsx in outer — changed, and no place of the plan names it']);
   });
 

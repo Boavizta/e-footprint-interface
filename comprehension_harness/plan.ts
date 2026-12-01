@@ -1620,9 +1620,9 @@ export interface FunctionLines {
  * What a file's difference since the approval changed at no place of the plan, as lines of `BESIDE`.
  *
  * Where the stack gives the file's functions, a change is read by its function: one that changed and that no
- * place names is listed. A line in no function is not (an import, a constant: what a place brings with it). Nor
- * is the helper of a place: a new function that a line written in a function a place names, or in another such
- * helper, names. A function is new when its name's line was written and no line taken off held its name: one
+ * place names is listed. A function nested in one a place names is that place's, and is not. A line in no
+ * function is not (an import, a constant: what a place brings with it). Nor is the helper of a place: a new
+ * function that a line written in a function a place names, or in another such helper, names. A function is new when its name's line was written and no line taken off held its name: one
  * whose signature changed is not.
  *
  * Where it gives none (a template, a stylesheet), a place has no extent to read a change into: its tag stands
@@ -1640,13 +1640,14 @@ export function changedAway(file: string, hunks: Hunk[], feature: string, named:
   }
   // The innermost function that holds a line: the one whose name comes last and, of two named on one line,
   // the one that ends first. Two with one name line and one last line no line tells apart (a function that
-  // returns a function, `const stepper = (field) => function moveFigure() {…}`): the one a place names is
-  // taken, so a change of the function a place names is never listed under the other's name.
+  // returns a function, `const stepper = (field) => function moveFigure() {…}`): the last listed is taken.
   const holder = (line: number) => {
     const holding = functions.filter((f) => f.from <= line && line <= f.endLine);
     const innermost = holding.filter((f) => !holding.some((g) => g.line > f.line || (g.line === f.line && g.endLine < f.endLine)));
-    return innermost.find((f) => named.has(f.fn)) ?? innermost[innermost.length - 1] ?? null;
+    return innermost[innermost.length - 1] ?? null;
   };
+  // A place's function is the place's with what is nested in it, as it is when the place is read as built.
+  const ofAPlace = (f: FunctionLines) => functions.some((g) => named.has(g.fn) && g.from <= f.from && f.endLine <= g.endLine);
   const touched = new Map<FunctionLines, Hunk[]>();
   for (const h of hunks) {
     const lines = h.now ? Array.from({ length: h.now[1] - h.now[0] + 1 }, (_, i) => h.now![0] + i) : [h.at.now, h.at.now + 1];
@@ -1660,13 +1661,13 @@ export function changedAway(file: string, hunks: Hunk[], feature: string, named:
   // The lines written, each with the function it was written in.
   const written = hunks.flatMap((h) => h.added.map((text, i) => ({ text, in: holder(h.now![0] + i) })));
   // The helpers of the places: found from the functions the places name, then from the helpers found.
-  const others = [...touched.keys()].filter((f) => !named.has(f.fn));
+  const others = [...touched.keys()].filter((f) => !ofAPlace(f));
   const helpers = new Set<FunctionLines>();
   for (let found = true; found;) {
     found = false;
     for (const f of others) {
       if (helpers.has(f) || !isNew(f)) continue;
-      if (!written.some((w) => w.in !== null && w.in !== f && (named.has(w.in.fn) || helpers.has(w.in)) && names(f).test(w.text))) continue;
+      if (!written.some((w) => w.in !== null && w.in !== f && (ofAPlace(w.in) || helpers.has(w.in)) && names(f).test(w.text))) continue;
       helpers.add(f);
       found = true;
     }
