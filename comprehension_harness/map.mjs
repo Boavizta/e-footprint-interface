@@ -28,7 +28,7 @@
  * browser run) fails with the command to run. `--stale-ok` answers from what is there.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { logMapEvent } from './map-log.mjs';
@@ -98,14 +98,20 @@ function snapshot() {
 }
 
 /** The snapshot just built, once its stories are those of the source. A story file it lists as stale was left
- *  out of it: a call the story crossed is gone. Each is recorded again by a run of its test file, with the command
- *  the configuration gives that file, and the snapshot is built again. A failing run still records: only a
- *  narrative's stops the map, since a failing narrative has no steps to report. What is still stale after that
- *  stays left out, and is named with what records it. */
+ *  out of it. One whose test file is gone is removed from the cache, and said then: nothing would record it
+ *  again. Of another, a call the story crossed is gone: a run of its test file records it again, with the
+ *  command the configuration gives that file. Then the snapshot is built once more. A failing run still
+ *  records: only a narrative's stops the map, since a failing narrative has no steps to report. What is still
+ *  stale after that stays left out, and is named with what records it. */
 function fresh(map) {
+  const gone = (map.stale ?? []).filter((s) => mtime(s.file) === null);
+  for (const s of gone) {
+    rmSync(join(ROOT, s.story), { force: true });
+    note(`removed ${s.story}: its test file, ${s.file}, is gone`);
+  }
   const runs = new Map();
-  for (const s of map.stale ?? []) if (s.command) runs.set(JSON.stringify(s.command), [...(runs.get(JSON.stringify(s.command)) ?? []), s.file]);
-  if (runs.size) {
+  for (const s of map.stale ?? []) if (s.command && !gone.includes(s)) runs.set(JSON.stringify(s.command), [...(runs.get(JSON.stringify(s.command)) ?? []), s.file]);
+  if (gone.length || runs.size) {
     usage.refreshed.push('stale-stories');
     for (const [key, files] of runs) {
       const command = JSON.parse(key);

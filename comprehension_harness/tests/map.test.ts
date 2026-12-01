@@ -92,6 +92,17 @@ describe('map and the stories its snapshot leaves out', () => {
     expect(ask().stderr).toBe('');
     expect(ran()).toHaveLength(4);
   });
+
+  it('removes the story file of a test file that is gone, runs nothing for it, and says so that once', () => {
+    const { root, story, ask, ran } = stale([{ file: 'tests/test_gone.py', command: record }]);
+    const first = ask();
+    expect(first.status, first.stderr).toBe(0);
+    expect(first.stderr).toBe('map: removed cache/stories/tests__test_gone.py.json: its test file, tests/test_gone.py, is gone\n');
+    expect(existsSync(join(root, story('tests/test_gone.py')))).toBe(false);
+    expect(ran()).toEqual(['build', 'build']);
+    expect(ask().stderr).toBe('');
+    expect(ran()).toHaveLength(2);
+  });
 });
 
 describe('map spec and optional screen journeys', () => {

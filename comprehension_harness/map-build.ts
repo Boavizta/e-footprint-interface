@@ -107,9 +107,9 @@ export interface NarrativeMap {
     failures: string[];
     info: string[];
   }>;
-  /** The story files left out of the snapshot, each older than the source (a call it crossed is gone): its test
-   *  file, the story file, and the command that runs the test file again, null where no tool runs it
-   *  (`testCommandOf`). `map.mjs` has each recorded again. */
+  /** The story files left out of the snapshot, each older than the source (a call it crossed is gone) or of a
+   *  test file that is gone: the test file, the story file, and the command that runs the test file again, null
+   *  where no tool runs it (`testCommandOf`). `map.mjs` has each recorded again, or removes it. */
   stale: Array<{ file: string; story: string; command: string[] | null }>;
 }
 
@@ -118,10 +118,10 @@ const rel = (file: string) => relative(ROOT, file);
 function build(): NarrativeMap {
   const index = new SourceIndex(openSource());
   // A story file older than the source is left out whole, and listed (`NarrativeMap.stale`): a story read
-  // without the hits whose call is gone would tell a flow no test ran.
+  // without the hits whose call is gone would tell a flow no test ran. So is one whose test file is gone.
   const recorded = readStories();
   index.realign(recorded);
-  const stale = index.olderThanSource(recorded);
+  const stale = [...new Set([...index.olderThanSource(recorded), ...recorded.map((story) => story.file).filter((file) => !existsSync(join(ROOT, file)))])].sort();
   const stories = recorded.filter((story) => !stale.includes(story.file));
   const narratives = deriveNarratives(stories, index);
   const backlinks = buildBacklinks(index, ROOT);
