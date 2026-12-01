@@ -12,6 +12,12 @@ user sends back a list of approved fixes, you apply exactly those.
 Read `.agents/repository.md` § "Review surfaces" and § "Gates". `map …` is the map's command
 (`code-map` skill).
 
+**Run what no test reaches.** A probe written in a scratch folder, outside the repository's tree,
+is no edit of it, and neither is what a test run writes of its own. The database and the server
+a probe needs are its own, never the developer's: `repository.md` § "Review surfaces" says how.
+A page drawn by hand (a design page, a mockup) is read rendered, not as markup: what is right
+as markup can be cut off on screen.
+
 ## Process
 
 1. **Get the diff before anything else.** The lot's commits are those whose message holds a

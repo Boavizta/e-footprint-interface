@@ -219,6 +219,9 @@ project: the rules of `spec-tasks` apply.
   `cached_property`; this catches the rest: a plain `@property`, a method, a dict lookup, a new
   shape of behaviour on an existing API (`specs/testing.md` § "Coverage rule for new efootprint
   API consumption").
+- **What no test reaches** is run as `specs/testing.md` § "A probe outside the suite" says: a
+  script in a scratch folder, a server on settings and a database of its own, on a free port,
+  and Playwright as the browser tests use it.
 
 ## Autonomy
 
