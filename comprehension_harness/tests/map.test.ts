@@ -229,6 +229,19 @@ describe('map reach', () => {
   });
 });
 
+describe('map plan and its delivery', () => {
+  it('lists under the lots the files the commits of two pieces or more changed, with the pieces', () => {
+    const piece = (slug: string, ...files: string[]) => ({ slug, commits: [{ sha: `${slug}0000`, files: files.map((file) => ({ file })) }] });
+    const { ask } = planned({
+      doc: { file: 'docs/features/example/plan.md', title: 'Example', lead: [], sections: [], lots: [{ slug: 'rows', difficulty: 'easy', pieces: ['read', 'draw', 'sort'], screens: [], reason: 'One screen.' }] },
+      lotsLeft: { rows: { sites: 0, tests: 0, cases: 0 } },
+      pieces: [piece('read', 'src/read.ts', 'src/rows.ts'), piece('draw', 'src/rows.ts', 'src/draw.ts'), piece('sort', 'src/sort.ts', 'CHANGELOG.md', 'src/rows.ts'), piece('wrap', 'CHANGELOG.md')],
+    });
+    expect(ask('plan', 'example')).toContain(['  lot rows (easy) — delivered: #read #draw #sort', '    One screen.',
+      '  Files the commits of two pieces or more changed — 2:', '    CHANGELOG.md — #sort #wrap', '    src/rows.ts — #read #draw #sort', ''].join('\n'));
+  });
+});
+
 describe('map affected work', () => {
   it('marks as named by no edit the lines that owe one, below the note and the lines beside, which owe none', () => {
     const edit = (what: string) => ({ change: { what, why: 'Why.', commits: [] }, lines: [] });

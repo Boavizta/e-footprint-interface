@@ -553,6 +553,11 @@ function plan(map, feature) {
   if (p.doc?.lots.length) {
     say('─'.repeat(60), `Delivery — ${plural(p.doc.lots.length, 'lot')}, in order: one implementer and one review a lot, one commit a piece`);
     for (const lot of p.doc.lots) say(`  ${lotLine(p, lot)}`, `    ${lot.reason}`);
+    // The seams between pieces, read from the commits that name each: where a review of the whole delivery starts.
+    const changedBy = new Map();
+    for (const piece of p.pieces) for (const c of piece.commits) for (const f of c.files) changedBy.set(f.file, (changedBy.get(f.file) ?? new Set()).add(piece.slug));
+    const shared = [...changedBy].filter(([, slugs]) => slugs.size > 1).sort(([a], [b]) => a.localeCompare(b));
+    if (shared.length) say(`  Files the commits of two pieces or more changed — ${shared.length}:`, ...shared.map(([file, slugs]) => `    ${file} — ${[...slugs].map((slug) => `#${slug}`).join(' ')}`));
     say('');
   }
   say('─'.repeat(60), ...deltaText(p));
