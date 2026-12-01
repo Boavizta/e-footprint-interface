@@ -1,7 +1,7 @@
 {
   "feature": "bug-fixes-2026-10",
-  "base": "90a675f16e08a3e9d8dfe4f6c5026d4b9de58e0c",
-  "approvedOn": "2026-11-30",
+  "base": "12e8f85ecda9c9e8f441a2bd6aacaccb68c26238",
+  "approvedOn": "2026-12-01",
   "units": [
     {
       "kind": "piece",
@@ -26,6 +26,174 @@
         "reproductions": [
           "tests/unit_tests/adapters/views/test_views_edition.py — a renamed service shows its new name on its card, whether a job uses it or not ⇒ 6121150cd3c3"
         ],
+        "helpers": [
+          "tests/unit_tests/adapters/views/test_views_edition.py — a renamed service shows its new name on its card, whether a job uses it or not ⇒ _create_object_in_session ⇒ 6407def8d9d7",
+          "tests/unit_tests/adapters/views/test_views_edition.py — a renamed service shows its new name on its card, whether a job uses it or not ⇒ _model_web ⇒ a7dd9ba32ff3",
+          "tests/unit_tests/adapters/views/test_views_edition.py — a renamed service shows its new name on its card, whether a job uses it or not ⇒ _name_on_canvas_after ⇒ 61bd72595cd6",
+          "tests/unit_tests/adapters/views/test_views_edition.py — a renamed service shows its new name on its card, whether a job uses it or not ⇒ _name_on_card ⇒ ebe6df9eceb0",
+          "tests/unit_tests/adapters/views/test_views_edition.py — a renamed service shows its new name on its card, whether a job uses it or not ⇒ _setup_session ⇒ 45bcf5ae3ca2",
+          "tests/unit_tests/adapters/views/test_views_edition.py — a renamed service shows its new name on its card, whether a job uses it or not ⇒ service_system_data ⇒ 84c9e9370b71"
+        ],
+        "question": [],
+        "notes": [
+          "**A service's answer is read from its server, on the model as it stands.** Once the service or its server is deleted there is nothing to read: what lists the cards a deletion takes asks before it deletes."
+        ]
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#recurrent-unit-each-hour",
+      "facets": {
+        "statement": [
+          "Every recurrent constant editor reads per hour: its unit box shows the unit then \"each hour\", words no field posts, and its helper says all 168 hours use the value."
+        ],
+        "reason": [
+          "The stored unit holds no time, and stays: one suffix reads for amounts and levels alike. The component-need form rewrites the input's value by id and touches nothing beside it: no browser test is added. The weekly-pattern editor sets values on hour ranges, and stays. Refused: rate units in the library, a migration; \"/ hour\" by aggregation, which misses storage."
+        ],
+        "sites": [
+          "changed model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html in (template) — The box's border and background move to a wrapper that holds this input, its name, id and value kept, then the words “each hour”. ⇒ box_reads=builder.default.constant_unit|add:\" each hour\"",
+          "changed model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html in (template) — The helper says that all hours of the canonical week (168 hours) will use this value."
+        ],
+        "comments": [],
+        "tests": [
+          "unit tests/unit_tests/adapters/views/test_views_addition.py — a recurrent constant editor reads per hour in its unit box and its helper, and posts the unit alone"
+        ],
+        "reproductions": [
+          "tests/unit_tests/adapters/views/test_views_addition.py — a recurrent constant editor reads per hour in its unit box and its helper, and posts the unit alone ⇒ 732ff99598af"
+        ],
+        "helpers": [
+          "tests/unit_tests/adapters/views/test_views_addition.py — a recurrent constant editor reads per hour in its unit box and its helper, and posts the unit alone ⇒ _edge_system_with_recurrent_parents ⇒ b6165e6837d4",
+          "tests/unit_tests/adapters/views/test_views_addition.py — a recurrent constant editor reads per hour in its unit box and its helper, and posts the unit alone ⇒ _input_tag ⇒ 7021aa04858c"
+        ],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#dict-entry-own-template",
+      "facets": {
+        "statement": [
+          "Each entry of a calculated dict is drawn by the template of its own class: an entry the library leaves empty reads \"no value\", keeps its formula, offers no chart."
+        ],
+        "reason": [
+          "Today the dict template sends every entry that is not a quantity to the hourly chart, the empty ones included. The top-level section already includes by class. Refused: charting an empty value as zeros, which invents the date and the unit the library leaves out; a branch for the empty class, a list kept by hand."
+        ],
+        "sites": [
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_dict.html in (template) — Each entry includes the template named by its own class, as the top-level section does.",
+          "evidence model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_dict.html in (template) — Whatever is not a quantity is drawn **as an hourly series**, with its chart button. ⇒ drawn_with=sub_item.class_as_snake_str"
+        ],
+        "comments": [],
+        "tests": [
+          "unit tests/unit_tests/adapters/views/test_views_calculated_attributes.py — a dict entry the library leaves empty reads no value, with its formula and no chart"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": [
+          "**The include by class is interim.** A library subclass of an hourly value, or a recurrent value, as a dict's entry has no template of its own; nothing produces either today. Task 14's dispatch covers the dict's include too."
+        ]
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#fragment-views-show-modal",
+      "facets": {
+        "statement": [
+          "A fragment view that fails shows the exception modal, a not-found at its own 404: the calculated-attribute reads, the delete confirmation, the Sources table, the Sankey cards, the help drawer."
+        ],
+        "reason": [
+          "A raw 500 is swapped nowhere: a stale pane and no error (constitution §1.4). A view's own not-found is as silent, on a stale Sources row: it shows the modal and keeps its 404, a missing thing being no server error. A full page, a download, a fetched endpoint stays as it is. The chart preparers gain no empty-value branch."
+        ],
+        "sites": [
+          "changed model_builder/adapters/views/exception_handling.py in render_exception_modal_if_error.<locals>.wrapper — A not-found shows the modal at its own 404; any other failure at 500, as today.",
+          "changed model_builder/adapters/views/sankey_views.py in sankey_form — A failure here shows the exception modal instead of a raw 500.",
+          "changed model_builder/adapters/views/sankey_views.py in sankey_cards — A failure here shows the exception modal instead of a raw 500.",
+          "changed model_builder/adapters/views/views_deletion.py in ask_delete_object — A failure here shows the exception modal instead of a raw 500.",
+          "changed model_builder/adapters/views/views_help.py in open_help_drawer — A failure here shows the exception modal, and its own not-found keeps its 404.",
+          "changed model_builder/adapters/views/views.py in source_table — A failure here shows the exception modal instead of a raw 500.",
+          "changed model_builder/adapters/views/views.py in source_table_row_editor — A failure here shows the exception modal, and its own not-found keeps its 404.",
+          "changed model_builder/adapters/views/views.py in get_explainable_hourly_quantity_chart_and_explanation — A failure here shows the exception modal instead of a raw 500.",
+          "changed model_builder/adapters/views/views.py in get_explainable_recurrent_quantity_chart_and_explanation — A failure here shows the exception modal instead of a raw 500.",
+          "changed model_builder/adapters/views/views.py in get_eco_logits_calculated_attribute_explanation — A failure here shows the exception modal instead of a raw 500.",
+          "changed model_builder/adapters/views/views.py in get_calculated_attribute_explanation — A failure here shows the exception modal instead of a raw 500.",
+          "evidence model_builder/domain/entities/web_core/explainable_timeseries_utils.py in prepare_hourly_quantity_data — A value with **no series to chart** reaches the preparer, which raises on its next line."
+        ],
+        "comments": [],
+        "tests": [
+          "unit tests/unit_tests/adapters/views/test_views_calculated_attributes.py — a fragment view that fails answers with the exception modal, a not-found at its own 404"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": [
+          "**Seven fragment views stay undecorated.** They wait for the backlog's HTMX-aware server error handler, one fallback for every fragment, which would also retire the bare decorators added here.",
+          "**No test holds that every fragment route is decorated or exempt.** The invariants over the shipped examples that Task 15 plans could hold it, with \"no id twice in an edit panel\"."
+        ]
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#explanation-ids-per-item",
+      "facets": {
+        "statement": [
+          "Each calculated attribute's ids, and what points at them, are built from the item's web id: its collapse, the three references of its formula button, its input and its label."
+        ],
+        "reason": [
+          "Today they are built from the attribute name, which several objects of one panel share: HTMX swaps into the first match, Bootstrap toggles every match. The web id already names the dict toggles. Refused: a relative target, which leaves Bootstrap's; a prefix passed by the section, which is not the item's owner; the route id, the URL's contract."
+        ],
+        "sites": [
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes_section.html in (template) — The section button's `aria-controls` names the section's own id, as its target does.",
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/components/get_calculated_attribute_explanation_button.html in (template) — The button's three references name the collapse of its own item. ⇒ distinct opens",
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/eco_logits_explainable_quantity.html in (template) — The button's three references name the collapse of its own item.",
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/eco_logits_explainable_quantity.html in (template) — The input's id is built from the item's web id.",
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_template.html in (template) — The label names the input of its own item, by the item's web id.",
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_template.html in (template) — The input's id is built from the item's web id.",
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_template.html in (template) — The collapse id is built from the item's web id, which holds the attribute, its container and its dict key. ⇒ distinct keyed_by",
+          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_quantity.html in (template) — The input's id is built from the item's web id."
+        ],
+        "comments": [
+          "changes tests/e2e/objects/test_external_api_objects.py — The id ends with the item's web id: the selector matches its prefix.",
+          "changes tests/e2e/objects/test_video_external_api_objects.py — The id ends with the item's web id: the selector matches its prefix.",
+          "changes tests/e2e/test_calculus_graph.py — The id ends with the item's web id: the selector matches its prefix."
+        ],
+        "tests": [
+          "unit tests/unit_tests/adapters/views/test_views_calculated_attributes.py — in a panel of several objects, each formula button opens a row of its own"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": [
+          "**The ids come from the explainable's web id, which has no system prefix.** Task 12 changes the modeling object's web id alone: the two are independent, and the dict's toggles mix both shapes."
+        ]
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#group-membership-never-blocks",
+      "facets": {
+        "statement": [
+          "A group member's parent groups never block its deletion: the confirmation counts every other holder, and names those alone."
+        ],
+        "reason": [
+          "Deletion already takes a member out of its groups: the confirmation did not know. A class can already say what blocks it, as a server does: the generic check stays. Refused: an exemption in that check, a second rule beside the hook; every dict exempted. A check changes nothing: no test holds the request's own state."
+        ],
+        "sites": [
+          "evidence model_builder/application/use_cases/delete_object.py in DeleteObjectUseCase.check_can_delete — A group member has no can_delete hook: **every holder blocks it**, its groups included. ⇒ {'blocked_by': [obj.name for obj in residual_containers if obj.class_as_simple_str != 'EdgeDeviceGroup']}"
+        ],
+        "comments": [
+          "changes model_builder/domain/entities/web_core/hardware/edge/edge_group_member_mixin.py — A can_delete hook names as blocking each container that is not one of the object's parent_groups."
+        ],
+        "tests": [
+          "unit tests/unit_tests/adapters/views/test_views_deletion.py — a group member is deleted through its confirmation, unless something other than a group refers to it"
+        ],
+        "reproductions": [
+          "tests/unit_tests/adapters/views/test_views_deletion.py — a group member is deleted through its confirmation, unless something other than a group refers to it ⇒ b87a6653d70d"
+        ],
+        "helpers": [
+          "tests/unit_tests/adapters/views/test_views_deletion.py — a group member is deleted through its confirmation, unless something other than a group refers to it ⇒ _id_by_name ⇒ b765a1af7c88",
+          "tests/unit_tests/adapters/views/test_views_deletion.py — a group member is deleted through its confirmation, unless something other than a group refers to it ⇒ rack_system_data ⇒ 673fb55210dc"
+        ],
         "question": [],
         "notes": []
       }
@@ -38,7 +206,8 @@
           "Deleting a device or a group redraws the edge lists, and the response then removes no card by its id."
         ],
         "reason": [
-          "The response removes the root card's id; a member's card has its group's. The refusal hid it. A device redraws nothing, a subgroup its lists; both log the missing card. Refused: removing each drawn card, which leaves the group's row and its count; redrawing for grouped devices alone, as the groups are gone by then."
+          "The response removes the root card's id; a member's card has its group's. The refusal hid it. A device redraws nothing, a subgroup its lists; both log the missing card. Refused: removing each drawn card, which leaves the group's row and its count; redrawing for grouped devices alone, as the groups are gone by then.",
+          "What an edge-list redraw breaks is fixed as a bug of its own, in the next round."
         ],
         "sites": [
           "changed model_builder/adapters/presenters/htmx_presenter.py in HtmxPresenter.present_deleted_object — When the edge lists are redrawn, no card is removed by its id: the redraw takes it off. ⇒ {'removes_by_id': False, 'redraws_edge_lists': True}",
@@ -52,7 +221,11 @@
           "unit tests/unit_tests/adapters/views/test_views_deletion.py — deleting a group member redraws the edge lists, and removes no card the canvas does not hold"
         ],
         "reproductions": [
-          "tests/unit_tests/adapters/views/test_views_deletion.py — deleting a group member redraws the edge lists, and removes no card the canvas does not hold ⇒ 639acca8b0aa"
+          "tests/unit_tests/adapters/views/test_views_deletion.py — deleting a group member redraws the edge lists, and removes no card the canvas does not hold ⇒ 612b99149b76"
+        ],
+        "helpers": [
+          "tests/unit_tests/adapters/views/test_views_deletion.py — deleting a group member redraws the edge lists, and removes no card the canvas does not hold ⇒ _id_by_name ⇒ b765a1af7c88",
+          "tests/unit_tests/adapters/views/test_views_deletion.py — deleting a group member redraws the edge lists, and removes no card the canvas does not hold ⇒ rack_system_data ⇒ 673fb55210dc"
         ],
         "question": [],
         "notes": []
@@ -89,152 +262,16 @@
           "unit tests/unit_tests/adapters/views/test_views_deletion.py — a delete confirmation names the cards that also go and the nested children kept, as the deletion does"
         ],
         "reproductions": [
-          "tests/unit_tests/adapters/views/test_views_deletion.py — a delete confirmation names the cards that also go and the nested children kept, as the deletion does ⇒ 46311289ce7a"
+          "tests/unit_tests/adapters/views/test_views_deletion.py — a delete confirmation names the cards that also go and the nested children kept, as the deletion does ⇒ ae82cf2b7c19"
         ],
-        "question": [],
-        "notes": []
-      }
-    },
-    {
-      "kind": "piece",
-      "name": "#group-membership-never-blocks",
-      "facets": {
-        "statement": [
-          "A group member's parent groups never block its deletion: the confirmation counts every other holder, and names those alone."
+        "helpers": [
+          "tests/unit_tests/adapters/views/test_views_deletion.py — a delete confirmation names the cards that also go and the nested children kept, as the deletion does ⇒ _id_by_name ⇒ b765a1af7c88",
+          "tests/unit_tests/adapters/views/test_views_deletion.py — a delete confirmation names the cards that also go and the nested children kept, as the deletion does ⇒ cascades_system_data ⇒ 63f615681929"
         ],
-        "reason": [
-          "Deletion already takes a member out of its groups: the confirmation did not know. A class can already say what blocks it, as a server does: the generic check stays. Refused: an exemption in that check, a second rule beside the hook; every dict exempted. A check changes nothing: no test holds the request's own state."
-        ],
-        "sites": [
-          "evidence model_builder/application/use_cases/delete_object.py in DeleteObjectUseCase.check_can_delete — A group member has no can_delete hook: **every holder blocks it**, its groups included. ⇒ {'blocked_by': [obj.name for obj in residual_containers if obj.class_as_simple_str != 'EdgeDeviceGroup']}"
-        ],
-        "comments": [
-          "changes model_builder/domain/entities/web_core/hardware/edge/edge_group_member_mixin.py — A can_delete hook names as blocking each container that is not one of the object's parent_groups."
-        ],
-        "tests": [
-          "unit tests/unit_tests/adapters/views/test_views_deletion.py — a group member is deleted through its confirmation, unless something other than a group refers to it"
-        ],
-        "reproductions": [
-          "tests/unit_tests/adapters/views/test_views_deletion.py — a group member is deleted through its confirmation, unless something other than a group refers to it ⇒ ff3046401f4c"
-        ],
-        "question": [],
-        "notes": []
-      }
-    },
-    {
-      "kind": "piece",
-      "name": "#recurrent-unit-each-hour",
-      "facets": {
-        "statement": [
-          "Every recurrent constant editor reads per hour: its unit box shows the unit then \"each hour\", words no field posts, and its helper says all 168 hours use the value."
-        ],
-        "reason": [
-          "The stored unit holds no time, and stays: one suffix reads for amounts and levels alike. The component-need form rewrites the input's value by id and touches nothing beside it: no browser test is added. The weekly-pattern editor sets values on hour ranges, and stays. Refused: rate units in the library, a migration; \"/ hour\" by aggregation, which misses storage."
-        ],
-        "sites": [
-          "changed model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html in (template) — The box's border and background move to a wrapper that holds this input, its name, id and value kept, then the words “each hour”. ⇒ box_reads=builder.default.constant_unit|add:\" each hour\"",
-          "changed model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html in (template) — The helper says that all hours of the canonical week (168 hours) will use this value."
-        ],
-        "comments": [],
-        "tests": [
-          "unit tests/unit_tests/adapters/views/test_views_addition.py — a recurrent constant editor reads per hour in its unit box and its helper, and posts the unit alone"
-        ],
-        "reproductions": [
-          "tests/unit_tests/adapters/views/test_views_addition.py — a recurrent constant editor reads per hour in its unit box and its helper, and posts the unit alone ⇒ 732ff99598af"
-        ],
-        "question": [],
-        "notes": []
-      }
-    },
-    {
-      "kind": "piece",
-      "name": "#dict-entry-own-template",
-      "facets": {
-        "statement": [
-          "Each entry of a calculated dict is drawn by the template of its own class: an entry the library leaves empty reads \"no value\", keeps its formula, offers no chart."
-        ],
-        "reason": [
-          "Today the dict template sends every entry that is not a quantity to the hourly chart, the empty ones included. The top-level section already includes by class. Refused: charting an empty value as zeros, which invents the date and the unit the library leaves out; a branch for the empty class, a list kept by hand."
-        ],
-        "sites": [
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_dict.html in (template) — Each entry includes the template named by its own class, as the top-level section does.",
-          "evidence model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_dict.html in (template) — Whatever is not a quantity is drawn **as an hourly series**, with its chart button. ⇒ drawn_with=sub_item.class_as_snake_str"
-        ],
-        "comments": [],
-        "tests": [
-          "unit tests/unit_tests/adapters/views/test_views_calculated_attributes.py — a dict entry the library leaves empty reads no value, with its formula and no chart"
-        ],
-        "reproductions": [],
-        "question": [],
-        "notes": []
-      }
-    },
-    {
-      "kind": "piece",
-      "name": "#fragment-views-show-modal",
-      "facets": {
-        "statement": [
-          "A fragment view that fails shows the exception modal, a not-found at its own 404: the calculated-attribute reads, the delete confirmation, the Sources table, the Sankey cards, the help drawer."
-        ],
-        "reason": [
-          "A raw 500 is swapped nowhere: a stale pane and no error (constitution §1.4). A view's own not-found is as silent, on a stale Sources row: it shows the modal and keeps its 404, a missing thing being no server error. A full page, a download, a fetched endpoint stays as it is. The chart preparers gain no empty-value branch."
-        ],
-        "sites": [
-          "changed model_builder/adapters/views/exception_handling.py in render_exception_modal_if_error.<locals>.wrapper — A not-found shows the modal at its own 404; any other failure at 500, as today.",
-          "changed model_builder/adapters/views/sankey_views.py in sankey_form — A failure here shows the exception modal instead of a raw 500.",
-          "changed model_builder/adapters/views/sankey_views.py in sankey_cards — A failure here shows the exception modal instead of a raw 500.",
-          "changed model_builder/adapters/views/views_deletion.py in ask_delete_object — A failure here shows the exception modal instead of a raw 500.",
-          "changed model_builder/adapters/views/views_help.py in open_help_drawer — A failure here shows the exception modal, and its own not-found keeps its 404.",
-          "changed model_builder/adapters/views/views.py in source_table — A failure here shows the exception modal instead of a raw 500.",
-          "changed model_builder/adapters/views/views.py in source_table_row_editor — A failure here shows the exception modal, and its own not-found keeps its 404.",
-          "changed model_builder/adapters/views/views.py in get_explainable_hourly_quantity_chart_and_explanation — A failure here shows the exception modal instead of a raw 500.",
-          "changed model_builder/adapters/views/views.py in get_explainable_recurrent_quantity_chart_and_explanation — A failure here shows the exception modal instead of a raw 500.",
-          "changed model_builder/adapters/views/views.py in get_eco_logits_calculated_attribute_explanation — A failure here shows the exception modal instead of a raw 500.",
-          "changed model_builder/adapters/views/views.py in get_calculated_attribute_explanation — A failure here shows the exception modal instead of a raw 500.",
-          "evidence model_builder/domain/entities/web_core/explainable_timeseries_utils.py in prepare_hourly_quantity_data — A value with **no series to chart** reaches the preparer, which raises on its next line."
-        ],
-        "comments": [],
-        "tests": [
-          "unit tests/unit_tests/adapters/views/test_views_calculated_attributes.py — a fragment view that fails answers with the exception modal, a not-found at its own 404"
-        ],
-        "reproductions": [],
         "question": [],
         "notes": [
-          "**Seven fragment views stay undecorated.** They wait for the backlog's HTMX-aware server error handler, one fallback for every fragment, which would also retire the bare decorators added here."
+          "**The trial runs the whole deletion on the copy, side effects included.** What a class adds to its delete_side_effects also runs at each confirmation, on the copy, where nobody reads it."
         ]
-      }
-    },
-    {
-      "kind": "piece",
-      "name": "#explanation-ids-per-item",
-      "facets": {
-        "statement": [
-          "Each calculated attribute's ids, and what points at them, are built from the item's web id: its collapse, the three references of its formula button, its input and its label."
-        ],
-        "reason": [
-          "Today they are built from the attribute name, which several objects of one panel share: HTMX swaps into the first match, Bootstrap toggles every match. The web id already names the dict toggles. Refused: a relative target, which leaves Bootstrap's; a prefix passed by the section, which is not the item's owner; the route id, the URL's contract."
-        ],
-        "sites": [
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes_section.html in (template) — The section button's `aria-controls` names the section's own id, as its target does.",
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/components/get_calculated_attribute_explanation_button.html in (template) — The button's three references name the collapse of its own item. ⇒ distinct opens",
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/eco_logits_explainable_quantity.html in (template) — The button's three references name the collapse of its own item.",
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/eco_logits_explainable_quantity.html in (template) — The input's id is built from the item's web id.",
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_template.html in (template) — The label names the input of its own item, by the item's web id.",
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_template.html in (template) — The input's id is built from the item's web id.",
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_object_template.html in (template) — The collapse id is built from the item's web id, which holds the attribute, its container and its dict key. ⇒ distinct keyed_by",
-          "changed model_builder/templates/model_builder/side_panels/edit/calculated_attributes/explainable_quantity.html in (template) — The input's id is built from the item's web id."
-        ],
-        "comments": [
-          "changes tests/e2e/objects/test_external_api_objects.py — The id ends with the item's web id: the selector matches its prefix.",
-          "changes tests/e2e/objects/test_video_external_api_objects.py — The id ends with the item's web id: the selector matches its prefix.",
-          "changes tests/e2e/test_calculus_graph.py — The id ends with the item's web id: the selector matches its prefix."
-        ],
-        "tests": [
-          "unit tests/unit_tests/adapters/views/test_views_calculated_attributes.py — in a panel of several objects, each formula button opens a row of its own"
-        ],
-        "reproductions": [],
-        "question": [],
-        "notes": []
       }
     },
     {
@@ -297,7 +334,7 @@
       "facets": {
         "lots": [
           "calculated-attribute-panel (easy) #dict-entry-own-template #fragment-views-show-modal #explanation-ids-per-item — Both bugs are of the calculated-attribute panel and share its templates and one test file. The ids come last: the dict piece sends the empty entries through the templates whose ids they fix.",
-          "recurrent-constant-editor (easy) #recurrent-unit-each-hour — One template and its copy, on a surface of its own. For the user, after the run: an edge process's storage editor shows one box, \"GB_stored each hour\" on one line.",
+          "recurrent-constant-editor (easy) #recurrent-unit-each-hour — One template, on a surface of its own. For the user, after the run: an edge process's storage editor shows one box, \"GB_stored each hour\" on one line.",
           "service-cards (easy) #services-have-cards — One answer of the canvas check, which the dialog's lot stands on. For the user, at the end of the batch: rename a service, and its card shows the new name.",
           "deletion-dialog #confirmation-tells-the-deletion — After service-cards, for a server's services. Before group-member-deletion, which lets a subgroup with members be deleted. For the user, at the end of the batch: read the dialogs of a group, a journey and a server.",
           "group-member-deletion #deleted-member-redraws-lists #group-membership-never-blocks — The redraw first: no commit offers a deletion that leaves its card. For the user, at the end of the batch: delete a grouped sensor and a subgroup, their cards go, the console stays clean."
@@ -311,7 +348,7 @@
         "file": "tests/unit_tests/adapters/views/test_views_edition.py",
         "title": "a renamed service shows its new name on its card, whether a job uses it or not",
         "failure": {
-          "message": "AssertionError: assert {'cards befor...sed service']} == {'cards befor...amed unused']}\n  \n  Differing items:\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mcards after\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mUsed service\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mUnused service\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mcards after\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mRenamed used\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mRenamed unused\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m",
+          "message": "AssertionError: assert {'cards befor...sed service']} == {'cards befor...amed unused']}\n  \n  Differing items:\n  {'cards after': ['Used service', 'Unused service']} != {'cards after': ['Renamed used', 'Renamed unused']}",
           "file": "tests/unit_tests/adapters/views/test_views_edition.py",
           "line": 500
         },
@@ -347,12 +384,199 @@
         ]
       }
     ],
+    "recurrent-unit-each-hour": [
+      {
+        "file": "tests/unit_tests/adapters/views/test_views_addition.py",
+        "title": "a recurrent constant editor reads per hour in its unit box and its helper, and posts the unit alone",
+        "failure": {
+          "message": "AssertionError: assert {'what the un...stored', ...}} == {'what the un...stored', ...}}\n  \n  Differing items:\n  {'what the helpers say': ['This constant value will be repeated over the entire canonical week (168 hours).']} != {'what the helpers say': ['All hours of the canonical week (168 hours) will use this value.']}\n  {'what the unit boxes read': ['GB_ram', 'GB_stored', 'concurrent', 'concurrent', 'cpu_core', 'occurrence']} != {'what the unit boxes read': ['GB_ram each hour', 'GB_sto…",
+          "file": "tests/unit_tests/adapters/views/test_views_addition.py",
+          "line": 155
+        },
+        "crossed": [
+          {
+            "change": "changed",
+            "file": "model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html",
+            "fn": "(template)",
+            "sentence": "The box's border and background move to a wrapper that holds this input, its name, id and value kept, then the words “each hour”.",
+            "expect": "box_reads=builder.default.constant_unit|add:\" each hour\"",
+            "distinct": [],
+            "crossings": [
+              {
+                "watch": {
+                  "editor": "RecurrentServerNeed_recurrent_volume_per_edge_device",
+                  "box_reads": "occurrence",
+                  "posts": "occurrence"
+                },
+                "expect": {
+                  "box_reads": "occurrence each hour"
+                }
+              },
+              {
+                "watch": {
+                  "editor": "RecurrentEdgeProcess_recurrent_compute_needed",
+                  "box_reads": "cpu_core",
+                  "posts": "cpu_core"
+                },
+                "expect": {
+                  "box_reads": "cpu_core each hour"
+                }
+              },
+              {
+                "watch": {
+                  "editor": "RecurrentEdgeProcess_recurrent_ram_needed",
+                  "box_reads": "GB_ram",
+                  "posts": "GB_ram"
+                },
+                "expect": {
+                  "box_reads": "GB_ram each hour"
+                }
+              },
+              {
+                "watch": {
+                  "editor": "RecurrentEdgeProcess_recurrent_storage_needed",
+                  "box_reads": "GB_stored",
+                  "posts": "GB_stored"
+                },
+                "expect": {
+                  "box_reads": "GB_stored each hour"
+                }
+              },
+              {
+                "watch": {
+                  "editor": "RecurrentEdgeWorkload_recurrent_workload",
+                  "box_reads": "concurrent",
+                  "posts": "concurrent"
+                },
+                "expect": {
+                  "box_reads": "concurrent each hour"
+                }
+              },
+              {
+                "watch": {
+                  "editor": "RecurrentEdgeComponentNeed_recurrent_need",
+                  "box_reads": "concurrent",
+                  "posts": "concurrent"
+                },
+                "expect": {
+                  "box_reads": "concurrent each hour"
+                }
+              }
+            ]
+          },
+          {
+            "change": "changed",
+            "file": "model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html",
+            "fn": "(template)",
+            "sentence": "The helper says that all hours of the canonical week (168 hours) will use this value.",
+            "expect": null,
+            "distinct": [],
+            "crossings": [
+              {
+                "watch": null,
+                "expect": null
+              },
+              {
+                "watch": null,
+                "expect": null
+              },
+              {
+                "watch": null,
+                "expect": null
+              },
+              {
+                "watch": null,
+                "expect": null
+              },
+              {
+                "watch": null,
+                "expect": null
+              },
+              {
+                "watch": null,
+                "expect": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "group-membership-never-blocks": [
+      {
+        "file": "tests/unit_tests/adapters/views/test_views_deletion.py",
+        "title": "a group member is deleted through its confirmation, unless something other than a group refers to it",
+        "failure": {
+          "message": "AssertionError: assert {'what each c...Used sensor']} == {'what each c...Used sensor']}\n  \n  Differing items:\n  {'what each confirmation says': ['Sensor: held by Rack', 'Computer: held by Rack', 'Shelf: held by Rack', 'Used sensor: held by Device need, Rack']} != {'what each confirmation says': ['Sensor: offered', 'Computer: offered', 'Shelf: offered', 'Used sensor: held by Device need']}\n  {'who is still saved': ['Sensor', 'Computer', 'Shelf', 'Used sensor…",
+          "file": "tests/unit_tests/adapters/views/test_views_deletion.py",
+          "line": 260
+        },
+        "crossed": [
+          {
+            "change": "evidence",
+            "file": "model_builder/application/use_cases/delete_object.py",
+            "fn": "DeleteObjectUseCase.check_can_delete",
+            "sentence": "A group member has no can_delete hook: **every holder blocks it**, its groups included.",
+            "expect": "{'blocked_by': [obj.name for obj in residual_containers if obj.class_as_simple_str != 'EdgeDeviceGroup']}",
+            "distinct": [],
+            "crossings": [
+              {
+                "watch": {
+                  "deleting": "Sensor",
+                  "blocked_by": [
+                    "Rack"
+                  ]
+                },
+                "expect": {
+                  "blocked_by": []
+                }
+              },
+              {
+                "watch": {
+                  "deleting": "Computer",
+                  "blocked_by": [
+                    "Rack"
+                  ]
+                },
+                "expect": {
+                  "blocked_by": []
+                }
+              },
+              {
+                "watch": {
+                  "deleting": "Shelf",
+                  "blocked_by": [
+                    "Rack"
+                  ]
+                },
+                "expect": {
+                  "blocked_by": []
+                }
+              },
+              {
+                "watch": {
+                  "deleting": "Used sensor",
+                  "blocked_by": [
+                    "Device need",
+                    "Rack"
+                  ]
+                },
+                "expect": {
+                  "blocked_by": [
+                    "Device need"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
     "deleted-member-redraws-lists": [
       {
         "file": "tests/unit_tests/adapters/views/test_views_deletion.py",
         "title": "deleting a group member redraws the edge lists, and removes no card the canvas does not hold",
         "failure": {
-          "message": "AssertionError: assert {'members wit...er', 'Shelf']} == {'members wit...oved for': []}\n  \n  Differing items:\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33ma card that is not there removed for\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mSensor\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mComputer\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mShelf\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33ma card that is not there removed for\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: []}\u001b[90m\u001b[39;49;00m\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33medge lists not redrawn for\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mSensor\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mComputer\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33medge lists not redrawn for\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: []}\u001b[90m\u001b[39;49;00m",
+          "message": "AssertionError: assert {'members wit...er', 'Shelf']} == {'members wit...oved for': []}\n  \n  Differing items:\n  {'a card that is not there removed for': ['Sensor', 'Computer', 'Shelf']} != {'a card that is not there removed for': []}\n  {'edge lists not redrawn for': ['Sensor', 'Computer']} != {'edge lists not redrawn for': []}",
           "file": "tests/unit_tests/adapters/views/test_views_deletion.py",
           "line": 295
         },
@@ -425,7 +649,7 @@
         "file": "tests/unit_tests/adapters/views/test_views_deletion.py",
         "title": "a delete confirmation names the cards that also go and the nested children kept, as the deletion does",
         "failure": {
-          "message": "AssertionError: assert {'Rack': 'all...er need', ...} == {'Rack': 'ask...er need', ...}\n  \n  Differing items:\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mSend\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: \u001b[33m'\u001b[39;49;00m\u001b[33mall 1 go; gone: Alert, Report, Server need\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mSend\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: \u001b[33m'\u001b[39;49;00m\u001b[33masks + Recurrent server need: Server need Job: Alert, Report; gone: Alert, Report, Server need\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m}\u001b[90m\u001b[39;49;00m\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mBuy\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: \u001b[33m'\u001b[39;49;00m\u001b[33mall 2 go; gone: Render\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mBuy\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: \u001b[33m'\u001b[39;49;00m\u001b[33masks + GPU job: Render | usage journey step keeps Job: Shared job; gone: Render\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m}\u001b[90m\u001b[39;49;00m\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mHome\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: \u001b[33m'\u001b[39;49;00m\u001b[33mmirrored 2; gone: Home job\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mHome\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: \u001b[33m'\u001b[39;49;00m\u001b[33mmirrored 2 + Job: Home job; gone: Home job\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m}\u001b[90m\u001b[39;49;00…",
+          "message": "AssertionError: assert {'Rack': 'all...er need', ...} == {'Rack': 'ask...er need', ...}\n  \n  Differing items:\n  {'Send': 'all 1 go; gone: Alert, Report, Server need'} != {'Send': 'asks + Recurrent server need: Server need Job: Alert, Report; gone: Alert, Report, Server need'}\n  {'Buy': 'all 2 go; gone: Render'} != {'Buy': 'asks + GPU job: Render | usage journey step keeps Job: Shared job; gone: Render'}\n  {'Home': 'mirrored 2; gone: Home job'} != {'Home': 'mirrored 2 + Job: Home job; gone: Home job'}…",
           "file": "tests/unit_tests/adapters/views/test_views_deletion.py",
           "line": 327
         },
@@ -692,198 +916,15 @@
           }
         ]
       }
-    ],
-    "group-membership-never-blocks": [
-      {
-        "file": "tests/unit_tests/adapters/views/test_views_deletion.py",
-        "title": "a group member is deleted through its confirmation, unless something other than a group refers to it",
-        "failure": {
-          "message": "AssertionError: assert {'what each c...Used sensor']} == {'what each c...Used sensor']}\n  \n  Differing items:\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mwhat each confirmation says\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mSensor: held by Rack\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mComputer: held by Rack\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mShelf: held by Rack\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mUsed sensor: held by Device need, Rack\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mwhat each confirmation says\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mSensor: offered\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mComputer: offered\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mShelf: offered\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mUsed sensor: held by Device need\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mwho is still saved\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mSensor\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mComputer\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mShelf\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mUsed sensor\u001b[…",
-          "file": "tests/unit_tests/adapters/views/test_views_deletion.py",
-          "line": 260
-        },
-        "crossed": [
-          {
-            "change": "evidence",
-            "file": "model_builder/application/use_cases/delete_object.py",
-            "fn": "DeleteObjectUseCase.check_can_delete",
-            "sentence": "A group member has no can_delete hook: **every holder blocks it**, its groups included.",
-            "expect": "{'blocked_by': [obj.name for obj in residual_containers if obj.class_as_simple_str != 'EdgeDeviceGroup']}",
-            "distinct": [],
-            "crossings": [
-              {
-                "watch": {
-                  "deleting": "Sensor",
-                  "blocked_by": [
-                    "Rack"
-                  ]
-                },
-                "expect": {
-                  "blocked_by": []
-                }
-              },
-              {
-                "watch": {
-                  "deleting": "Computer",
-                  "blocked_by": [
-                    "Rack"
-                  ]
-                },
-                "expect": {
-                  "blocked_by": []
-                }
-              },
-              {
-                "watch": {
-                  "deleting": "Shelf",
-                  "blocked_by": [
-                    "Rack"
-                  ]
-                },
-                "expect": {
-                  "blocked_by": []
-                }
-              },
-              {
-                "watch": {
-                  "deleting": "Used sensor",
-                  "blocked_by": [
-                    "Device need",
-                    "Rack"
-                  ]
-                },
-                "expect": {
-                  "blocked_by": [
-                    "Device need"
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      }
-    ],
-    "recurrent-unit-each-hour": [
-      {
-        "file": "tests/unit_tests/adapters/views/test_views_addition.py",
-        "title": "a recurrent constant editor reads per hour in its unit box and its helper, and posts the unit alone",
-        "failure": {
-          "message": "AssertionError: assert {'what the un...stored', ...}} == {'what the un...stored', ...}}\n  \n  Differing items:\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mwhat the helpers say\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mThis constant value will be repeated over the entire canonical week (168 hours).\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mwhat the helpers say\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mAll hours of the canonical week (168 hours) will use this value.\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m\n  \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mwhat the unit boxes read\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mGB_ram\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mGB_stored\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mconcurrent\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mconcurrent\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mcpu_core\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33moccurrence\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m]}\u001b[90m\u001b[39;49;00m != \u001b[0m{\u001b[33m'\u001b[39;49;00m\u001b[33mwhat the unit boxes read\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m: [\u001b[33m'\u001b[39;49;00m\u001b[33mGB_ram each hour\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m, \u001b[33m'\u001b[39;49;00m\u001b[33mGB_sto…",
-          "file": "tests/unit_tests/adapters/views/test_views_addition.py",
-          "line": 155
-        },
-        "crossed": [
-          {
-            "change": "changed",
-            "file": "model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html",
-            "fn": "(template)",
-            "sentence": "The box's border and background move to a wrapper that holds this input, its name, id and value kept, then the words “each hour”.",
-            "expect": "box_reads=builder.default.constant_unit|add:\" each hour\"",
-            "distinct": [],
-            "crossings": [
-              {
-                "watch": {
-                  "editor": "RecurrentServerNeed_recurrent_volume_per_edge_device",
-                  "box_reads": "occurrence",
-                  "posts": "occurrence"
-                },
-                "expect": {
-                  "box_reads": "occurrence each hour"
-                }
-              },
-              {
-                "watch": {
-                  "editor": "RecurrentEdgeProcess_recurrent_compute_needed",
-                  "box_reads": "cpu_core",
-                  "posts": "cpu_core"
-                },
-                "expect": {
-                  "box_reads": "cpu_core each hour"
-                }
-              },
-              {
-                "watch": {
-                  "editor": "RecurrentEdgeProcess_recurrent_ram_needed",
-                  "box_reads": "GB_ram",
-                  "posts": "GB_ram"
-                },
-                "expect": {
-                  "box_reads": "GB_ram each hour"
-                }
-              },
-              {
-                "watch": {
-                  "editor": "RecurrentEdgeProcess_recurrent_storage_needed",
-                  "box_reads": "GB_stored",
-                  "posts": "GB_stored"
-                },
-                "expect": {
-                  "box_reads": "GB_stored each hour"
-                }
-              },
-              {
-                "watch": {
-                  "editor": "RecurrentEdgeWorkload_recurrent_workload",
-                  "box_reads": "concurrent",
-                  "posts": "concurrent"
-                },
-                "expect": {
-                  "box_reads": "concurrent each hour"
-                }
-              },
-              {
-                "watch": {
-                  "editor": "RecurrentEdgeComponentNeed_recurrent_need",
-                  "box_reads": "concurrent",
-                  "posts": "concurrent"
-                },
-                "expect": {
-                  "box_reads": "concurrent each hour"
-                }
-              }
-            ]
-          },
-          {
-            "change": "changed",
-            "file": "model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html",
-            "fn": "(template)",
-            "sentence": "The helper says that all hours of the canonical week (168 hours) will use this value.",
-            "expect": null,
-            "distinct": [],
-            "crossings": [
-              {
-                "watch": null,
-                "expect": null
-              },
-              {
-                "watch": null,
-                "expect": null
-              },
-              {
-                "watch": null,
-                "expect": null
-              },
-              {
-                "watch": null,
-                "expect": null
-              },
-              {
-                "watch": null,
-                "expect": null
-              },
-              {
-                "watch": null,
-                "expect": null
-              }
-            ]
-          }
-        ]
-      }
     ]
   },
   "ids": {
     "services-have-cards": {
       "service-answer": "changed model_builder/adapters/canvas.py in has_canvas_card — A service has a card when its server has one. ⇒ {'has_card': True}"
+    },
+    "recurrent-unit-each-hour": {
+      "unit-box": "changed model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html in (template) — The box's border and background move to a wrapper that holds this input, its name, id and value kept, then the words “each hour”. ⇒ box_reads=builder.default.constant_unit|add:\" each hour\"",
+      "helper": "changed model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html in (template) — The helper says that all hours of the canonical week (168 hours) will use this value."
     },
     "deleted-member-redraws-lists": {
       "card-removal": "changed model_builder/adapters/presenters/htmx_presenter.py in HtmxPresenter.present_deleted_object — When the edge lists are redrawn, no card is removed by its id: the redraw takes it off. ⇒ {'removes_by_id': False, 'redraws_edge_lists': True}"
@@ -892,10 +933,6 @@
       "wording": "changed model_builder/adapters/presenters/htmx_presenter.py in HtmxPresenter.present_delete_confirmation — After the question or mirrored message, up to two lists name the cards also deleted and the children kept, an item a type.",
       "trial": "changed model_builder/application/use_cases/delete_object.py in DeleteObjectUseCase.check_can_delete — The deletion always runs on a copy: objects whose id the copy no longer has are deleted; direct children it still has are kept. ⇒ {'trial_runs': True}",
       "dialog-lines": "changed model_builder/templates/model_builder/modals/delete_card_modal.html in (template) — The two lists stand here, above the Simplified inputs warning: a label, then names in alphabetical order."
-    },
-    "recurrent-unit-each-hour": {
-      "unit-box": "changed model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html in (template) — The box's border and background move to a wrapper that holds this input, its name, id and value kept, then the words “each hour”. ⇒ box_reads=builder.default.constant_unit|add:\" each hour\"",
-      "helper": "changed model_builder/templates/model_builder/side_panels/dynamic_form_fields/recurrent_quantities_from_constant.html in (template) — The helper says that all hours of the canonical week (168 hours) will use this value."
     }
   }
 }

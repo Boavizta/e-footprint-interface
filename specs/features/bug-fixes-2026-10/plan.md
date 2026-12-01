@@ -72,10 +72,6 @@ Confirmed: **The design page is edited by hand.**
 
 Note: **The trial runs the whole deletion on the copy, side effects included.** What a class adds to its delete_side_effects also runs at each confirmation, on the copy, where nobody reads it.
 
-Changed: **The new label is written in `class_ui_config.json`, and its place was built by taking a line off.** A JSON file can hold no place, so the plan put this one as a comment on the consistency test's list of exemptions. Built, the JSON file gives RecurrentEdgeStorageNeed the label "Recurrent edge storage need", and the test's list loses the class: a file that no place names, and a place where no line was added. → code class_ui_config.json; code test_ui_config_consistency.py; commit 322d659d
-
-Changed: **The reproduction also deletes a subgroup that has a member.** The last lot makes that deletion reachable, and no test held what its dialog says. Shelf gains a device, and its confirmation reads that the device is kept; the deletion then keeps it. One case added, and no expected line of the others changed; the pattern that shortened the old warning's text, which nothing writes any more, went. → test "a delete confirmation names the cards"; commit 06604493; commit 07cc4803
-
 ## Bug: A device or a subgroup held by a group cannot be deleted
 
 Deleting one is refused: "This EdgeDevice is referenced by Rack. To delete it, first delete or reorient these edge device groups." It should be deleted and leave its groups, unless something else refers to it, as a need does. Task 16, diagnosed in [grouped-member-delete-confirmation-blocked.md](diagnostics/grouped-member-delete-confirmation-blocked.md).
@@ -86,17 +82,13 @@ A group member's parent groups never block its deletion: the confirmation counts
 
 Deletion already takes a member out of its groups: the confirmation did not know. A class can already say what blocks it, as a server does: the generic check stays. Refused: an exemption in that check, a second rule beside the hook; every dict exempted. A check changes nothing: no test holds the request's own state.
 
-Changed: **The reproduction also deletes a device two groups hold, and reads the whole refusal.** Since this lot a member's dialog can be the mirrored one, and nothing held it: a sensor in the rack and its shelf is offered as "mirrored 2 times", and both groups lose it. The refusal was read for its names alone, so its label could disagree with them unseen: the test now asserts the sentence. → test "a group member is deleted through its confirmation"; commit 45aae5af
-
 ## #deleted-member-redraws-lists
 
 Deleting a device or a group redraws the edge lists, and the response then removes no card by its id.
 
 The response removes the root card's id; a member's card has its group's. The refusal hid it. A device redraws nothing, a subgroup its lists; both log the missing card. Refused: removing each drawn card, which leaves the group's row and its count; redrawing for grouped devices alone, as the groups are gone by then.
 
-Changed: **The reproduction also deletes a device no group holds.** The piece says a device or a group, and its test deleted a group's members alone: an ungrouped device went from a removal by id to the redraw with nothing holding it. One case added; the key that listed the members' cards now says where each card is, in the rack or at the root. The title still names a group member. → test "deleting a group member redraws"; commit 10e726d8
-
-To confirm: **What an edge-list redraw breaks is fixed as a bug of its own, in the next round.** It replaces the lists' elements: their cards cannot be dragged until a reload, seen in a browser, and after a switch of model two lists would share an id, read in the code. Both predate this lot, after a group's creation or edit, and now follow any device's deletion. The alternative: swap the lists' inner HTML in this lot, untested.
+Confirmed: **What an edge-list redraw breaks is fixed as a bug of its own, in the next round.**
 
 ## Delivery
 
