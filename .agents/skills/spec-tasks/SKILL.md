@@ -37,8 +37,8 @@ commit.
   change with it.
 - **Choose implementation order here; `plan.md` piece sections keep their review order.**
   Order lots and their pieces by what must be built first.
-- **Pieces in the order their commits can be made**: each commit passes the types and the tests
-  related to what it changed. A piece that cannot hold alone is committed with the piece it
+- **Pieces in the order their commits can be made**: each commit passes a piece's gate
+  (`repository.md` § "Gates"). A piece that cannot hold alone is committed with the piece it
   needs; say so in the lot's reason.
 - **A planned case goes to the piece at whose commit it can be written.** A case that needs a
   later piece's behaviour moves to that piece, word for word.

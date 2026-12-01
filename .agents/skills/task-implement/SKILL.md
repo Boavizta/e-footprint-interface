@@ -66,11 +66,12 @@ to do differently goes in your report.
 6. **Commit the piece**: its files staged by name, the repository's message convention, and a
    last line `Piece: <feature>#<slug>`. A fix of an earlier piece is a commit of that piece. A
    piece that cannot pass its gate alone lands with the piece it needs, in one commit naming both.
-7. **The commit passes a piece's gate** (`repository.md` § "Gates"): the types, and the piece's
+7. **The commit passes a piece's gate** (`repository.md` § "Gates"): the static checks named
+   there (the types, a linter), none where none is named, and the piece's
    own test files, which the brief names: those it writes, changes or deletes a test in, and
    those `map reach` lists at its places. Not every test the changed files' imports lead to, and
    not the whole suite: the wide net is the lot's gate.
-   **While working, run the tests alone.** The types are checked once, before the commit, beside
+   **While working, run the tests alone.** The static checks run once, before the commit, beside
    the last test run and not in front of each one.
 
 ## A piece that fixes a bug

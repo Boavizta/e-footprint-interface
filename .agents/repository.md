@@ -87,6 +87,10 @@ Fixtures and environment setup: `specs/testing.md`.
 - **An edit of a plan or a doc**: the check. Nothing of the product runs for a document, but the
   reproductions of a bug's plan, which the check runs itself.
 - **A piece's commit**: the test files of what it changed; `npm run jest` when a script changed.
+  One static check, on the Python files it changed:
+  `poetry run flake8 --select=E501 --max-line-length=120 <files>`. It lists a file's older long
+  lines too: the commit owes those it wrote. No type checker runs here, and no gate runs another
+  linter.
 - **A lot**: `poetry run pytest --ignore=tests/e2e` and `npm run jest` once, before its last
   commit, and the browser tests of each flow it changes. Not on the last lot of a supervised
   delivery: the end-of-run gate runs them once the global review's fixes are in.
@@ -109,7 +113,8 @@ Fixtures and environment setup: `specs/testing.md`.
 - **Never**: a production service used for validation, a hook skipped with `--no-verify` (§3.2),
   a failing test passed by a retry. A test that fails once and passes on a second run is flagged
   as flaky to the user (`specs/testing.md` § "Flakiness").
-- A reviewer's fix is verified narrowly: the test files of what it touched.
+- A reviewer's fix is verified narrowly: the test files of what it touched, and the same check of
+  its lines' length.
 - A commit stages its files by name, and its message opens with a tag of `AGENTS.md` § "Git
   commit style".
 
