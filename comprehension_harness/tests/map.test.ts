@@ -116,6 +116,32 @@ describe('map brief of a built piece', () => {
 });
 
 
+describe('map brief', () => {
+  it('tells the place a comment named by its id while it is planned, and by the function of its built call once it is code', () => {
+    const { root, put } = repository();
+    mkdirSync(join(root, 'cache/stories'), { recursive: true });
+    put('src/hooks.py', 'class Member:\n    # the comment that announces the hook\n\n    def pre_delete(self):\n        pass\n');
+    const piece = (slug: string, over: object) => ({ slug, sites: [], statics: [], todos: [], sql: [], doc: null, bug: null, decidedIn: [], built: { sites: [], comments: [] }, takenBack: { sites: [], comments: [] }, reproduced: [], marks: [], ids: {}, commits: [], ...over });
+    const HOOK = 'changes src/hooks.py — A can_delete hook names the holders that block.';
+    const DOC = 'changes docs/deletion.md — The page says which holders block.';
+    put('cache/map/narratives.json', JSON.stringify({ builtAt: '2026-01-01T00:00:00.000Z', inputs: {}, narratives: [], plans: [{
+      feature: 'example', approved: null, doc: null, groups: [], rules: [], moves: [], failures: [], delta: null,
+      pieces: [
+        piece('hook-planned', { statics: [{ feature: 'example', slug: 'hook-planned', place: 'the-hook', file: 'src/hooks.py', line: 2, column: 7, text: 'A can_delete hook names the holders that block.', removes: false, on: null }] }),
+        piece('hook-built', { built: { sites: [], comments: [HOOK, DOC] }, ids: { 'the-hook': HOOK }, marks: [{ place: 'the-hook', file: 'src/hooks.py', line: 4, column: 9, fn: 'Member.can_delete' }] }),
+      ],
+    }] }));
+    const brief = (slug: string) => { const asked = spawnSync(process.execPath, ['map.mjs', 'brief', `example#${slug}`], { cwd: root, encoding: 'utf8' }); expect(asked.status, asked.stderr).toBe(0); return asked.stdout; };
+    const planned = brief('hook-planned');
+    expect(planned).toContain('  static   src/hooks.py:2  :the-hook — A can_delete hook names the holders that block.');
+    expect(planned).toContain("    once it is code: built('example#hook-planned:the-hook') stands where the change is");
+    const built = brief('hook-built');
+    expect(built).toContain('    built       src/hooks.py in Member.can_delete — A can_delete hook names the holders that block.');
+    // A comment that named no place is its file, as before.
+    expect(built).toContain('    built       docs/deletion.md — The page says which holders block.');
+  });
+});
+
 describe('map affected work', () => {
   it('prints affected annotations and complete split scopes with their approved and proposed behavior', () => {
     const { root, put } = repository();

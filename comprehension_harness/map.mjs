@@ -353,10 +353,16 @@ function pieceText(plan, piece, code, whole = false, printed = new Map()) {
   const toWrite = piece.todos.filter((t) => !t.written).length;
   const done = piece.sites.length + piece.statics.length + toWrite === 0 && everBuilt.length + piece.todos.length > 0;
   const commits = piece.commits.map((c) => c.sha.slice(0, 8)).join(', ');
+  // The place a comment named holds no function on its line: its `built` call says which, as a call's line does.
+  const whereBuilt = (line) => {
+    const id = line.startsWith('changes ') ? Object.keys(piece.ids ?? {}).find((place) => piece.ids[place] === line) : undefined;
+    const mark = id === undefined ? undefined : (piece.marks ?? []).find((m) => m.place === id);
+    return mark ? line.replace(' — ', ` in ${mark.fn} — `) : line;
+  };
   const builtLine = everBuilt.length || piece.commits.length
     ? [`  built: ${plural(builtLines.length, 'place')}${piece.todos.length > toWrite ? `, ${plural(piece.todos.length - toWrite, 'test')} written` : ''} — ${commits ? `git show ${commits}` : 'no commit names the piece'}`,
       // A place that is code is its clause: what its `planned` call expected went with the call, and is watched by nothing.
-      ...builtLines.map((line) => `    built       ${line.replace(/^((?:changed|added|removed) \S+ in \S+ — .*?) ⇒ .*$/, '$1').replace(/^(?:changed|changes) /, '')}`),
+      ...builtLines.map((line) => `    built       ${whereBuilt(line).replace(/^((?:changed|added|removed) \S+ in \S+ — .*?) ⇒ .*$/, '$1').replace(/^(?:changed|changes) /, '')}`),
       ...goneEvidence.map((line) => `    evidence    ${line.slice('evidence '.length)}  · gone with the fix`),
       ...takenBack.map((line) => `    TAKEN BACK  ${line.replace(/^(?:changed|changes) /, '')}  · read as built, and is not: its "Changed:" says why`)]
     : [];
@@ -380,6 +386,7 @@ function pieceText(plan, piece, code, whole = false, printed = new Map()) {
   if (piece.decidedIn.length) out.push(`  also decided in: ${piece.decidedIn.map((d) => `"${d.title}"`).join(', ')}`);
   // What a place says it should see: values, and the keys each crossing should see its own of.
   const should = (x) => `${x.expect ? `  · should see ${x.expect}` : ''}${x.distinct?.length ? `  · each crossing its own ${x.distinct.join(', ')}` : ''}`;
+  const onceCode = (x) => (x.place ? [`    once it is code: built('${x.feature}#${x.slug}:${x.place}') stands where the change is`] : []);
   const siteHead = (x) => {
     const inside = x.crossedBy.map((c) => `${c.narrative}${c.step ? ` step ${c.step.n} (${c.step.how === 'in' ? 'in' : c.step.how === 'via' ? 'through' : 'right after'} ${c.step.label})` : ', in no step'}`).join('; ');
     const tests = x.reachedBy.reduce((a, r) => a + r.tests, 0);
@@ -394,7 +401,7 @@ function pieceText(plan, piece, code, whole = false, printed = new Map()) {
         `    goes with the fix${should(x)}${seen.length ? `  · a reproduction saw ${seen.slice(0, 3).join(' | ')}${seen.length > 3 ? ` … (${seen.length} values)` : ''}` : '  · crossed by no reproduction yet'}`];
     }
     return [`  ${x.change}  ${at(x)}  in ${x.fn}${x.place ? `  :${x.place}` : ''} — ${x.sentence}${should(x)}`,
-      ...(x.place ? [`    once it is code: built('${x.feature}#${x.slug}:${x.place}') stands where the change is`] : []),
+      ...onceCode(x),
       ...(x.change === 'added' ? [`    called from: ${(plan.calledFrom?.[x.id] ?? []).map((c) => `${at(c)} (#${c.slug})`).join(', ') || 'NOWHERE — no site names it'}`] : []),
       // A bug sits in no told flow: a place of its piece no test reaches is said so, with no narrative to run.
       `    ${x.change === 'added' ? `new seam: ${x.signature ?? x.fn}` : inside ? `lands in ${inside}` : 'crossed by no narrative'}${tests ? `  · reached by ${plural(tests, 'test')} in ${plural(x.reachedBy.length, 'file')}` : x.change === 'added' ? '' : piece.bug ? '  · reached by no test in the stories on file' : '  · seen by no run yet: run the narrative tests it should sit in, then ask again'}`];
@@ -402,7 +409,7 @@ function pieceText(plan, piece, code, whole = false, printed = new Map()) {
   // A comment on a test names the test on its own line, then says what becomes of it: the two together run long.
   const staticHead = (x) => (/^(?:it|test)\b/.test(x.on ?? '')
     ? [`  ${x.removes ? 'removed ' : 'static  '} ${at(x)}  ${x.on}`, `    ${x.text}`]
-    : [`  ${x.removes ? 'removed ' : 'static  '} ${at(x)}${x.on ? `  on ${x.on}` : ''} — ${x.text}`]);
+    : [`  ${x.removes ? 'removed ' : 'static  '} ${at(x)}${x.on ? `  on ${x.on}` : ''}${x.place ? `  :${x.place}` : ''} — ${x.text}`, ...onceCode(x)]);
   if (!code) {
     for (const x of piece.sites) out.push(...siteHead(x));
     for (const x of statics) out.push(...staticHead(x));
