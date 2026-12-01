@@ -1,6 +1,6 @@
 """Build a library graph without persistence or presentation concerns."""
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
@@ -13,8 +13,6 @@ from .catalogs import Resolution
 from .dsl import ModelSpec, WebEdgeSpec, build_system, parse_json, validate_tolerating_extras
 
 
-# @planned bug-fixes-2026-11#count-both-calls Give Completion a call count that defaults to one.
-
 @dataclass
 class Completion:
     text: str
@@ -23,6 +21,7 @@ class Completion:
     cached_input_tokens: int | None = None
     latency_s: float = 0.0
     stop_reason: str | None = None
+    call_count: int = 1
 
 
 @dataclass
@@ -102,6 +101,12 @@ def _build_answer(text: str, scope: str) -> GeneratedModel:
     return GeneratedModel(system, field_repairs + resolutions, ignored)
 
 
+def _sum_tokens(first: int | None, second: int | None) -> int | None:
+    if first is None or second is None:
+        return None
+    return first + second
+
+
 def generate(description: str, scope: str,
              complete: Callable[[str, str], Completion]) -> tuple[GeneratedModel, Completion]:
     built("bug-fixes-2026-11#ask-again-once:one-correction")
@@ -109,8 +114,6 @@ def generate(description: str, scope: str,
     narrate("The first request carries the scope's `system_prompt` and the description to the provider.",
             lambda: {"scope": scope, "description_characters": len(description)})
     completion = complete(prompt, description)
-    planned("bug-fixes-2026-11#count-both-calls:completion-totals", "Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried.")
-    planned.evidence("bug-fixes-2026-11#count-both-calls", "Only the first completion is available before construction fails.", lambda: {"input tokens": completion.input_tokens, "output tokens": completion.output_tokens, "provider latency seconds": completion.latency_s})
     try:
         return _build_answer(completion.text, scope), completion
     except _AnswerError as failure:
@@ -118,4 +121,14 @@ def generate(description: str, scope: str,
             user_prompt=description, previous_output=completion.text, error=clean_answer_error(str(failure.original)))
         planned("bug-fixes-2026-11#log-retry-kind:log-before-retry", "Log the stage and original exception class once immediately before asking again.")
     corrected = complete(prompt, correction)
-    return build_answer(corrected.text, scope), corrected
+    generated = build_answer(corrected.text, scope)
+    built("bug-fixes-2026-11#count-both-calls:completion-totals")
+    total = replace(
+        corrected,
+        input_tokens=_sum_tokens(completion.input_tokens, corrected.input_tokens),
+        output_tokens=_sum_tokens(completion.output_tokens, corrected.output_tokens),
+        cached_input_tokens=_sum_tokens(completion.cached_input_tokens, corrected.cached_input_tokens),
+        latency_s=completion.latency_s + corrected.latency_s,
+        call_count=2,
+    )
+    return generated, total

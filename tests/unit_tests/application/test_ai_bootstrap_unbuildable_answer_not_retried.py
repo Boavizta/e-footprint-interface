@@ -12,7 +12,7 @@ import pytest
 
 from model_builder.application.ai_bootstrap.metrics import estimate_call
 from model_builder.application.ai_bootstrap.service import Completion, generate
-from comprehension_harness.python.declare import reproduces, titled
+from comprehension_harness.python.declare import titled
 
 DESCRIPTION = "An e-commerce site: 300,000 monthly users browse the catalog, then a nightly batch updates the stock."
 
@@ -79,8 +79,7 @@ def test_an_unbuildable_answer_is_asked_again_with_its_error():
     }
 
 
-@reproduces("bug-fixes-2026-11#count-both-calls: a generation asked again counts both calls' tokens, latency and "
-            "cost")
+@titled("bug-fixes-2026-11#count-both-calls: a generation asked again counts both calls' tokens, latency and cost")
 def test_a_retried_generation_counts_both_calls():
     complete = Mock(side_effect=[FIRST, SECOND])
 
