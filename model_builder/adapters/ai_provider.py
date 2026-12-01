@@ -62,9 +62,12 @@ def complete_mistral(system_prompt: str, description: str) -> Completion:
         if not isinstance(content, str):
             content = "".join(chunk.text for chunk in content or [] if getattr(chunk, "type", None) == "text")
         usage = response.usage
+        # The SDK defaults omitted counts to zero. Estimates need counts the provider reported.
+        tokens = (usage.model_dump(include={"prompt_tokens", "completion_tokens"}, exclude_unset=True)
+                  if usage is not None else {})
         return Completion(
-            text=content, input_tokens=getattr(usage, "prompt_tokens", None),
-            output_tokens=getattr(usage, "completion_tokens", None), cached_input_tokens=None,
+            text=content, input_tokens=tokens.get("prompt_tokens"),
+            output_tokens=tokens.get("completion_tokens"), cached_input_tokens=None,
             latency_s=latency, stop_reason=choice.finish_reason,
         )
     except ProviderError:

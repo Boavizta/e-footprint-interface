@@ -5,11 +5,13 @@ from unittest.mock import MagicMock
 import httpx2
 import pytest
 from mistralai.client.errors import ResponseValidationError, SDKError
+from mistralai.client.models import UsageInfo
 
+from comprehension_harness.python.declare import titled
 from model_builder.adapters.ai_provider import ProviderError, complete_mistral, is_available
 
 
-def sdk(monkeypatch, content='{"system_name":"Example"}', usage=NS(prompt_tokens=20, completion_tokens=30),
+def sdk(monkeypatch, content='{"system_name":"Example"}', usage=UsageInfo(prompt_tokens=20, completion_tokens=30),
         stop="stop"):
     client = MagicMock()
     client.__enter__.return_value = client
@@ -44,6 +46,18 @@ def test_text_chunks_exclude_thinking_and_missing_usage(monkeypatch):
     result = complete_mistral("System", "Description")
     assert result.text == "{}"
     assert result.input_tokens is result.output_tokens is result.cached_input_tokens is None
+
+
+@titled("bug-fixes-2026-11#count-both-calls: omitted Mistral token counts stay unknown")
+def test_omitted_mistral_token_counts_stay_unknown(monkeypatch):
+    client, _ = sdk(monkeypatch)
+    seen = []
+    for usage in (UsageInfo(prompt_tokens=0), UsageInfo(completion_tokens=None)):
+        client.chat.complete.return_value.usage = usage
+        completion = complete_mistral("System", "Description")
+        seen.append((completion.input_tokens, completion.output_tokens))
+
+    assert seen == [(0, None), (None, None)]
 
 
 @pytest.mark.parametrize("reason", ["length", "error", None])
