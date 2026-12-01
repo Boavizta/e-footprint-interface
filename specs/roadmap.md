@@ -41,6 +41,12 @@ the gates of [`features/ai-bootstrap-edge/gates.md`](features/ai-bootstrap-edge/
 The AI assistance roadmap orders what follows: asynchronous AI provider I/O, Boavizta-owned API credentials
 and the provider contract, then stronger models for Web + edge descriptions.
 
+### November AI bootstrap bug fixes — implemented and reviewed
+
+The [November batch](features/bug-fixes-2026-11/README.md) repairs recoverable answers and asks for one
+correction when an answer still fails. The [gates](features/bug-fixes-2026-11/gates.md) track verification
+before deployment.
+
 ### Public modeling sharing — specification reviewed, implementation pending
 
 The [reviewed spec](features/public-model-sharing/spec.html) and

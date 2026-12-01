@@ -72,9 +72,11 @@ Changed: **Keep omitted token counts unknown at the Mistral adapter.** The appro
 
 Show each scope’s retry cost and maximum wait upfront, and identify estimates that count two calls.
 
-Web only shows ~0.12 US cent (USD 0.0012), up to ~0.3 US cent (USD 0.003) when asked again. Web + edge shows ~0.15 (USD 0.0015), up to ~0.4 (USD 0.004). Retain the impact estimate. Copy is held by the panel reproduction, including its scope prices, estimate promise, wait and summary line.
+Web only shows ~0.12 US cent (USD 0.0012), up to ~0.3 US cent (USD 0.003) when asked again. Web + edge shows ~0.15 (USD 0.0015), up to ~0.4 (USD 0.004). Show available estimates and distinguish the approximate wait for AI requests from additional modeling preparation.
 
 Changed: **Recapture both panels with the existing journey cases.** The approved plan marked the journey test for recapture. Its cases already visit the description panel in both scopes, so running them again captured the revised copy without a test-source change. Both cases passed and the generated journey was refreshed → unbuilt "Recapture the description panel in both scopes"; commit cc2fd886
+
+Changed: **Describe an approximate wait and show estimates when available.** The approved panel promised a 90-second maximum and an estimate. Provider phase timeouts and modeling preparation make the total variable, and missing usage can leave estimates unavailable. Both scopes now explain those limits. The panel test checks the revised wording and still checks the prices and two-call summary → reason "Web only shows"; test "the description panel discloses a retry's cost and the wait"; affects #disclose-retry:scope-prices; affects #disclose-retry:maximum-wait; commit 639682b4
 
 ## #log-retry-kind
 
