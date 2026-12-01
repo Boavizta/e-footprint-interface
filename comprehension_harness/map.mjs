@@ -555,9 +555,11 @@ function deltaText(p) {
 }
 
 /** One unit's delta, an edit at a time: what moved and why, then the lines that edit comes to; then the lines no
- *  edit names. */
+ *  edit names. Under several edits the check fails on such a line, and it stands under a mark — but for a
+ *  question, a note and what changed at no place of the plan, which ask no edit and are listed above it. */
 function unitLines(p, d) {
   const line = (l, pad) => `${pad}${l.sign} ${l.facet}: ${l.text}${l.facet === 'comments' && l.sign === '+' ? standsOn(p, d.name, l.text) : ''}`;
+  const owed = d.edits.length > 1 ? d.unclaimed.filter((l) => !['question', 'notes', 'beside'].includes(l.facet)) : [];
   return [
     ...d.edits.flatMap((e) => [`    edit: ${e.change.what ? `${e.change.what} — ` : ''}${e.change.why}${e.change.commits.length ? `  · git show ${e.change.commits.join(', ')}` : ''}`,
       ...(e.split ? [`      split from ${e.split.approved.piece}`, ...[['previously approved', e.split.approved], ['extracted into', e.split.extracted], ['remaining in', e.split.remaining]].flatMap(([label, scope]) =>
@@ -568,8 +570,8 @@ function unitLines(p, d) {
       ...(e.invalidAffects ?? []).map((problem) => `      INVALID: ${problem}`),
       ...e.lines.map((l) => line(l, '      ')),
     ]),
-    ...(d.edits.length > 1 && d.unclaimed.some((l) => l.facet !== 'question' && l.facet !== 'notes') ? ['    NAMED BY NO EDIT:'] : []),
-    ...d.unclaimed.map((l) => line(l, '    ')),
+    ...d.unclaimed.filter((l) => !owed.includes(l)).map((l) => line(l, '    ')),
+    ...(owed.length ? ['    NAMED BY NO EDIT:', ...owed.map((l) => line(l, '      '))] : []),
   ];
 }
 

@@ -143,7 +143,36 @@ describe('map brief', () => {
   });
 });
 
+/** A repository whose snapshot holds one plan, `example`, and what a verb of the map answers of it. */
+function planned(plan: Record<string, unknown>) {
+  const made = repository();
+  mkdirSync(join(made.root, 'cache/stories'), { recursive: true });
+  made.put('cache/map/narratives.json', JSON.stringify({ builtAt: '2026-01-01T00:00:00.000Z', inputs: {}, narratives: [], plans: [{
+    feature: 'example', approved: { approvedOn: '2026-01-01', base: 'abc12345', file: 'docs/features/example/plan.approved.json' },
+    doc: { file: 'docs/features/example/plan.md', title: 'Example', lead: [], lots: [], sections: [] }, pieces: [], groups: [], rules: [], moves: [], failures: [], delta: [], ...plan,
+  }] }));
+  const ask = (...args: string[]) => {
+    const asked = spawnSync(process.execPath, ['map.mjs', ...args], { cwd: made.root, encoding: 'utf8' });
+    expect(asked.status, asked.stderr).toBe(0);
+    return asked.stdout;
+  };
+  return { ...made, ask };
+}
+
 describe('map affected work', () => {
+  it('marks as named by no edit the lines that owe one, below the note and the lines beside, which owe none', () => {
+    const edit = (what: string) => ({ change: { what, why: 'Why.', commits: [] }, lines: [] });
+    const unit = (name: string, ...unclaimed: Array<{ facet: string; text: string }>) => ({ kind: 'piece', name, state: 'changed', reason: 'given', facets: [],
+      edits: [edit('One'), edit('Two')], unclaimed: unclaimed.map((l) => ({ sign: '+', ...l })) });
+    const note = { facet: 'notes', text: 'The trial runs on a copy.' };
+    const beside = { facet: 'beside', text: 'function src/read.ts in read — changed, and no place of the plan names it' };
+    const { ask } = planned({ delta: [unit('#listed', note, beside), unit('#owed', { facet: 'sites', text: 'changed src/read.ts in read — Skip plots.' }, note)] });
+    const [listed, owed] = ask('plan', 'example').split('changed piece #owed');
+    expect(listed).toContain(['    + notes: The trial runs on a copy.', `    + beside: ${beside.text}`].join('\n'));
+    expect(listed).not.toContain('NAMED BY NO EDIT');
+    expect(owed).toContain(['    + notes: The trial runs on a copy.', '    NAMED BY NO EDIT:', '      + sites: changed src/read.ts in read — Skip plots.'].join('\n'));
+  });
+
   it('prints affected annotations and complete split scopes with their approved and proposed behavior', () => {
     const { root, put } = repository();
     mkdirSync(join(root, 'cache/stories'), { recursive: true });
