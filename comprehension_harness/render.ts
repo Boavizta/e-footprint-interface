@@ -107,7 +107,7 @@ import { reviewHtml } from './review-answers';
 import { SourceIndex, type SourceSite } from './source-index';
 import type { Location, NarrativeKind, NarrativeScope, PlannedSite, Resolution, SourceReader, Story, StoryFrame, StoryHit, Stripped, SymbolContext, TestTitle } from './stack';
 import { affectedBehavior, approvalRefusal, assemblePlans, builtPlaceOf, idsToKeep, landingsToFreeze, markOf, type BuiltLanding, commentLineOf, commitBlocks, commitsNamed, editItems, filesNamed, findings, isOpenTest, isOwnNotice, namesFeature, isStoryOf, lotLeft, names, shared, siteLineOf, unexpected, type CommitBlock, type Crossing, type FrozenChain, type FunctionLines, BESIDE, NOTES, asksNoEdit, changedAway, REPRODUCTIONS, UNPLANNED, chainsToFreeze, fixedChains, isBuiltPlace, placesCrossed, reproductionKeyOf, reproductionLineOf, testLineOf, type PieceCommit, overArrivalBudget, overSentenceBudget, parseTag, pieceDocOf, pieceQuestion, planDocOf, reviewItems, waiverQuestion, writeAcceptedAnswers, type PointerTarget, replaceSlugRefs, scanJourneyCases, scanPlannedComments, scanTodos, todosByTier, TIERS, type FeatureDocs, type JourneyCase, type PlanBaseline, type DeltaLine, type PlanChange, type PlanSplit, type PlanFeedback, type PlanLot, type PlanMove, type ReviewItem, type UnitDelta, type Plan, type PlanGroup, type PlanSite, type PlanSection, type PlanPiece, type PlanTodo, type StaticSite } from './plan';
-import { commitsOfLines, hunkReader, readPieceCommits, type HunkReader } from './commits';
+import { commitsOfLines, hunkReader, readPieceCommits, textAt, type HunkReader } from './commits';
 import { buildBacklinks, describeEntry, markersFor, unresolvedDeclaredLooking, untracedEntries, type BacklinkIndex, type Marker, type PageEntry, type StepKeys } from './backlinks';
 
 export type { PlannedSite, Story, StoryFrame, StoryHit };
@@ -1174,12 +1174,13 @@ const STANDS_ON = /^\s*(?:@|#|\/\/|\/\*|\*|\[)/;
 /**
  * The functions of a file as a change is read into them (`FunctionLines`): the source index's, as the code
  * stands, each with the lines that stand directly on it (`STANDS_ON`) — a decorator is where a change of a
- * function is often written. None for a file the stack gives no function of.
+ * function is often written. None for a file the stack gives no function of. With `was`, the file's text as an
+ * older commit held it, the functions of that text.
  */
-function functionLines(file: string, index: SourceIndex): FunctionLines[] {
-  const functions = existsSync(join(ROOT, file)) ? index.functions(file) : [];
+function functionLines(file: string, index: SourceIndex, was?: string): FunctionLines[] {
+  const functions = was !== undefined ? index.functions(file, was) : existsSync(join(ROOT, file)) ? index.functions(file) : [];
   if (functions.length === 0) return [];
-  const text = readFileSync(join(ROOT, file), 'utf8').split('\n');
+  const text = (was ?? readFileSync(join(ROOT, file), 'utf8')).split('\n');
   return functions.map((f) => {
     let from = f.line;
     while (from > 1 && STANDS_ON.test(text[from - 2] ?? '')) from -= 1;
@@ -1203,12 +1204,15 @@ export function gainedSince(since: HunkReader, index: SourceIndex): NonNullable<
 }
 
 /** What a file changed at no place of a plan since the commit of its approval (`FeatureDocs.away`,
- *  `changedAway`): the difference is git's (`since`), the functions the source index's, both as the code
- *  stands at this render. */
-export function awaySince(since: HunkReader, feature: string, index: SourceIndex): NonNullable<FeatureDocs['away']> {
+ *  `changedAway`): the difference is git's (`since`), the functions the source index's, as the code stands at
+ *  this render and as that commit held the file, whose text `was` gives. */
+export function awaySince(since: HunkReader, feature: string, index: SourceIndex, was: (file: string) => string | null): NonNullable<FeatureDocs['away']> {
   return (file, named) => {
     const hunks = since(file);
-    return hunks ? changedAway(file, hunks, feature, named, functionLines(file, index)) : [];
+    if (!hunks) return [];
+    const functions = functionLines(file, index);
+    const before = functions.length ? was(file) : null;
+    return changedAway(file, hunks, feature, named, functions, before === null ? [] : functionLines(file, index, before));
   };
 }
 
@@ -1433,7 +1437,7 @@ export function derivePlans(stories: Story[], narratives: Narrative[], index: So
       if (!base) return docs;
       // Made here, for this render: the working tree moves between two renders of the local app.
       const since = hunkReader(base, ROOT);
-      return { ...docs, gained: gainedSince(since, index), away: awaySince(since, feature, index) };
+      return { ...docs, gained: gainedSince(since, index), away: awaySince(since, feature, index, (file) => textAt(base, file, ROOT)) };
     },
     layout,
   });

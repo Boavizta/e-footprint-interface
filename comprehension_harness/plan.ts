@@ -1620,16 +1620,19 @@ export interface FunctionLines {
  * What a file's difference since the approval changed at no place of the plan, as lines of `BESIDE`.
  *
  * Where the stack gives the file's functions, a change is read by its function: one that changed and that no
- * place names is listed. A function nested in one a place names is that place's, and is not. A line in no
- * function is not (an import, a constant: what a place brings with it). Nor is the helper of a place: a new
- * function that a line written in a function a place names, or in another such helper, names. A function is new when its name's line was written and no line taken off held its name: one
- * whose signature changed is not.
+ * place names is listed. A line written is read into the function that holds it as the code stands
+ * (`functions`), a line taken off into the one that held it when the plan was approved (`was`): what a removed
+ * function loses is its own, never the loss of the one under it. A function that no longer stands is listed
+ * as removed, unless a place names it, as the place that removes it does. A function nested in one a place
+ * names is that place's, and is not listed. Nor is a line in no function (an import, a constant: what a place
+ * brings with it), nor the helper of a place: a new function that a line written in a function a place names,
+ * or in another such helper, names. A function is new when the file held none of its name at the approval.
  *
  * Where it gives none (a template, a stylesheet), a place has no extent to read a change into: its tag stands
  * above what it changes, and nothing says how far down that goes. So only what is certain is listed: a change
  * above the first place of the file. A file that held no tag of the feature at the approval lists nothing.
  */
-export function changedAway(file: string, hunks: Hunk[], feature: string, named: ReadonlySet<string>, functions: FunctionLines[]): string[] {
+export function changedAway(file: string, hunks: Hunk[], feature: string, named: ReadonlySet<string>, functions: FunctionLines[], was: FunctionLines[]): string[] {
   if (functions.length === 0) {
     const tagged = hunks.flatMap((h) => h.removed.flatMap((text, i) => (text.includes(`${feature}#`) ? [h.was![0] + i] : [])));
     if (tagged.length === 0) return [];
@@ -1641,38 +1644,40 @@ export function changedAway(file: string, hunks: Hunk[], feature: string, named:
   // The innermost function that holds a line: the one whose name comes last and, of two named on one line,
   // the one that ends first. Two with one name line and one last line no line tells apart (a function that
   // returns a function, `const stepper = (field) => function moveFigure() {…}`): the last listed is taken.
-  const holder = (line: number) => {
-    const holding = functions.filter((f) => f.from <= line && line <= f.endLine);
+  const holder = (among: FunctionLines[], line: number) => {
+    const holding = among.filter((f) => f.from <= line && line <= f.endLine);
     const innermost = holding.filter((f) => !holding.some((g) => g.line > f.line || (g.line === f.line && g.endLine < f.endLine)));
     return innermost[innermost.length - 1] ?? null;
   };
+  const holders = (among: FunctionLines[], stretch: [number, number] | null) => (stretch ? Array.from({ length: stretch[1] - stretch[0] + 1 }, (_, i) => holder(among, stretch[0] + i)) : []).filter((f): f is FunctionLines => f !== null);
   // A place's function is the place's with what is nested in it, as it is when the place is read as built.
-  const ofAPlace = (f: FunctionLines) => functions.some((g) => named.has(g.fn) && g.from <= f.from && f.endLine <= g.endLine);
-  const touched = new Map<FunctionLines, Hunk[]>();
-  for (const h of hunks) {
-    const lines = h.now ? Array.from({ length: h.now[1] - h.now[0] + 1 }, (_, i) => h.now![0] + i) : [h.at.now, h.at.now + 1];
-    const holders = new Set(lines.map(holder).filter((f): f is FunctionLines => f !== null));
-    // Lines that went between two functions belong to neither.
-    if (h.now === null && holders.size > 1) continue;
-    for (const f of holders) touched.set(f, [...(touched.get(f) ?? []), h]);
+  const ofAPlace = (among: FunctionLines[], f: FunctionLines) => among.some((g) => named.has(g.fn) && g.from <= f.from && f.endLine <= g.endLine);
+  // A function that lost lines changed if one of its name still stands, and went if none does.
+  const touched = new Set(hunks.flatMap((h) => holders(functions, h.now)));
+  const gone = new Set<FunctionLines>();
+  for (const f of hunks.flatMap((h) => holders(was, h.was))) {
+    const stands = functions.find((g) => g.fn === f.fn);
+    if (stands) touched.add(stands);
+    else gone.add(f);
   }
   const names = (f: FunctionLines) => new RegExp(`\\b${f.fn.split('.').pop()!.replace(/[^A-Za-z0-9_]/g, '\\$&')}\\b`);
-  const isNew = (f: FunctionLines) => hunks.some((h) => h.now !== null && h.now[0] <= f.line && f.line <= h.now[1]) && !hunks.some((h) => h.removed.some((text) => names(f).test(text)));
+  const isNew = (f: FunctionLines) => !was.some((g) => g.fn === f.fn);
   // The lines written, each with the function it was written in.
-  const written = hunks.flatMap((h) => h.added.map((text, i) => ({ text, in: holder(h.now![0] + i) })));
+  const written = hunks.flatMap((h) => h.added.map((text, i) => ({ text, in: holder(functions, h.now![0] + i) })));
   // The helpers of the places: found from the functions the places name, then from the helpers found.
-  const others = [...touched.keys()].filter((f) => !ofAPlace(f));
+  const others = [...touched].filter((f) => !ofAPlace(functions, f));
   const helpers = new Set<FunctionLines>();
   for (let found = true; found;) {
     found = false;
     for (const f of others) {
       if (helpers.has(f) || !isNew(f)) continue;
-      if (!written.some((w) => w.in !== null && w.in !== f && (ofAPlace(w.in) || helpers.has(w.in)) && names(f).test(w.text))) continue;
+      if (!written.some((w) => w.in !== null && w.in !== f && (ofAPlace(functions, w.in) || helpers.has(w.in)) && names(f).test(w.text))) continue;
       helpers.add(f);
       found = true;
     }
   }
-  return others.filter((f) => !helpers.has(f)).sort((a, b) => a.line - b.line).map((f) => `function ${file} in ${f.fn} — ${isNew(f) ? 'new' : 'changed'}, and no place of the plan names it`);
+  const told = (list: FunctionLines[], how: (f: FunctionLines) => string) => [...list].sort((a, b) => a.line - b.line).map((f) => `function ${file} in ${f.fn} — ${how(f)}, and no place of the plan names it`);
+  return [...told(others.filter((f) => !helpers.has(f)), (f) => (isNew(f) ? 'new' : 'changed')), ...told([...gone].filter((f) => !ofAPlace(was, f)), () => 'removed')];
 }
 
 /** The functions the places of a plan name in each file: those still planned, those built, those taken back,

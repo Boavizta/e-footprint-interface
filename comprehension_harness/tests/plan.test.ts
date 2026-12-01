@@ -1716,9 +1716,9 @@ describe('a plan being implemented', () => {
 describe('what a file changed at no place of the plan', () => {
   const wrote = (from: number, to: number, added: string[] = []): Hunk => ({ was: null, now: [from, to], at: { old: from - 1, now: from }, removed: [], added });
   const took = (oldFrom: number, oldTo: number, after: number, removed: string[] = []): Hunk => ({ was: [oldFrom, oldTo], now: null, at: { old: oldFrom, now: after }, removed, added: [] });
-  // Three functions: a decorator stands on the second, and the third is new.
+  // Three functions: a decorator stands on the second, and the third is new: the approval's commit held two.
   const FUNCTIONS: FunctionLines[] = [{ fn: 'read', from: 10, line: 10, endLine: 20 }, { fn: 'Cart.save', from: 23, line: 24, endLine: 30 }, { fn: 'whole_lines', from: 33, line: 33, endLine: 36 }];
-  const away = (hunks: Hunk[], named: string[] = ['read']) => changedAway('src/reader.py', hunks, 'demo', new Set(named), FUNCTIONS);
+  const away = (hunks: Hunk[], named: string[] = ['read'], was = FUNCTIONS.slice(0, 2)) => changedAway('src/reader.py', hunks, 'demo', new Set(named), FUNCTIONS, was);
 
   it('reads a change by its function: one no place names is listed, one a place names is not', () => {
     expect(away([wrote(12, 13)])).toEqual([]);
@@ -1730,10 +1730,10 @@ describe('what a file changed at no place of the plan', () => {
     expect(away([took(27, 28, 26)])).toEqual(['function src/reader.py in Cart.save — changed, and no place of the plan names it']);
     // A function inside another is the one a line of it is read into: the place names it, not what holds it.
     const nested: FunctionLines[] = [{ fn: 'guard', from: 40, line: 40, endLine: 46 }, { fn: 'guard.<locals>.wrapper', from: 41, line: 41, endLine: 45 }];
-    expect(changedAway('src/reader.py', [wrote(45, 45)], 'demo', new Set(['guard.<locals>.wrapper']), nested)).toEqual([]);
-    expect(changedAway('src/reader.py', [wrote(46, 46)], 'demo', new Set(['guard.<locals>.wrapper']), nested)).toEqual(['function src/reader.py in guard — changed, and no place of the plan names it']);
+    expect(changedAway('src/reader.py', [wrote(45, 45)], 'demo', new Set(['guard.<locals>.wrapper']), nested, nested)).toEqual([]);
+    expect(changedAway('src/reader.py', [wrote(46, 46)], 'demo', new Set(['guard.<locals>.wrapper']), nested, nested)).toEqual(['function src/reader.py in guard — changed, and no place of the plan names it']);
     // What is nested in the function a place names is the place's: the fix can stand in an inner function.
-    expect(changedAway('src/reader.py', [wrote(45, 45)], 'demo', new Set(['guard']), nested)).toEqual([]);
+    expect(changedAway('src/reader.py', [wrote(45, 45)], 'demo', new Set(['guard']), nested, nested)).toEqual([]);
   });
 
   it('reads a change of a function named on the line of the one that returns it as the one a place names', () => {
@@ -1741,15 +1741,15 @@ describe('what a file changed at no place of the plan', () => {
     const returned: FunctionLines[] = [{ fn: 'stepper', from: 50, line: 50, endLine: 56 }, { fn: 'moveFigure', from: 50, line: 50, endLine: 56 }];
     const resigned: Hunk = { was: [50, 50], now: [50, 50], at: { old: 50, now: 50 }, removed: ['const stepper = (field) => function moveFigure(next: number) {'], added: ['const stepper = (field) => function moveFigure(next: number | null) {'] };
     const change = [resigned, wrote(53, 54)];
-    expect(changedAway('src/card.tsx', change, 'demo', new Set(['moveFigure']), returned)).toEqual([]);
-    expect(changedAway('src/card.tsx', change, 'demo', new Set(['stepper']), returned)).toEqual([]);
+    expect(changedAway('src/card.tsx', change, 'demo', new Set(['moveFigure']), returned, returned)).toEqual([]);
+    expect(changedAway('src/card.tsx', change, 'demo', new Set(['stepper']), returned, returned)).toEqual([]);
     // No place names either: listed once, under the inner one.
-    expect(changedAway('src/card.tsx', change, 'demo', new Set(), returned)).toEqual(['function src/card.tsx in moveFigure — changed, and no place of the plan names it']);
+    expect(changedAway('src/card.tsx', change, 'demo', new Set(), returned, returned)).toEqual(['function src/card.tsx in moveFigure — changed, and no place of the plan names it']);
     // An outer function that goes on after the one it holds is told apart by its last line.
     const longer: FunctionLines[] = [{ fn: 'outer', from: 50, line: 50, endLine: 58 }, { fn: 'inner', from: 50, line: 50, endLine: 56 }];
-    expect(changedAway('src/card.tsx', [wrote(53, 53)], 'demo', new Set(), longer)).toEqual(['function src/card.tsx in inner — changed, and no place of the plan names it']);
-    expect(changedAway('src/card.tsx', [wrote(53, 53)], 'demo', new Set(['outer']), longer)).toEqual([]);
-    expect(changedAway('src/card.tsx', [wrote(57, 57)], 'demo', new Set(['inner']), longer)).toEqual(['function src/card.tsx in outer — changed, and no place of the plan names it']);
+    expect(changedAway('src/card.tsx', [wrote(53, 53)], 'demo', new Set(), longer, longer)).toEqual(['function src/card.tsx in inner — changed, and no place of the plan names it']);
+    expect(changedAway('src/card.tsx', [wrote(53, 53)], 'demo', new Set(['outer']), longer, longer)).toEqual([]);
+    expect(changedAway('src/card.tsx', [wrote(57, 57)], 'demo', new Set(['inner']), longer, longer)).toEqual(['function src/card.tsx in outer — changed, and no place of the plan names it']);
   });
 
   it('leaves out a line in no function, and the helper of a place: a new function its function now names', () => {
@@ -1758,16 +1758,31 @@ describe('what a file changed at no place of the plan', () => {
     expect(away([wrote(12, 12, ['    return whole_lines(text)']), helper])).toEqual([]);
     // A helper's helper is one too: found from the helper.
     const second: FunctionLines = { fn: 'strip', from: 38, line: 38, endLine: 39 };
-    expect(changedAway('src/reader.py', [wrote(12, 12, ['    return whole_lines(text)']), wrote(33, 36, ['def whole_lines(text):', '    return strip(text)', '', '']), wrote(38, 39, ['def strip(text):', '    return text'])], 'demo', new Set(['read']), [...FUNCTIONS, second])).toEqual([]);
+    expect(changedAway('src/reader.py', [wrote(12, 12, ['    return whole_lines(text)']), wrote(33, 36, ['def whole_lines(text):', '    return strip(text)', '', '']), wrote(38, 39, ['def strip(text):', '    return text'])], 'demo', new Set(['read']), [...FUNCTIONS, second], FUNCTIONS.slice(0, 2))).toEqual([]);
     // No function a place names calls it: it is listed, as new — named by a line in no function, or by a
     // function no place names, which is listed with it.
     const listed = 'function src/reader.py in whole_lines — new, and no place of the plan names it';
     expect(away([wrote(12, 12, ['    return text']), helper])).toEqual([listed]);
     expect(away([wrote(3, 3, ['READERS = [whole_lines]']), helper])).toEqual([listed]);
     expect(away([wrote(26, 26, ['    return whole_lines(text)']), helper])).toEqual(['function src/reader.py in Cart.save — changed, and no place of the plan names it', listed]);
-    // A function whose signature changed is no new function: a line taken off held its name.
+    // A function whose signature changed is no new function: the approval's commit held one of its name.
     const resigned: Hunk = { was: [33, 33], now: [33, 33], at: { old: 33, now: 33 }, removed: ['def whole_lines(text):'], added: ['def whole_lines(text, width):'] };
-    expect(away([wrote(12, 12, ['    return whole_lines(text, 3)']), resigned])).toEqual(['function src/reader.py in whole_lines — changed, and no place of the plan names it']);
+    expect(away([wrote(12, 12, ['    return whole_lines(text, 3)']), resigned], ['read'], FUNCTIONS)).toEqual(['function src/reader.py in whole_lines — changed, and no place of the plan names it']);
+  });
+
+  it('reads a line taken off into the function that held it when the plan was approved', () => {
+    // The approval's commit held `Cart.total` above `Cart.save`, a decorator on each and a blank line between.
+    const was: FunctionLines[] = [FUNCTIONS[0], { fn: 'Cart.total', from: 23, line: 24, endLine: 28 }, { fn: 'Cart.save', from: 30, line: 31, endLine: 37 }];
+    // It went whole, with the blank line under it: `Cart.save` now stands right under where its lines were.
+    const removal = took(23, 29, 22);
+    expect(away([removal], ['read'], was)).toEqual(['function src/reader.py in Cart.total — removed, and no place of the plan names it']);
+    // The place that removes a function names it.
+    expect(away([removal], ['read', 'Cart.total'], was)).toEqual([]);
+    // A line that went between two functions was neither's.
+    expect(away([took(29, 29, 22)], ['read'], was)).toEqual([]);
+    // The last lines of a function that still stands were its own, though no line of it stands under them.
+    const longer: FunctionLines[] = [FUNCTIONS[0], { fn: 'Cart.save', from: 23, line: 24, endLine: 32 }];
+    expect(away([took(31, 32, 30)], ['read'], longer)).toEqual(['function src/reader.py in Cart.save — changed, and no place of the plan names it']);
   });
 
   it('where the file has no function, lists what changed above its first place, and nothing it cannot tell', () => {

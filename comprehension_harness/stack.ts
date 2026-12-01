@@ -237,8 +237,10 @@ export interface SourceReader {
   around(site: RawSite): Around | null;
   /** Optional. The named functions of `file`, each with the line its name is on and its last line; none for a
    *  file the stack does not read. What a place of a plan is once it is code, and what a change is in: a stack
-   *  that gives none has its places and its changes read by their file. */
-  functions?(file: string): Array<{ fn: string; line: number; endLine: number }>;
+   *  that gives none has its places and its changes read by their file. With `text`, the functions of that
+   *  text and not of the file as it stands: the file as the commit of an approval held it, which is where the
+   *  lines a lot took off are read. */
+  functions?(file: string, text?: string): Array<{ fn: string; line: number; endLine: number }>;
   /** A reader of the source as it is now, reusing what it can of this one (a live page re-renders at each save). */
   fresh(): SourceReader;
 }

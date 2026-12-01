@@ -7,7 +7,8 @@
  * name is found in the order the contract gives, and the reason said when it is not; and that a document of
  * another shape is refused, never read in part.
  */
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -240,5 +241,28 @@ describe('a stack\'s command', () => {
 
   it('is refused when what it prints is not JSON', () => {
     expect(() => openJsonSource(print(join(SHOP, PRICING)), SHOP, isSource)).toThrow(/printed is not JSON/);
+  });
+
+  it('is given a text that is not the checkout\'s for the functions of it, once a text', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'comprehension-source-'));
+    // Here in Node: the document, or after `--functions <file>` a function per line of the text on its input.
+    const command = ['node', '-e', `
+      const fs = require('node:fs');
+      const [asked, file] = process.argv.slice(1);
+      if (asked !== '--functions') process.stdout.write(fs.readFileSync(${JSON.stringify(INDEX)}, 'utf8'));
+      else {
+        fs.appendFileSync('asked', file + '\\n');
+        process.stdout.write(JSON.stringify(fs.readFileSync(0, 'utf8').split('\\n').map((fn, i) => ({ fn, line: i + 1, column: 1, endLine: i + 1 }))));
+      }`, '--'];
+    try {
+      const source = openJsonSource(command, dir, isSource);
+      expect(source.functions!(PRICING, 'with_tax\nold_price')).toEqual([{ fn: 'with_tax', line: 1, endLine: 1 }, { fn: 'old_price', line: 2, endLine: 2 }]);
+      expect(source.functions!(PRICING).map((f) => f.fn)).toEqual(['with_tax', 'round_price']);
+      // An older commit's file does not change: the reader of the source as it is now does not ask again.
+      expect(source.fresh().functions!(PRICING, 'with_tax\nold_price')).toHaveLength(2);
+      expect(readFileSync(join(dir, 'asked'), 'utf8')).toBe(`${PRICING}\n`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

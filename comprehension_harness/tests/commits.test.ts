@@ -149,5 +149,8 @@ describe('hunkReader', () => {
     write('zero', 'one', 'cap', 'three');
     expect(commits.hunkReader(base, repo)(FILE)![1]).toEqual({ was: [2, 2], now: [3, 3], at: { old: 2, now: 3 }, removed: ['two'], added: ['cap'] });
     expect(commits.hunkReader('0000000000000000000000000000000000000000', repo)(FILE)).toBeNull();
+    // The file as the approval's commit held it, which a line taken off is read into; none where it held none.
+    expect(commits.textAt(base, FILE, repo)).toBe('one\ntwo\nthree\n');
+    expect(commits.textAt(base, 'nowhere.ts', repo)).toBeNull();
   });
 });

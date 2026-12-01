@@ -426,11 +426,14 @@ the code.
 **What a lot changed at no place of the plan, in a file the plan names, is listed and asks
 nothing.** A ripple and a small extraction are common and sound: the reviewer is shown them, with
 the piece, and an edit names one (`→ code <fragment>`) only when it is a decision. In code it is a
-function that changed and that no place names. What is nested in a place's function is that
-place's, and the function a comment's `built` call stands in is one its place names; a line in no
-function, as an import, and a new function that a line written elsewhere names are left out. A file
-with no function, as a template, lists only what is certain: a change above its first place, since
-a tag stands above what it changes and nothing says how far down that goes.
+function that no place names, and that changed, is new or was removed. A line written is read
+into the function that holds it, a line taken off into the one that held it when the plan was
+approved: a function that goes, as one a `planned.remove` names, takes its own lines, and the
+function under it lost nothing. What is nested in a place's function is that place's, and the
+function a comment's `built` call stands in is one its place names; a line in no function, as an
+import, and a new function that a line written elsewhere names are left out. A file with no
+function, as a template, lists only what is certain: a change above its first place, since a tag
+stands above what it changes and nothing says how far down that goes.
 
 ## Implementing a piece
 

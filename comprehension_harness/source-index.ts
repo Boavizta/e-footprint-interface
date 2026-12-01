@@ -140,9 +140,10 @@ export class SourceIndex {
   sourceFile(token: string): string | null { return this.reader.sourceFile(token); }
   around(site: RawSite): Around | null { return this.reader.around(site); }
 
-  /** The named functions of a file, by the line of their name; none where the stack gives none. */
-  functions(file: string): Array<{ fn: string; line: number; endLine: number }> {
-    return [...(this.reader.functions?.(file) ?? [])].sort((a, b) => a.line - b.line);
+  /** The named functions of a file, by the line of their name; none where the stack gives none. With `text`,
+   *  those of that text: the file as an older commit held it. */
+  functions(file: string, text?: string): Array<{ fn: string; line: number; endLine: number }> {
+    return [...(this.reader.functions?.(file, text) ?? [])].sort((a, b) => a.line - b.line);
   }
 
   /** The line the name of the function `fn` of `file` is on, and its last line; null when the file holds no

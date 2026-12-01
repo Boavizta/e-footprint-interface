@@ -160,7 +160,7 @@ row.
 | The same with no site | For a name `plan.md`, a test title or a page of rules gives: in the files named beside it, else unique across the source, else nearest to the piece's places | Same |
 | Where a function uses a symbol | The first line of a function (by `file` and `fn`) referring to the symbol declared at a place: "Open call" | Same |
 | What a declared name is shaped like | A pattern: a token of a sentence, or of a page of rules, that has that shape and resolves to nothing is flagged | The language's own styles |
-| The functions of a file | Each with the line its name is on and its last line. Optional: without it a place of a plan, and a change a lot made, are read by their file, not by their function | From `functions` |
+| The functions of a file | Each with the line its name is on and its last line. Optional: without it a place of a plan, and a change a lot made, are read by their file, not by their function. Asked too of a text that is not the checkout's, the file as the commit of an approval held it: a line a lot took off is read into the function that held it then | From `functions` |
 | The function around a site | The nearest named function, its first and last line, who refers to it and what it calls, each marked as holding a `narrate` or not (`map step`, `map around`) | Candidates in both |
 
 Symbol resolution and the static "Open call" lookup accept a source context (`SymbolContext`:
@@ -218,7 +218,9 @@ source by the test.
 - A site of a template has `"fn": "(template)"`, in a story too, and its file lists nothing but
   its sites.
 - `functions`: every named function, with the line its name is on. A site or a local belongs to
-  the functions whose lines hold it.
+  the functions whose lines hold it. Given `--functions <file>` and a text on its input, the
+  command prints this table alone, for that text: an older commit's file, held to no rule of
+  the calls.
 - `declarations` are the top-level ones; `locals` every other one (a parameter, a variable, an
   inner function, a method, a field).
 - `imports` and `uses` give the declaration a name refers to, as far as the stack can tell; a

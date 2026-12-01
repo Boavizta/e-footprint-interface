@@ -112,6 +112,15 @@ export function readPieceCommits(feature: string, base: string | null, cwd: stri
   };
 }
 
+/** A file's text as `commit` held it; null where it held no such file, and where git cannot read that commit. */
+export function textAt(commit: string, file: string, cwd: string): string | null {
+  try {
+    return execFileSync('git', ['show', `${commit}:${file}`], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return null;
+  }
+}
+
 /** A file's difference from the commit of an approval to the working tree; null where git cannot read that commit. */
 export type HunkReader = (file: string) => Hunk[] | null;
 
