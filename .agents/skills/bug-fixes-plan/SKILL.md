@@ -82,7 +82,9 @@ alternatives, in a clause each.
   lands at. In a template it is a tag; where no line runs, a comment. Its tag names the place,
   `<feature>#<slug>:<place>`, a short name of its own within the piece
   (`workflow-formats.md` § "A site"): the fix leaves a `built` call of that tag there. An
-  evidence call names none.
+  evidence call names none. New code that cannot be a shell, because the product would reach it
+  (a hook found by its name, an override of a method that exists), is a comment where the code
+  will stand, which names its place the same way.
 - **Each line the bug shows at and the fix does not change is an evidence call**: what is seen
   there today, with its watch. It marks no change, so it
   stands where the cause is even when the fix is elsewhere, and it goes with the fix.
