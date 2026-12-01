@@ -145,6 +145,10 @@ holds), a **change of the plan**, or **quality**, classed `EVIDENT-FIX` or
 - **A call on thin ground** (the plan is silent and it leans on the user's intent) is made the
   most reversible way and asked as a `To confirm:` in its piece. Only a call that cannot be made
   reversibly parks the lot.
+- **A defect outside the plan is not fixed in the lot.** Code that no place names, wrong before
+  the lot or widened by it, goes to the gates file under "Found on the way". It is
+  a `To confirm:` only where the lot's own places are in question. A regression the lot itself
+  introduces, on a path that worked, is the lot's to fix.
 - Anything that would cross `repository.md` § "Autonomy" becomes a post-run operation in the
   gates file.
 
@@ -231,6 +235,7 @@ session reads verdicts from it. It is committed with the run and leaves with the
 ## Evidence              ← per evidence gate: which reading the next work needs, and a slot to paste it
 ## Watch in normal use   ← the trigger moment and what to observe; no planned effort
 ## Parked                ← a lot, what was tried, what a person must decide or supply
+## Found on the way      ← a defect outside the plan: what was seen, how it was confirmed (run or read), what the lot changed of it. It goes to `bug-fixes` or to the backlog on the user's word
 ## Leads for the global review   ← per lot, from its reviewer, each with its file; struck once settled, with the commit or the reason
 ## End-of-run gate       ← the full suite and the build; a red suite's diagnosis
 ## Spend                 ← the ledger's summary, verbatim, and two sentences at most
