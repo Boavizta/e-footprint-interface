@@ -549,6 +549,14 @@ describe('a bug', () => {
     expect([...lines]).toEqual([]);
   });
 
+  it('reads a built place as its clause: what its call expected went with the call', () => {
+    const clause = { change: 'changed', file: 'src/a.ts', fn: 'fn', clause: 'cut happens.' };
+    expect(plan.builtPlaceOf("changed src/a.ts in fn — cut happens. ⇒ {'due': total - card} ⇒ distinct id")).toEqual(clause);
+    expect(plan.builtPlaceOf(plan.siteLineOf({ ...evidence(null), change: 'changed' }))).toEqual(clause);
+    expect(plan.builtPlaceOf(plan.siteLineOf({ ...evidence(null, null), change: 'changed', distinct: ['id'] }))).toEqual(clause);
+    expect(plan.builtPlaceOf(plan.siteLineOf({ ...evidence(null, null), change: 'changed' }))).toEqual(clause);
+  });
+
   it('holds a reproduction to the body it was approved with, once it passes too: one edited since says why', () => {
     const MD = '# P\n\n## #cut\n\nCuts.\n\n## Delivery\n\n- **a** #cut — why\n';
     const failing = { ...reproduction(), body: 'aaa111' };

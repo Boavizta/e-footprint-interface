@@ -2459,12 +2459,12 @@ function builtLinesHtml(piece: PlanPiece, plan: Plan, index: SourceIndex, tests 
   const row = (mark: string, where: string, clause: string, declaration = '') => `<div class="pline built"${declaration}><span class="mark done">${mark}</span><span class="where">${where}</span><span class="clause">${clause}</span></div>`;
   const rows: string[] = [];
   for (const line of piece.built.sites) {
-    const m = /^(changed|added|removed) (\S+) in (\S+) — (.*)$/.exec(line);
+    const m = builtPlaceOf(line);
     if (!m) continue;
-    const at = markOf(piece, line) ?? functionPlace(index, m[2], m[3]);
+    const at = markOf(piece, line) ?? functionPlace(index, m.file, m.fn);
     const place = Object.keys(piece.ids).find((id) => piece.ids[id] === line);
     const anchor = changeRow({ feature: plan.feature, slug: piece.slug, place });
-    rows.push(row('built', `${at ? placeLink(at.file, at.line, at.column) : file(m[2])} <code>${esc(m[3])}</code>${placeId(Object.keys(piece.ids).find((place) => piece.ids[place] === line))}${m[1] === 'added' ? ' <span class="badge">new function</span>' : ''}`, inline(m[4]), (m[1] === 'added' ? declarationRow(m[2], m[3]) : '') + anchor));
+    rows.push(row('built', `${at ? placeLink(at.file, at.line, at.column) : file(m.file)} <code>${esc(m.fn)}</code>${placeId(Object.keys(piece.ids).find((place) => piece.ids[place] === line))}${m.change === 'added' ? ' <span class="badge">new function</span>' : ''}`, inline(m.clause), (m.change === 'added' ? declarationRow(m.file, m.fn) : '') + anchor));
   }
   for (const line of piece.built.comments) {
     const m = /^(changes|removes) (\S+) — (.*)$/.exec(line);

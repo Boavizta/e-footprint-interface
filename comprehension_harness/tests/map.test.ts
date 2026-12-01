@@ -93,6 +93,28 @@ describe('map spec and optional screen journeys', () => {
   });
 });
 
+describe('map brief of a built piece', () => {
+  it('prints a place that is code as its clause, without what its planned call expected', () => {
+    const { root, put } = repository();
+    mkdirSync(join(root, 'cache/stories'), { recursive: true });
+    put('cache/map/narratives.json', JSON.stringify({ builtAt: '2026-01-01T00:00:00.000Z', inputs: {}, narratives: [], plans: [{
+      feature: 'example', approved: { approvedOn: '2026-01-01', base: 'abc12345', file: 'docs/features/example/plan.approved.json' },
+      doc: { file: 'docs/features/example/plan.md', title: 'Example', lead: [], lots: [], sections: [] }, groups: [], rules: [], moves: [], failures: [], delta: [],
+      pieces: [{
+        slug: 'cut', doc: { what: 'Cuts.', why: [], notes: [] }, bug: null, decidedIn: [], sites: [], statics: [], todos: [], sql: [], commits: [],
+        built: {
+          sites: ["changed src/due.ts in due — The amount due loses the card. ⇒ {'due': 6} ⇒ distinct id", "evidence src/due.ts in due — The card is not deducted. ⇒ {'due': total - card}"],
+          comments: ['changes docs/due.md — The page says a card ⇒ a deduction.'],
+        },
+      }],
+    }] }));
+    const asked = spawnSync(process.execPath, ['map.mjs', 'brief', 'example#cut'], { cwd: root, encoding: 'utf8' });
+    expect(asked.status, asked.stderr).toBe(0);
+    expect(asked.stdout).toContain(['    built       src/due.ts in due — The amount due loses the card.', '    built       docs/due.md — The page says a card ⇒ a deduction.',
+      "    evidence    src/due.ts in due — The card is not deducted. ⇒ {'due': total - card}  · gone with the fix"].join('\n'));
+  });
+});
+
 
 describe('map affected work', () => {
   it('prints affected annotations and complete split scopes with their approved and proposed behavior', () => {

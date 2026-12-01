@@ -355,7 +355,8 @@ function pieceText(plan, piece, code, whole = false, printed = new Map()) {
   const commits = piece.commits.map((c) => c.sha.slice(0, 8)).join(', ');
   const builtLine = everBuilt.length || piece.commits.length
     ? [`  built: ${plural(builtLines.length, 'place')}${piece.todos.length > toWrite ? `, ${plural(piece.todos.length - toWrite, 'test')} written` : ''} — ${commits ? `git show ${commits}` : 'no commit names the piece'}`,
-      ...builtLines.map((line) => `    built       ${line.replace(/^(?:changed|changes) /, '')}`),
+      // A place that is code is its clause: what its `planned` call expected went with the call, and is watched by nothing.
+      ...builtLines.map((line) => `    built       ${line.replace(/^((?:changed|added|removed) \S+ in \S+ — .*?) ⇒ .*$/, '$1').replace(/^(?:changed|changes) /, '')}`),
       ...goneEvidence.map((line) => `    evidence    ${line.slice('evidence '.length)}  · gone with the fix`),
       ...takenBack.map((line) => `    TAKEN BACK  ${line.replace(/^(?:changed|changes) /, '')}  · read as built, and is not: its "Changed:" says why`)]
     : [];

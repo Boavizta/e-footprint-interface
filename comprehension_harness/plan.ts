@@ -279,9 +279,10 @@ export function idsToKeep(piece: Pick<PlanPiece, 'sites' | 'built' | 'ids'>): Re
 export const takesAnId = (site: Pick<PlanSite, 'change'>) => site.change === 'changed' || site.change === 'added';
 
 /** A built place, read off its line as approved: `<change> <file> in <function> — <clause>`. Null for a line
- *  of another form. */
+ *  of another form. What the line holds after the clause (`siteLineOf`) is no part of the place: its `planned`
+ *  call expected it of a watch that went with the call, and the frozen chain tells it against what was seen. */
 export function builtPlaceOf(line: string): { change: 'changed' | 'added' | 'removed'; file: string; fn: string; clause: string } | null {
-  const m = /^(changed|added|removed) (\S+) in (\S+) — (.*)$/.exec(line);
+  const m = /^(changed|added|removed) (\S+) in (\S+) — (.*?)(?: ⇒ .*)?$/.exec(line);
   return m ? { change: m[1] as 'changed' | 'added' | 'removed', file: m[2], fn: m[3], clause: m[4] } : null;
 }
 

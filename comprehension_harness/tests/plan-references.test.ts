@@ -408,6 +408,19 @@ describe('references to declarations introduced by a plan', () => {
     }
   });
 
+  it('draws a built place as its clause: what it expected is the frozen chain\'s to tell, against what was seen', () => {
+    const { plan, index } = example();
+    const piece = plan.pieces.find((p) => p.slug === 'deduct-the-card')!;
+    const place = { change: 'changed' as const, file: FILE, fn: 'pay', sentence: 'The amount due loses the balance.', expect: "{'due': 6}", distinct: [] };
+    piece.sites = [];
+    piece.built.sites = [`changed ${FILE} in pay — The amount due loses the balance. ⇒ {'due': 6}`];
+    piece.frozen = [{ file: 'tests/test_checkout.py', title: 'the amount due loses the balance', failure: null, crossed: [{ ...place, crossings: [{ watch: { due: 10 }, expect: { due: 6 } }] }] }];
+    for (const html of [renderPlanPage(plan, [], [], index), renderDeliveryPage(plan, [], index)]) {
+      expect(html).toContain('<span class="pair wrong"><span class="k">due</span> <code>10</code> <span class="should">should be <code>6</code></span></span>');
+      expect(html).toMatch(/<div class="pline built"[^>]*><span class="mark done">built<\/span><span class="where">.*?<\/span><span class="clause">The amount due loses the balance\.<\/span><\/div>/);
+    }
+  });
+
   it('does not add inert markers when the delivery has no declaration row yet', () => {
     const { plan, index } = example();
     plan.pieces[0].doc!.what = 'Use `refund`.';
