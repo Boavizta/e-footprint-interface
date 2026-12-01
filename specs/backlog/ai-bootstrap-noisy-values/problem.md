@@ -9,9 +9,10 @@ The production model (zai-glm-5-3-flash) sometimes writes noise into a value, as
 value of a field the builder snaps to a short list is not refused: it falls back to a default, and the modeling is
 built wrong.
 
-- The answer recorded as `specs/features/bug-fixes-2026-11/diagnostics/evidence/garbled-keys-truncated-server.json`
-  writes `"network": "momentsbile"` for the usage pattern "Browse Poland" (line 221), smartphone visits whose comment
-  says "assumed on mobile network". Mobile was meant.
+- The recorded answer writes `"network": "momentsbile"` for the usage pattern "Browse Poland" (line 221),
+  smartphone visits whose comment says "assumed on mobile network". Mobile was meant.
+  Retrieve it with
+  `git show f1e2ee2e:specs/features/bug-fixes-2026-11/diagnostics/evidence/garbled-keys-truncated-server.json`.
 - [`_Shared.network`](../../../model_builder/application/ai_bootstrap/dsl.py) (`dsl.py:418-426`) finds no entry for
   it in `NETWORK_ALIASES` (`dsl.py:377-382`), takes `wifi` and records `Resolution("network", "momentsbile", "wifi",
   "fallback")`. The summary lists it under "Changes made to the AI answer", but nothing tells the user it is wrong,

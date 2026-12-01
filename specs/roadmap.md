@@ -41,12 +41,6 @@ the gates of [`features/ai-bootstrap-edge/gates.md`](features/ai-bootstrap-edge/
 The AI assistance roadmap orders what follows: asynchronous AI provider I/O, Boavizta-owned API credentials
 and the provider contract, then stronger models for Web + edge descriptions.
 
-### November AI bootstrap bug fixes — implemented and reviewed
-
-The [November batch](features/bug-fixes-2026-11/README.md) repairs recoverable answers and asks for one
-correction when an answer still fails. The [gates](features/bug-fixes-2026-11/gates.md) track verification
-before deployment.
-
 ### Public modeling sharing — specification reviewed, implementation pending
 
 The [reviewed spec](features/public-model-sharing/spec.html) and
@@ -68,6 +62,15 @@ historical baseline. This extends the library's existing upgrade-time drift visu
 The class-based `builders/timeseries` objects (form-input-driven, editable in the interface) currently cover exponential growth, constant recurrent values, and the shipped recurrent-quantities weekly-pattern builder, while the richer functional helpers in the library's `time_builders` module (linear growth, sinusoidal/daily fluctuation, calendar/frequency, from-list) are not available as editable objects. Unify them: expose the `time_builders` patterns as form-input objects (with a `form_inputs` attribute) so any usage series can be built and edited in the interface. Origin: EcoScan feedback (`user_research/2026-05-19-ecoscan.md`); the library tutorial already covers timeseries discoverability in the meantime.
 
 ## Mid-term horizon
+
+### Reference model snapshots — sync with the next library pin
+
+The default reference system and the `ai_chatbot`, `genai_video`, and `iot_industrial` snapshots
+declare efootprint 27.1.0. With the editable 27.2.0 library, the version assertion and all three
+round-trip tests fail on that field alone. Refresh the snapshots against the intended library
+version and rerun `test_efootprint_version.py` and `test_intro_examples_load_and_compute.py`.
+The original gate is available via
+`git show f1e2ee2e:specs/features/bug-fixes-2026-11/gates.md`.
 
 ### Clean Architecture refactoring — draft kickoff
 

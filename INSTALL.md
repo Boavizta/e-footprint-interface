@@ -170,8 +170,11 @@ MISTRAL_API_KEY=<your Mistral API key>
 ```
 
 The interface always uses `zai-glm-5-3-flash` through Mistral with JSON output, low reasoning effort, a 16,000-token
-limit, a 45-second request timeout and no SDK retries. The feature is off by default. Local CLI evaluation has separate
-developer-provider and retry options; see [`ai_sandbox/README.md`](ai_sandbox/README.md).
+limit, a 45-second timeout per request and no SDK retries. The feature is off by default. Before deploying
+the application-level correction request on Clever Cloud, complete the
+[front-proxy timeout verification](specs/backlog/ai-bootstrap-proxy-timeout/problem.md).
+Local CLI evaluation has separate developer-provider and retry options in the
+[AI sandbox README](ai_sandbox/README.md).
 
 ---
 
