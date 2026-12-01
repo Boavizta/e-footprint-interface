@@ -803,3 +803,53 @@ Left open by the second round:
   "bit_stored each hour". `gates.md` holds each.
 - Every misfit above. The run built on the forms as they are: a browser reproduction, which the
   redraw's bug would need, is still to settle at Task 2.
+
+### The second round — what was changed for it (2026-12-01)
+
+Six agents, a worktree each, in parallel; their branches taken onto `dev` one after another, the
+harness's tests and the three live plans' checks run after each. A commit a change:
+
+| What | For | Commit |
+|---|---|---|
+| A failure is recorded, and a frozen one read, without a terminal's colours | 1 | `44f0e399`, `5dc03985` |
+| A built place is drawn as its clause, without what its call expected | 2 | `891451d9` |
+| "Changed at no place": a line taken off is read into the function that held it at the approval, a nested function is its place's, and a line goes to the piece its commits name | 3, 4, 6 | `76f869a9`, `cec181e1`, `28aed5df` |
+| A comment that announces code names its place, and is held to its `built` call | 5 | `111a6d69` to `d8c40f53` |
+| A reproduction's edit is answered for a commit at a time | 7 | `6d9ab8c6` |
+| An approval holds what a reproduction rests on in its own file, its helpers | 8 | `d77b67ad`, `f1e14dbe` |
+| `map reach` lists the tests of a built place; a story older than the source has its test file run again | 9 | `cdb2927e`, `605db409` |
+| The map removes the story of a test file that is gone | 20 | `85451f75` |
+| The map's mark stands above the lines that owe an edit alone; `map plan` lists the files two pieces changed | 18, 16 | `65ea4888`, `ccf67a8b` |
+| The skills: a lot of one piece, the static checks, how a reproduction's failure is seen, the `Piece:` line, the review's tiers, a critic's probe, the global review, a defect outside the plan, the server's address | 10 to 17, 21 | `2db52f80` to `99aca586` |
+| The plan stage: a clause a user sees is in a test, an order between lots names its case, a lot's reason counts what its places show, what binds is in the plan, what a swap does to what the browser has bound | what the forms let through | `14ec4f4c`, `49b74951`, `66e8269b`, `06101fad`, `762a12cc` |
+| An `expect` is read where its piece's reproductions cross the place | the finding corrected above | `8a8d6cda` |
+| `ai-bootstrap-edge` passes the whole check | 19 | `ea0036a5`, `d939673f` |
+
+What building them showed:
+
+- **The list of "changed at no place" went from seven functions to two** on this plan, the two
+  methods planned as comments. On `ai-bootstrap-edge` it gained a function removed at no place,
+  which nothing had shown, and a claim that failed there since its edit now finds its lines: the
+  check had charged them to another piece.
+- **Two changes wait for the next approval.** This plan's comments hold no id and its approval no
+  helper: neither is retrofitted, and both are held from the approval that follows.
+- **The reviewer's reading of `expect` was the doc's silence.** The tools already read it at the
+  reproduction's crossings. Nothing was changed in them.
+- **A worktree is not a checkout that runs.** Each was cut from `main` and moved to `dev` by its
+  agent. It needed the entries of `node_modules` linked without the cache, the environment file,
+  the collected static files and the virtualenv named: without the static files, 74 tests fail.
+  The agents shared one scratch folder and overwrote each other's scripts there.
+
+Left open:
+
+- Three points the reviewer settles one at a time: a lot's reason corrected with no why, where
+  the leads that name the baseline's tasks go, the first round's places that hold no `built` call.
+- A lone `Changed:` still answers for a later difference that is no reproduction's: a file no
+  place names, a test added.
+- The pages and the whole check still stop on a story older than the source; the map alone runs
+  its test file again.
+- A built comment place is drawn on no narrative's flow, and the delivery page does not draw a
+  commit that no paragraph names: the check says it.
+- The library takes the shared files at its next sync; its lock reads two skills as changed on
+  both sides.
+
