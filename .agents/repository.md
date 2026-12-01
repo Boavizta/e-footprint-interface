@@ -209,7 +209,8 @@ project: the rules of `spec-tasks` apply.
   and serialization, authentication and security, the ownership of form parsing or validation,
   HTMX and out-of-band state transitions, a contract between the library and the interface.
 - **LIGHT** is open to small display-only templates and styles, copy, docs and tests. A path
-  alone does not make a lot hard to implement.
+  alone does not make a lot hard to implement. A template that holds a posted input, or an id
+  that a script, a swap or a form targets, is not display-only.
 - The size test counts source only: `-- . ':!tests' ':!js_tests' ':!specs' ':!*.md'`.
 - **Added to the checklist**: integration coverage of a newly consumed public API. If the diff
   calls a public method, property or dict attribute of a `ModelingObject` subclass that no
