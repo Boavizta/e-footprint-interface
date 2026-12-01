@@ -288,6 +288,9 @@ def test_group_members_are_deleted_through_their_confirmation(client, rack_syste
     }
 
 
+# @planned bug-fixes-2026-10#edge-lists-keep-their-elements The swap it looks for is innerHTML. The approval holds this
+# test: the edit takes a Changed under #deleted-member-redraws-lists that names its commit.
+
 @titled("bug-fixes-2026-10#deleted-member-redraws-lists: deleting a group member redraws the edge lists, and removes no "
             "card the canvas does not hold")
 @pytest.mark.django_db

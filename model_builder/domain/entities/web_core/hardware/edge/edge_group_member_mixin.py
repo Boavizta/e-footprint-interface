@@ -1,6 +1,7 @@
 from model_builder.domain.services.group_membership_service import (
     apply_parent_group_memberships_from_form_data,
 )
+from model_builder.narrate import planned
 
 
 class EdgeGroupMemberMixin:
@@ -39,6 +40,11 @@ class EdgeGroupMemberMixin:
         from model_builder.domain.oob_region import OobRegion
         regions = super().delete_side_effects()
         regions.append(OobRegion("edge_device_lists"))
+        planned.evidence("bug-fixes-2026-10#links-follow-moved-cards",
+                         "A group's deletion asks for the edge lists, and for nothing that redraws the needs.",
+                         lambda: {"deleted": self.name, "asks_for_the_journeys": any(
+                             region.key == "usage_journey_list" for region in regions)},
+                         expect=lambda: {"asks_for_the_journeys": self.class_as_simple_str == "EdgeDeviceGroup"})
         return regions
 
     @classmethod

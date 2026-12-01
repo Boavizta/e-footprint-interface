@@ -181,6 +181,8 @@ Each test should cover a **distinct user workflow**. Avoid redundant tests that 
 Test behavior through the boundary that owns it: parser tests cover decoding, integration tests cover domain validation,
 and E2E tests operate visible controls. Mutate hidden transport fields only in an explicitly adversarial scenario.
 
+<!-- @planned bug-fixes-2026-10#edge-lists-keep-their-elements This section and the last sentence of the bug-batch reproductions say that a browser reproduction runs on its own server. -->
+
 ### AI bootstrap browser harness
 
 `tests/e2e/test_ai_bootstrap.py` runs against a server of its own: the module uses a transactional test database and

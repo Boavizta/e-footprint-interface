@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from django.template.loader import render_to_string
 
+from comprehension_harness.python.declare import planned_test
 from model_builder.adapters.card_order import ordered_card_lists, stable_rank_merge
 from model_builder.adapters.presenters.oob_regions import _render_edge_device_lists, _render_model_canvas
 from model_builder.adapters.repositories import SessionSystemRepository
@@ -262,3 +263,10 @@ def test_save_card_order_rejects_invalid_payload_without_changing_config(client,
     assert response.status_code == 400
     saved_data = SessionSystemRepository(client.session).get_system_data()
     assert saved_data["interface_config"] == original_config
+
+
+# Creation forms append what a response leaves outside its swaps to a list that now stays: it would be a second card.
+@planned_test("bug-fixes-2026-10#edge-lists-keep-their-elements: a creation that redraws the edge lists sends "
+              "nothing outside its out-of-band swaps")
+def test_a_creation_that_redraws_the_edge_lists_sends_nothing_else():
+    pass

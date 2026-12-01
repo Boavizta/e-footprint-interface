@@ -28,6 +28,7 @@ from model_builder.adapters.ui_config.canvas_help_info import build_canvas_class
 from model_builder.adapters.views.source_table_row_editor_context import build_source_table_row_editor_context
 from model_builder.adapters.views.data_status import append_workspace_storage_status, build_data_status
 from model_builder.domain.entities.web_core.model_web import ModelWeb
+from model_builder.narrate import planned
 from model_builder.domain.entities.web_core.explainable_timeseries_utils import (
     get_web_explainable_from_attr,
     prepare_timeseries_chart_context,
@@ -228,6 +229,14 @@ def save_card_order(request):
         return HttpResponse(status=400)
 
     repository = SessionWorkspaceRepository(request.session).active_repository()
+    planned.evidence("bug-fixes-2026-10#edge-lists-keep-their-elements",
+                     "The order saved for a model holds the cards of another.",
+                     lambda: {"slot": repository.slot,
+                              "cards_of_another_model": sum(
+                                  not web_id.startswith(own)
+                                  for own in [f"sys-{system_id_of(repository.get_system_data())}-"]
+                                  for ids in card_order.values() for web_id in ids)},
+                     expect={"cards_of_another_model": 0})
     repository.interface_config["card_order"] = card_order
     repository.save_interface_config()
     return HttpResponse(status=204)

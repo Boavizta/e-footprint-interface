@@ -9,10 +9,15 @@ from django.template.loader import render_to_string
 
 from model_builder.adapters.card_order import ordered_card_lists
 from model_builder.domain.oob_region import OobRegion
+from model_builder.narrate import planned
 
 
 def _render_edge_device_lists(model_web, params) -> str:
     del params
+    planned("bug-fixes-2026-10#edge-lists-keep-their-elements:inner-swap",
+            "Each list's inner HTML is swapped, its wrapper left with no id and no class, and the classes variable "
+            "goes.",
+            lambda: {"slot": getattr(model_web.repository, "slot", 0)})
     classes = "list-group d-flex flew-column w-75 ms-25"
     context = {"model_web": model_web, "slot_entry": ordered_card_lists(model_web)}
     groups_html = render_to_string(
@@ -29,6 +34,13 @@ def _render_edge_device_lists(model_web, params) -> str:
         f"<div id='edge-devices-list' class='{classes}' "
         f"hx-swap-oob='outerHTML:#edge-devices-list'>{devices_html}</div>"
     )
+
+
+def _render_usage_journey_list(model_web, params) -> str:
+    planned("bug-fixes-2026-10#links-follow-moved-cards:region",
+            "Sends the journeys' cards, in their saved order, as a swap of the inner HTML of uj-list, single-quoted as "
+            "the others are.")
+    raise NotImplementedError("planned: bug-fixes-2026-10#links-follow-moved-cards")
 
 
 def _render_dict_membership_section(model_web, params) -> str:
@@ -56,6 +68,9 @@ def _render_list_membership_section(model_web, params) -> str:
 def _render_model_canvas(model_web, params) -> str:
     del params
     from model_builder.adapters.ui_config.canvas_help_info import build_canvas_class_help_info
+    # @planned bug-fixes-2026-10#edge-lists-keep-their-elements The comment says that htmx swaps every match, and that
+    # this slot's canvas alone has the id.
+
     # A mutation always targets the active slot's repository, so the canvas to refresh is the active
     # slot's. HTMX OOB resolves first-match-by-id, so emitting #model-canva-{active} is what keeps a
     # mutation on the active model from landing in the parked canvas.
@@ -94,6 +109,9 @@ def _render_edge_modeling_toggle(model_web, params) -> str:
          "EDGE_MODELING_DOC_URL": getattr(settings, "EDGE_MODELING_DOC_URL", "")},
     )
 
+
+# @planned bug-fixes-2026-10#links-follow-moved-cards The renderers gain usage_journey_list, drawn by
+# `_render_usage_journey_list`, and model_canvas contains that region.
 
 OOB_REGION_RENDERERS: Dict[str, Callable] = {
     "edge_device_lists": _render_edge_device_lists,

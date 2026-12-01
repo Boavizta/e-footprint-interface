@@ -76,6 +76,8 @@ def _assert_error_modal_response(response, message: str) -> None:
 @pytest.mark.django_db
 class TestDictMutationViews:
 
+    # @planned bug-fixes-2026-10#edge-lists-keep-their-elements The two swaps it asserts are innerHTML.
+
     def test_device_can_be_linked_updated_and_unlinked(self, client, default_system_repository):
         _setup_session(client, default_system_repository.get_system_data())
         device_id = _create_object_in_session(

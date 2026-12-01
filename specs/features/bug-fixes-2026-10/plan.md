@@ -1,6 +1,6 @@
 # Plan — bug-fixes-2026-10, the bugs ported to pieces
 
-The bugs of runs B and C, ported one at a time from `plan.html` and `tasks.md` as the experiment of `specs/features/comprehension-harness-bug-fixes/experiment.md` reaches them. A bug is a section, what is wrong for whoever meets it, and the pieces under it fix it.
+The bugs of runs B and C, ported one at a time from `plan.html` and `tasks.md` as the experiment of `specs/features/comprehension-harness-bug-fixes/experiment.md` reaches them, then two bugs diagnosed on 2026-12-01. A bug is a section, what is wrong for whoever meets it, and the pieces under it fix it.
 
 ## Bug: The chart button of an empty dict entry fails with nothing shown
 
@@ -90,6 +90,32 @@ The response removes the root card's id; a member's card has its group's. The re
 
 Confirmed: **What an edge-list redraw breaks is fixed as a bug of its own, in the next round.**
 
+## Bug: A redraw of the edge lists stops their drags and mixes two models
+
+After any edge device's deletion, among others, cards of the edge lists cannot be dragged until a reload. After a switch of model, a redraw fills both models' lists, and dragging a server can lose the model's saved device order. Each list should stay draggable, and its own model's. Diagnosed in [edge-list-redraw-replaces-lists.md](diagnostics/edge-list-redraw-replaces-lists.md).
+
+Changed: **A bug the approved plan announced joins it, with its piece.** The plan confirmed that what an edge-list redraw breaks is fixed in the next round. Diagnosed since in a browser, it also loses a saved card order, and a redraw after a switch fills both models' lists, not the hidden one alone. Its fix will edit the approved reproduction of #deleted-member-redraws-lists, which asserts today's swap: that edit comes back to you under that piece.
+
+## #edge-lists-keep-their-elements
+
+A redraw of the edge lists replaces the cards they hold, and keeps the lists' own elements.
+
+A new element has neither the Sortable nor the id a switch re-keys; htmx swaps every match. Refused: binding again after each redraw, which leaves the ids; an outer swap with the attribute, which leaves the drag. Dropped: the second model redrawn first, drags after other redraws: one renderer. The browser's failure: [diagnostic](diagnostics/edge-list-redraw-replaces-lists.md#reproduction).
+
+## Bug: The line to a device is lost when a change of a group moves its card
+
+Delete, create or edit a group, or link or unlink a device, so that the card of a device a need uses moves: the need's line to it is gone until a reload. It should follow the card. Diagnosed in [leader-lines-after-edge-device-deletion.md](diagnostics/leader-lines-after-edge-device-deletion.md).
+
+Changed: **A bug reported after the approval joins the plan, with its piece.** You reported that the lines are not rebuilt after an edge device's deletion, then said that a group had been changed. A device's own deletion in one model was not found to lose a line. A group's change that moves a device's card does, and did before this batch, whose last lot also lets a subgroup held by a group be deleted.
+
+## #links-follow-moved-cards
+
+A change of a group that can move a linked card also redraws the usage journeys' cards, inside their list.
+
+A card's id holds its place, and a need keeps the old one. The inner swap keeps the list's Sortable and id. Refused: the whole canvas; an outer swap a journey, whose wrapper has no id; links resolved in the browser. Dropped: the response's size, the grab cursor. The browser's failure: [diagnostic](diagnostics/leader-lines-after-edge-device-deletion.md#reproduction).
+
+To confirm: **An edit of a group redraws the journeys only when it changes the group's members.** The group's wrapper notes them before the edit, in one more attribute it may set, and compares after. A rename or a new count sends no journey: a redraw could overwrite a count being typed in a journey, which count edits avoid today. The alternative: redraw at every edit, as first put to you, with nothing to note but that risk.
+
 ## Delivery
 
 - **calculated-attribute-panel** (easy) #dict-entry-own-template #fragment-views-show-modal #explanation-ids-per-item — Both bugs are of the calculated-attribute panel and share its templates and one test file. The ids come last: the dict piece sends the empty entries through the templates whose ids they fix.
@@ -97,3 +123,5 @@ Confirmed: **What an edge-list redraw breaks is fixed as a bug of its own, in th
 - **service-cards** (easy) #services-have-cards — One answer of the canvas check, which the dialog's lot stands on. For the user, at the end of the batch: rename a service, and its card shows the new name.
 - **deletion-dialog** #confirmation-tells-the-deletion — After service-cards, for a server's services. Before group-member-deletion, which lets a subgroup with members be deleted. For the user, at the end of the batch: read the dialogs of a group, a journey and a server.
 - **group-member-deletion** #deleted-member-redraws-lists #group-membership-never-blocks — The redraw first: no commit offers a deletion that leaves its card. For the user, at the end of the batch: delete a grouped sensor and a subgroup, their cards go, the console stays clean.
+- **edge-list-redraw** (easy) #edge-lists-keep-their-elements — First: it loses a saved order. Its browser reproduction runs with the edge groups' and card order's tests. For the user, at the end of the batch, blocking nothing: delete a device, switch models, drag.
+- **moved-card-links** #links-follow-moved-cards — After edge-list-redraw: both edit the regions' file. Its browser reproduction runs too. For the user, at the end of the batch, blocking nothing: delete a group holding a used device, its line stays; drag a journey, reload.

@@ -353,6 +353,8 @@ class TestViewsEdition:
             assert saved_storage.storage_capacity_per_unit.comment == "Capacity evidence"
             assert saved_storage.storage_capacity_per_unit.confidence == "high"
 
+    # @planned bug-fixes-2026-10#edge-lists-keep-their-elements The two swaps it asserts are innerHTML.
+
     def test_edit_group_refreshes_root_groups_and_ungrouped_devices_lists(self, client, default_system_repository):
         _setup_session(client, default_system_repository.get_system_data())
         parent_group_id = _create_object_in_session(
