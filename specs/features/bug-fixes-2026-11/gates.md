@@ -20,3 +20,4 @@
 
 - `answer-repairs`: Check that retry runs the same repairs on both answers and that the sandbox preserves the raw input across its two validation passes so it can report one repair list. See `model_builder/application/ai_bootstrap/service.py` and `ai_sandbox/run.py`.
 - `answer-retry`: Check that the sandbox's default Flash entry receives the same treatment of omitted usage as the production estimate. See `model_builder/adapters/ai_provider.py` and `ai_sandbox/providers.py`.
+- `journey-reference`: Check that the authored journey, generated narrative, and summary agree about retry and generation estimates. See `specs/design/journeys/ai-bootstrap.html` and `model_builder/templates/model_builder/side_panels/ai_bootstrap_summary.html`.
