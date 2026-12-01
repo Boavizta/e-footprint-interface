@@ -25,8 +25,6 @@ class TestStartAModelingWithAI:
         screen(page, "example-picker", why="An empty modeling opens on the ways to start, the AI entry among the examples.")
 
         builder.start_ai_bootstrap("picker")
-        # @planned bug-fixes-2026-11#disclose-retry Recapture the description panel in both scopes after the disclosure copy lands.
-
         screen(page, "description-panel", why="The description is asked for beside what it will cost and where it is sent.")
 
         builder.generate_ai_modeling(DESCRIPTION)

@@ -23,7 +23,10 @@
         <dt>Estimated inference impact — parent model</dt>
         <dd>{{ ai_impact|default:"Impact estimate unavailable" }}</dd>
     </dl>
-    {% planned "bug-fixes-2026-11#disclose-retry:retry-summary" "Say the first answer could not be built and the estimates count both calls when the call count is two." %}
+    {% if ai_call_count == 2 %}
+        {% built "bug-fixes-2026-11#disclose-retry:retry-summary" %}
+        <p class="small">The first answer could not be built and was asked again; these estimates count both calls.</p>
+    {% endif %}
     <p class="small">EcoLogits reference: mistralai / zai-glm-5-3, unscaled. This uncertain parent-model estimate is not a measured Flash result or a guaranteed ceiling. The upfront expectation is typically below 1 g CO2-eq.</p>
     {% if ai_resolutions %}
     <h6>Changes made to the AI answer</h6>

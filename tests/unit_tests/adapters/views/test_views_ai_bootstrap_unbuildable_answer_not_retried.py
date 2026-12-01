@@ -14,7 +14,7 @@ import pytest
 
 from model_builder.adapters.views import views_ai_bootstrap as views
 from model_builder.application.ai_bootstrap.service import Completion
-from comprehension_harness.python.declare import reproduces
+from comprehension_harness.python.declare import reproduces, titled
 
 pytestmark = pytest.mark.django_db
 START = "/model_builder/start-ai-bootstrap/"
@@ -73,8 +73,8 @@ def summary_text(body: str) -> str:
 ASKED_AGAIN = "The first answer could not be built and was asked again; these estimates count both calls."
 
 
-@reproduces("bug-fixes-2026-11#disclose-retry: the description panel discloses a retry's cost and the wait; the "
-            "summary says when both calls are counted")
+@titled("bug-fixes-2026-11#disclose-retry: the description panel discloses a retry's cost and the wait; the "
+        "summary says when both calls are counted")
 def test_the_panels_disclose_a_retry(client, provider):
     panel = client.post(START).content.decode()
     web, web_edge = scope_text(panel, "web"), scope_text(panel, "web_edge")
