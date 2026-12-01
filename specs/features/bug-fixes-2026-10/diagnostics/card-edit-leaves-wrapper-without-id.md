@@ -274,5 +274,5 @@ are of `2dc9702f`. Between the two, nothing changes in `model_builder/adapters` 
 - 2026-12-01, the user: `#links-follow-moved-cards` replaces each edge journey's card with this swap, not the content of
   the whole list. Both its reproductions passed that way in a scratch copy with this fix. The whole list was not run
   with it.
-- **Open, for the user: the folded journey that opens when it is renamed.** It still does so in the trial. It is in no
-  plan.
+- 2026-12-01, the user: the folded journey that opens when it is renamed is diagnosed, and joins the batch:
+  [folded-journey-opens-when-redrawn.md](folded-journey-opens-when-redrawn.md).

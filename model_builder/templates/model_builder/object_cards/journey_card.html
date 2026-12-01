@@ -31,6 +31,7 @@
                     {% include 'model_builder/components/button_card_header.html' with object_card=object %}
                 </button>
             </div>
+            {% planned "bug-fixes-2026-10#folded-journeys-stay-folded:content-class" "The content's classes gain collapse, which the other foldable cards' have." %}
             <div id="flush-{{ object.web_id }}" class="accordion-collapse show accordion-all" data-bs-parent="#{{ object.web_id }}">
                 <div class="accordion-body py-0 ps-3 pe-0">
                     {% for child in object.accordion_children %}

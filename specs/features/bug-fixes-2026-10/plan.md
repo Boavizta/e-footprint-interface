@@ -1,6 +1,6 @@
 # Plan — bug-fixes-2026-10, the bugs ported to pieces
 
-The bugs of runs B and C, ported one at a time from `plan.html` and `tasks.md` as the experiment of `specs/features/comprehension-harness-bug-fixes/experiment.md` reaches them, then five bugs diagnosed on 2026-12-01. A bug is a section, what is wrong for whoever meets it, and the pieces under it fix it.
+The bugs of runs B and C, ported one at a time from `plan.html` and `tasks.md` as the experiment of `specs/features/comprehension-harness-bug-fixes/experiment.md` reaches them, then six bugs diagnosed on 2026-12-01. A bug is a section, what is wrong for whoever meets it, and the pieces under it fix it.
 
 ## Bug: The chart button of an empty dict entry fails with nothing shown
 
@@ -142,6 +142,18 @@ A saved card order is cleaned wherever the settings are read, and the canvas no 
 
 Each read already normalizes the settings. The canvas checks the mapping and its lists, never an id, and one that cannot be hashed stops the merge. Refused: one more check in the canvas, beside the two; refusing the file, whose model is sound. The check of what a drag posts stays: it answers a malformed request.
 
+## Bug: A folded journey opens when an edit redraws it
+
+Fold a journey, web or edge, then rename it, or rename a step it shares from another journey. It opens, its chevron still says folded, and it takes two clicks to fold it again. It should stay folded, as servers, devices and groups do. Diagnosed in [folded-journey-opens-when-redrawn.md](diagnostics/folded-journey-opens-when-redrawn.md).
+
+Changed: **A bug diagnosed after the approval joins the plan, with its piece.** The diagnosis of the redrawn cards came across it, and you asked for it here. It also bears on #links-follow-moved-cards. That piece redraws every edge journey at each change of a group, so without this fix each change would open the folded ones. Run in a scratch copy, a group's rename did. Today it does not.
+
+## #folded-journeys-stay-folded
+
+A journey's content carries Bootstrap's collapse class, so that a redrawn journey stays folded.
+
+The script restores a folded card by removing show from its new HTML, and Bootstrap hides a content without show only when it has collapse. The journey's is the one card's without it, until its first fold adds it. Refused: the script adding the class, a guard for one template. The browser's failure: [diagnostic](diagnostics/folded-journey-opens-when-redrawn.md#reproduction).
+
 ## Bug: The line to a device is lost when a change of a group moves its card
 
 Delete, create or edit a group, or link or unlink a device, so that the card of a device a need uses moves: the need's line to it is gone until a reload. It should follow the card. Diagnosed in [leader-lines-after-edge-device-deletion.md](diagnostics/leader-lines-after-edge-device-deletion.md).
@@ -164,6 +176,6 @@ Confirmed: **Every edit of a group replaces the edge journeys' cards, a rename o
 - **deletion-dialog** #confirmation-tells-the-deletion — After service-cards, for a server's services. Before group-member-deletion, which lets a subgroup with members be deleted. For the user, at the end of the batch: read the dialogs of a group, a journey and a server.
 - **group-member-deletion** #deleted-member-redraws-lists #group-membership-never-blocks — The redraw first: no commit offers a deletion that leaves its card. For the user, at the end of the batch: delete a grouped sensor and a subgroup, their cards go, the console stays clean.
 - **edge-list-redraw** (easy) #edge-lists-keep-their-elements — First: it loses a saved order. Its browser reproduction runs with the edge groups' and card order's tests. For the user, at the end of the batch, blocking nothing: delete a device, switch models, drag.
-- **redrawn-cards** #redrawn-cards-keep-their-id — After edge-list-redraw: both edit the regions' file. The browser tests of the cards' edits and card order run too. For the user, at the end of the batch, blocking nothing: rename a few cards, drag one, reload.
+- **redrawn-cards** #folded-journeys-stay-folded #redrawn-cards-keep-their-id — Both are of redrawn cards. After edge-list-redraw, for the regions' file. The browser tests of edits and card order run too. For the user, at the end, blocking nothing: fold a journey, rename it, drag it, reload.
 - **saved-card-order** (easy) #copies-keep-card-order #card-order-cleaned-on-read — One merge. After edge-list-redraw, or a copy, with its source's object ids, could take its order; after redrawn-cards, for the same roots. For the user, at the end, blocking nothing: drag, duplicate, compare.
-- **moved-card-links** (easy) #links-follow-moved-cards — After redrawn-cards, whose swap it sends. Its browser reproduction runs too. For the user, at the end of the batch, blocking nothing: delete a group holding a used device, its line stays; drag a journey, reload.
+- **moved-card-links** (easy) #links-follow-moved-cards — After redrawn-cards: it sends that swap, and would open folded edge journeys (folding reproduction, case "a group"). Its browser reproduction runs too. For the user, at the end, blocking nothing: delete a used device's group; drag a journey, reload.
