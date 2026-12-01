@@ -272,8 +272,8 @@ def test_a_past_growing_web_usage_is_discounted_to_its_start():
         ("growth", "Team: -10 % a year", "0 % a year", "the editor accepts no negative growth")]
 
 
-@titled("ai-bootstrap-edge#deployments-over-time: generated values open on the editors' steps: a whole volume per day, "
-        "month or year within 0.5 %, a whole growth percent, a weekly need to the hundredth")
+@titled("ai-bootstrap-edge#deployments-over-time: generated values open on the editors' steps: a whole volume and "
+        "growth percent, a weekly need to the hundredth")
 def test_generated_values_are_rounded_to_the_editors_steps():
     answer = json.loads(edge_answer(new_units={"value": 1, "per": "week"}))
     answer["usage_patterns"][0].update(volume={"value": 3000, "per": "week"}, growth_pct_per_year=2.6)
