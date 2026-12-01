@@ -140,6 +140,8 @@ what is left once the cause is known: a diagnosed fix is often `easy`).
 - **A lot is one subject for one reviewer**: the bugs of one surface, the pieces that share a
   file or a test file. A piece that another piece's fix makes show something goes after it, in
   the same lot or a later one; the reason says so.
+- **An order that rests on what another lot makes reachable names its case**, a case of the
+  reproduction of the lot that makes it reachable (`spec-tasks` § "Cutting the lots").
 - **The order of the lots is the order of the bugs**: what loses data first, refactors last
   (a behaviour-preserving extraction only after every lot editing those files).
 - **A gate only the user can pass** is named in the reason of the lot it follows, with what

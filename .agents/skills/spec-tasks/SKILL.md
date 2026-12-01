@@ -46,6 +46,9 @@ commit.
   journey is run.
 - **A gate only the user can pass** (a check on a device, a production operation, a reading that
   decides later work) is named in the reason of the lot it follows, with what waits on it.
+- **A reason that says another lot makes something reachable names the case that holds it**:
+  "before X, which lets Y" names the test in which Y happens, in the lot that makes it
+  reachable. An order no case holds is held by nobody.
 - What usually belongs in one lot in this project: `repository.md` § "Lots".
 
 ### Difficulty
