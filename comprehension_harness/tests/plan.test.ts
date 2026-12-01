@@ -1643,6 +1643,24 @@ describe('a plan being implemented', () => {
     expect(read(MD, [{ ...wrote, sinceApproval: false }]).delta).toEqual([]);
   });
 
+  it('reads the function a comment\'s built call stands in as one its place names: the method it announced is not listed', () => {
+    const hook: StaticSite = { ...comment('cut', 'src/hooks.py', 7), place: 'the-hook' };
+    const approval: PlanBaseline = { ...BASELINE, ...approvalOf(assemble({ ...planned, statics: [goes, hook], docs: docs(MD, null) })[0]) };
+    const hookCall: PlanSite = { ...site('cut', 'src/hooks.py', 9, [], 'built'), fn: 'Member.can_delete', place: 'the-hook', sentence: '' };
+    const wrote = commit('1111111122', ['cut'], { files: [{ file: 'src/hooks.py', added: 6, removed: 2, line: 7 }] });
+    const namedIn = (sites: PlanSite[]) => {
+      const asked: string[] = [];
+      assemble({
+        ...planned, ...built, sites: [save, cutCall, ...sites],
+        docs: (feature) => ({ ...docs(MD, null)(feature), approved: { file: 'specs/features/demo/plan.approved.json', baseline: approval }, commits: { list: [wrote], baseKnown: true, history: [] }, away: (file, named) => { asked.push(`${file} [${[...named].join(' ')}]`); return []; } }),
+      });
+      return asked;
+    };
+    expect(namedIn([hookCall])).toEqual(['src/hooks.py [Member.can_delete]']);
+    // With no call, the file's comment names no function: whatever changed there is listed.
+    expect(namedIn([])).toEqual(['src/hooks.py []']);
+  });
+
   it('takes back a built place a "Changed:" names: the piece loses it, and so does the next approval', () => {
     const undone = MD.replace('The reader cuts.\n', 'The reader cuts.\n\nChanged: **The reader no longer cuts.** A page keeps its whole. → unbuilt src/reader.ts\n');
     const plan = now({ ...built, sites: [save] }, [commit('1111111122', ['cut'])], undone);

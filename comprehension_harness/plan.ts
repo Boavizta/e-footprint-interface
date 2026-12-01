@@ -1674,12 +1674,17 @@ export function changedAway(file: string, hunks: Hunk[], feature: string, named:
   return others.filter((f) => !helpers.has(f)).sort((a, b) => a.line - b.line).map((f) => `function ${file} in ${f.fn} — ${isNew(f) ? 'new' : 'changed'}, and no place of the plan names it`);
 }
 
-/** The functions the places of a plan name in each file: those still planned, those built, those taken back. */
+/** The functions the places of a plan name in each file: those still planned, those built, those taken back,
+ *  and the one the `built` call of a comment's place stands in. */
 export function functionsNamed(pieces: PlanPiece[]): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   for (const piece of pieces) for (const line of [...piece.sites.map(siteLineOf), ...piece.built.sites, ...piece.takenBack.sites]) {
     const m = /^\S+ (\S+) in (\S+) — /.exec(line);
     if (m) out.set(m[1], (out.get(m[1]) ?? new Set<string>()).add(m[2].replace(/#\d+$/, '')));
+  }
+  // The place a comment named is in no function until it is code: its `built` call says which it names.
+  for (const piece of pieces) for (const mark of piece.marks) {
+    if (mark.place !== undefined && piece.built.comments.includes(piece.ids[mark.place])) out.set(mark.file, (out.get(mark.file) ?? new Set<string>()).add(mark.fn.replace(/#\d+$/, '')));
   }
   return out;
 }
