@@ -128,6 +128,8 @@ as markup can be cut off on screen.
    Close with **what the next lot stands on** and, under a supervisor, your **leads for the
    global review**: what the lot added (exports, helpers, test helpers), introduced (names,
    patterns), deferred, and any overlap you suspect with another lot. Each lead names its file.
+   What later work will stand on is said with the first, a lot the plan does not hold yet
+   included: a lead is for the global review alone.
 
 7. **Wait.** When fixes are approved, apply exactly those. **A fix is a commit of its piece**:
    the piece's `Piece:` line, last in its message (`task-implement` § "A piece", 6),

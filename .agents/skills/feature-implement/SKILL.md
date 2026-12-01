@@ -183,6 +183,8 @@ The plan is the only record of a decision. No callout, no list in a report.
 - **`Note:`** for a choice that changes no line and that what follows stands on, taken from the
   implementer's deviations and the reviewer's remarks for the next lot. The next lot's brief
   prints it. A choice nobody builds on is no note: it is the code's, and its commit's.
+  **What a reviewer says to later work is a note too, never a lead**: a lot the plan does not
+  hold yet, a bug still to plan. Whoever plans next reads the plan, not the gates file.
 - Nothing for an evident fix, a review depth, a passing check, or a regression the lot made and
   repaired.
 
