@@ -151,9 +151,9 @@ in run order with the values it saw at each, then how it failed.
   theirs: a reproduction or a helper edited since, to pass or to assert more, is a line of the
   piece's difference, the helper under its name, and takes a `Changed:`
   (`→ test "<its title>"`, `→ test <the helper>`) that names the commit which edited it
-  (§ "`plan.md`"). What another file gives the test is not held:
-  an import, a fixture of a shared file. An approval that holds no helper of a piece says nothing
-  of them: they are compared once the plan is approved again.
+  (§ "`plan.md`"). What another file gives the test is not held: an import, a fixture of a
+  shared file. An approval written before helpers were held says nothing of them: they are
+  compared once the plan is approved again.
 - **Evidence** is a call on a line the bug shows at, with a watch: what is seen there today. It
   marks no change, so it stands where the cause is even when the fix is elsewhere.
 - **`expect`**, on evidence or on a `planned` call, gives the value a key of the watch should
