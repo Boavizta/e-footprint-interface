@@ -47,6 +47,9 @@ Read `.agents/repository.md` § "Review surfaces" and § "Gates". `map …` is t
    - **Does the code at each built place do what its clause says?** Its `built` call says where
      the implementer put the change: is that the line the clause speaks of, on a path that runs
      whenever the change does?
+   - **A clause that states an order, a format or a wording a user sees**: say which test fails
+     when the clause is undone. Where none does, it is a **gap**: a clause is held by whoever reads
+     the code, a title by a test.
    - **A file with several places**: was one skipped?
    - **Does each test assert what its title says**, or less? A moved assertion is compared with
      the one it replaces by value, not by title.

@@ -70,6 +70,8 @@ For each lot, read `map reach <feature>/<lot>`: the tests that cross the lot's s
   complete behaviour, a boundary, a failure or input combinations, even when a narrative crosses
   the same code. Start from the plan's rule owners and add only coverage they do not hold. A
   title whose reason is not plain from its words gets a comment above it.
+- **A clause that states an order, a format or a wording a user sees is in a title too.** A
+  title is what a test holds; a clause alone is held by whoever reads the code.
 - **Crossing a branch does not assign its assertions.** Extend a narrative case only when the
   assertion helps answer its central question (`workflow.md` § "Narratives and test ownership").
   Otherwise use an ordinary test at the appropriate level. A narrative still asserts the

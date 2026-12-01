@@ -110,6 +110,9 @@ Then make the reproductions tell it:
 - **One reproduction a piece**, under the piece's tag. Split one that spans two pieces, each half
   failing for its own reason; rewrite one that stops at its first assertion, or that runs a case
   at a time, to observe, then assert once. The body you leave is the one the approval holds.
+- **A clause that states an order, a format or a wording a user sees is held by a case of the
+  reproduction**, which fails when the clause is undone. A clause no test holds is held by
+  whoever reads the code.
 - **Run the check and read the chain** on the plan page: each reproduction, the places it crossed
   in run order with the values it saw, then how it failed. The check fails on a place whose
   reproductions saw only what it expects: the bug does not show there, and the diagnosis or the
