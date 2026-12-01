@@ -64,7 +64,9 @@ to do differently goes in your report.
    for the lot's last commit.
 5. **Docs the change makes stale are updated in the same commit.**
 6. **Commit the piece**: its files staged by name, the repository's message convention, and a
-   last line `Piece: <feature>#<slug>`. A fix of an earlier piece is a commit of that piece. A
+   last line `Piece: <feature>#<slug>`. A line the runtime asks for at the end of a message (an
+   attribution) stands above it: the piece's line closes the message.
+   A fix of an earlier piece is a commit of that piece. A
    piece that cannot pass its gate alone lands with the piece it needs, in one commit naming both.
 7. **The commit passes a piece's gate** (`repository.md` § "Gates"): the static checks named
    there (the types, a linter), none where none is named, and the piece's
