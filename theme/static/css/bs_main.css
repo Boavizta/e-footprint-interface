@@ -20986,6 +20986,7 @@ input:disabled {
 }
 
 #model-builder-modal p,
+#model-builder-modal .modal-body ul,
 #unsavedModal p {
   font-family: "Inter", sans-serif;
   font-style: normal;

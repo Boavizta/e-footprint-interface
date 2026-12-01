@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The formula button of a calculated attribute opens its own explanation when several objects are shown in the same panel, instead of another object's.
 - A renamed service shows its new name on its card under its server, whether a job uses it or not, instead of keeping its old name until the canvas is redrawn.
 - A delete confirmation says what the deletion does: after its question, it names the cards also deleted (such as a step's own jobs or a server's services) and the nested children kept (such as a group's members, or a job another step uses), an item a type, instead of announcing that every child goes. A recurrent edge storage need reads under its own label.
+- Lists in the delete confirmation use the same typography as the confirmation text.
 - An edge device or a subgroup held by a group can be deleted: it leaves its groups, and only something else that refers to it, such as a need, blocks its deletion. Its card leaves the canvas with no error in the browser's console.
 
 ## [V1.16.1] - 2026-11-23
