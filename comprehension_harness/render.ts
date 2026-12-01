@@ -1600,7 +1600,7 @@ const DECLARATION_SCRIPT = `<script>
 </script>`;
 
 /** A place's id, as its tag writes it after the piece: what its `built` call carries once it is code. */
-const placeId = (place: string | undefined) => (place === undefined ? '' : ` <small title="the place's id: planned('…:${esc(place)}', …), then built('…:${esc(place)}') once it is code">:${esc(place)}</small>`);
+const placeId = (place: string | undefined) => (place === undefined ? '' : ` <small title="the place's id: its tag ends :${esc(place)}, then built('…:${esc(place)}') stands for it once it is code">:${esc(place)}</small>`);
 
 const changePlaceAnchor = (tag: string) => `change-${tag}`;
 const changeRow = (site: Pick<PlanSite, 'feature' | 'slug' | 'place'>) => site.place
@@ -1834,7 +1834,7 @@ function siteLine(site: PlanSite, ctx: PlanContext, ofABug = false): string {
 function staticLine(site: StaticSite, plan: Plan): string {
   const onTest = layout.isTest(site.file);
   const mark = onTest ? (site.removes ? '<span class="mark removed">deleted</span>' : '<span class="mark changed">changed</span>') : `<span class="mark${site.removes ? ' removed' : ''}">${site.removes ? 'deleted' : staticMark(site)}</span>`;
-  return `<div class="pline">${mark}<span class="where">${placeLink(site.file, site.line)}${site.on ? ` on <code>${esc(site.on)}</code>` : ''}</span><span class="clause">${site.text ? planInline(site.text, plan) : '<small class="flag">no text after the tag</small>'}</span></div>`;
+  return `<div class="pline"${changeRow(site)}>${mark}<span class="where">${placeLink(site.file, site.line)}${site.on ? ` on <code>${esc(site.on)}</code>` : ''}${placeId(site.place)}</span><span class="clause">${site.text ? planInline(site.text, plan) : '<small class="flag">no text after the tag</small>'}</span></div>`;
 }
 
 function todoLine(todo: PlanTodo, plan: Plan, fixed = false): string {
@@ -2472,7 +2472,10 @@ function builtLinesHtml(piece: PlanPiece, plan: Plan, index: SourceIndex, tests 
     const onTest = layout.isTest(m[2]);
     if (onTest && !tests) continue;
     const titles = onTest ? builtTitles(piece, m[2], m[1] === 'removes', m[3]) : [];
-    rows.push(row(m[1] === 'removes' ? 'deleted' : onTest ? 'changed' : 'built', `${file(m[2])}${titles.length ? ` <small>${titles.map(esc).join(' · ')}</small>` : ''}`, inline(m[3])));
+    // The place a comment named opens where its `built` call stands, in the function the call is in.
+    const at = markOf(piece, line);
+    const where = at ? `${placeLink(at.file, at.line, at.column)} <code>${esc(at.fn)}</code>${placeId(at.place)}` : `${file(m[2])}${titles.length ? ` <small>${titles.map(esc).join(' · ')}</small>` : ''}`;
+    rows.push(row(m[1] === 'removes' ? 'deleted' : onTest ? 'changed' : 'built', where, inline(m[3]), at ? changeRow({ feature: plan.feature, slug: piece.slug, place: at.place }) : ''));
   }
   return rows.join('');
 }

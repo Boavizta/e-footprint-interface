@@ -421,6 +421,25 @@ describe('references to declarations introduced by a plan', () => {
     }
   });
 
+  it('draws the place a comment named with its id, and once built opens it where its built call stands', () => {
+    const { plan, index } = example();
+    const piece = plan.pieces.find((p) => p.slug === 'deduct-the-card')!;
+    const hook: StaticSite = { feature: 'gift-cards', slug: piece.slug, place: 'spent-card', file: FILE, line: 20, column: 7, text: 'A hook refuses a spent card.', removes: false, on: null };
+    piece.statics = [hook];
+    expect(renderPlanPage(plan, [], [], index)).toMatch(/<div class="pline" id="change-gift-cards#deduct-the-card:spent-card"><span class="mark">comment<\/span><span class="where"><a [^>]*>checkout.py:20<\/a> <small [^>]*>:spent-card<\/small><\/span>/);
+    // Built: the comment is gone, and its line as approved finds the call by the id the approval kept.
+    const HOOK = `changes ${FILE} — A hook refuses a spent card.`;
+    piece.statics = [];
+    piece.built.comments = [HOOK, 'changes docs/balances.md — Explain balances.'];
+    piece.ids = { ...piece.ids, 'spent-card': HOOK };
+    piece.marks = [{ ...piece.sites[0], change: 'built', place: 'spent-card', line: 21, column: 5, fn: 'refuse_spent', sentence: '' }];
+    for (const html of [renderPlanPage(plan, [], [], index), renderDeliveryPage(plan, [], index)]) {
+      expect(html).toMatch(/<div class="pline built" id="change-gift-cards#deduct-the-card:spent-card"><span class="mark done">built<\/span><span class="where"><a [^>]*checkout.py:21:5"[^>]*>checkout.py:21<\/a> <code>refuse_spent<\/code> <small [^>]*>:spent-card<\/small><\/span>/);
+      // A comment that named no place is its file, as before.
+      expect(html).toMatch(/<div class="pline built"><span class="mark done">built<\/span><span class="where"><[^>]*>balances.md</);
+    }
+  });
+
   it('does not add inert markers when the delivery has no declaration row yet', () => {
     const { plan, index } = example();
     plan.pieces[0].doc!.what = 'Use `refund`.';
