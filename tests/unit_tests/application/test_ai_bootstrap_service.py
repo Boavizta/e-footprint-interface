@@ -68,7 +68,10 @@ def test_bad_reference_is_rejected():
             {"name": "Step", "jobs": ["Missing"]}]}]}), "web")
 
 
+@titled("bug-fixes-2026-11#ask-again-once: two invalid answers exhaust the correction and keep answer content "
+        "out of logs")
 def test_generate_refuses_after_two_invalid_answers(caplog):
+    caplog.set_level("DEBUG")
     complete = Mock(side_effect=[Completion("FIRST_ANSWER_SENTINEL"),
                                  Completion('{"servers":"SECOND_ANSWER_SENTINEL"}')])
 
@@ -91,7 +94,7 @@ def test_the_retry_carries_the_parse_error():
     assert complete.call_count == 2
     correction = complete.call_args.args[1]
     assert f"Your previous answer was:\n{raw}\n" in correction
-    assert "Expecting value: line 1 column 16 (char 15)" in correction
+    assert "ValueError: Invalid JSON answer: Expecting value: line 1 column 16 (char 15)" in correction
 
 
 @titled("bug-fixes-2026-11#ask-again-once: a memory limit during the build stops after one call")

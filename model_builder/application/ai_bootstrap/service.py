@@ -121,8 +121,12 @@ def generate(description: str, scope: str,
     try:
         return _build_answer(completion.text, scope), completion
     except _AnswerError as failure:
+        detail = f"{type(failure.original).__name__}: {failure.original}"
         correction = RETRY_PROMPT.format(
-            user_prompt=description, previous_output=completion.text, error=clean_answer_error(str(failure.original)))
+            user_prompt=description, previous_output=completion.text, error=clean_answer_error(detail))
+        narrate("The provider is asked **once for a correction** with the same scope instructions, the description, "
+                "the first answer and its error. A second answer failure ends generation.",
+                lambda: {"stage": failure.stage})
         built("bug-fixes-2026-11#log-retry-kind:log-before-retry")
         logger.warning("AI answer correction requested after %s error (%s)", failure.stage,
                        type(failure.original).__name__)

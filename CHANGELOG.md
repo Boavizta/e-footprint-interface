@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Model loading uses the library’s renamed `load_system_document` API, preserving disconnected objects and interface settings.
 
 ### Fixed
-- Start with AI uses the library default when an answer gives a server job a zero request duration, repairs field names with clearly identifiable stray text, and drops null comments. The generation summary lists the duration omissions and field renames.
+- Start with AI uses the library default when an answer gives a server job a zero request duration, repairs field names with clearly identifiable stray text, and drops null comments. The generation summary lists the duration omissions and field renames. If an answer still cannot be read, validated, or built, the provider is asked once for a correction. The description panel shows the possible retry cost and wait, and the summary estimates both calls when a correction succeeds.
 - A recurrent constant value is read per hour: its unit box shows the unit then "each hour" (for example "GB_stored each hour"), and its helper says all 168 hours of the canonical week use the value.
 - The chart button of an empty entry in a calculated dictionary, such as an edge storage's energy per usage pattern, no longer fails: the entry reads "no value" with its formula and no chart.
 - A failing calculated-attribute chart or explanation, delete confirmation, help drawer, Sources table or Sources row editor, or Sankey settings or cards request shows the error modal instead of an empty pane with no error.
