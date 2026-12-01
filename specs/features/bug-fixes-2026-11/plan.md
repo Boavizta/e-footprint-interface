@@ -38,6 +38,10 @@ Recover unambiguous noisy keys at schema validation and show their renames in th
 
 Use each initial extra location’s owning class. Require exactly one field obtainable by deleting one contiguous run of at least two characters containing a space or non-ASCII character. Require an unset target and non-null value. Numeric fields reject suffix removal. The first rename fills the target. Similarity could silently change units.
 
+Changed: **Add a regression test for a numeric field followed by a unit suffix.** The approved plan already rejected numeric suffix removal. A key such as `request_duration_s ms` can also match by deleting an overlapping run. The test verifies that the field stays unset and the original key is ignored, so a millisecond value cannot become seconds → affects #noisy-key-repaired "a numeric field followed by a unit suffix stays ignored"; commit 48bff56a
+
+Note: **Validate the value of a repaired key under its canonical name.** If the value fails validation, the retry uses the schema stage. The sandbox receives the same schema error through its shared validator.
+
 ## #null-comment-dropped
 
 Drop null entries from declared comment mappings before validating their contents.
