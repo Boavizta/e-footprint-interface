@@ -104,7 +104,9 @@ lists is a decision, and you settle it now:
 
 - a test under no planned title is tagged and explained, or dropped;
 - a deleted test nobody planned, a product file no place names, a place taken off with nothing
-  written, a planned test not written: explained, or undone.
+  written, a planned test not written: explained, or undone;
+- a reproduction a commit edited, or a helper it rests on: explained by a paragraph that names
+  that commit, or undone. A paragraph the section already held does not answer for it.
 
 What the check lists as changed "at no place of the plan" fails nothing: it is shown to the
 reviewer with the piece. Write a `Changed:` for one only when it is a decision, not a ripple.
@@ -176,7 +178,8 @@ The plan is the only record of a decision. No callout, no list in a report.
 - **A paragraph names its commits.** A `Changed:` that a commit made, and a `To confirm:` built
   the proposed way, end with `→ commit <hash>` for each commit that did it, whatever piece its
   message names (`workflow-formats.md` § "`plan.md`"). The reviewer then reads the decision
-  with what it changed under it, and opens the commit from the page.
+  with what it changed under it, and opens the commit from the page. The check holds it for a
+  reproduction: each commit that edited one, or a helper of it, is named in its piece's section.
 - **`Note:`** for a choice that changes no line and that what follows stands on, taken from the
   implementer's deviations and the reviewer's remarks for the next lot. The next lot's brief
   prints it. A choice nobody builds on is no note: it is the code's, and its commit's.

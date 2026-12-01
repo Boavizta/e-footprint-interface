@@ -20,7 +20,7 @@ import {
 } from '../plan';
 import * as plan from '../plan';
 import { LAYOUT } from './layout';
-import { lineTitles } from './titles';
+import { hashingTitles, lineTitles } from './titles';
 
 const TAG = `@${'planned'}`;
 
@@ -610,6 +610,30 @@ describe('a bug', () => {
     const older = { ...approved, units: approved.units.map((u) => ({ ...u, facets: Object.fromEntries(Object.entries(u.facets).filter(([facet]) => facet !== 'helpers')) })) };
     expect(now(under, older).delta).toEqual([]);
     expect(now(under, older).snapshot.units.find((u) => u.name === '#cut')!.facets.helpers).toEqual([line('basket', 'b2'), line('RATES', 'r1')]);
+  });
+
+  it('answers for a reproduction edited since the approval a commit at a time: a later edit rides under no earlier paragraph', () => {
+    const MD = '# P\n\n## #cut\n\nCuts.\n\n## Delivery\n\n- **a** #cut — why\n';
+    const failing = { ...reproduction(), body: 'aaa111', helpers: [{ name: 'basket', hash: 'b1' }] };
+    const approved: PlanBaseline = { feature: 'demo', base: 'abc12345', approvedOn: '2026-11-30', ...approvalOf(assemble({ todos: [failing], docs: docs(MD, null) })[0]) };
+    const edits = (sha: string, helper: string | null = null): PieceCommit => ({ sha, subject: 'a fix', pieces: ['cut'], sinceApproval: true, files: [], untagged: [], deleted: [], planned: [], edited: [{ slug: 'cut', key: 'tests/x.test.ts — cut is tested', helper }] });
+    // The section holds one paragraph, about its statement, which names what it names.
+    const failures = (todo: PlanTodo, list: PieceCommit[], names = '') => findings(assemble({ todos: [todo], docs: (feature) => ({
+      ...docs(MD.replace('Cuts.\n', `Cuts twice.\n\nChanged: **Cuts twice.** Once was not enough. → statement Cuts${names}\n`), null)(feature),
+      approved: { file: 'specs/features/demo/plan.approved.json', baseline: approved }, commits: { list, baseKnown: true, history: [] },
+    }) })[0]).failures;
+    const fixed = { ...failing, reproduction: false };
+    const edited = { ...fixed, body: 'bbb222' };
+    // A commit then edits the reproduction: the paragraph that stood there does not answer for it.
+    expect(failures(edited, [edits('2222222233')])).toEqual([expect.stringContaining('#cut — the commit 22222222 edited the reproduction "cut is tested" (its own lines) and no "Changed:" of its section names it')]);
+    expect(failures(edited, [edits('2222222233')], '; commit 2222222')).toEqual([]);
+    // Named, it answers for itself alone: a second commit that edits the test again is asked for in turn.
+    expect(failures(edited, [edits('2222222233'), edits('3333333344')], '; commit 2222222')).toEqual([expect.stringContaining('the commit 33333333 edited the reproduction')]);
+    // So is a commit that edited a helper the approval holds, under a test whose own lines did not move.
+    expect(failures({ ...fixed, helpers: [{ name: 'basket', hash: 'b2' }] }, [edits('4444444455', 'basket')])).toEqual([expect.stringContaining('the commit 44444444 edited the reproduction "cut is tested" (its helper basket)')]);
+    // An edit a later commit undid stands on no difference; a commit made before the approval is covered by it.
+    expect(failures(fixed, [edits('2222222233'), edits('3333333344')])).toEqual([]);
+    expect(failures(edited, [{ ...edits('2222222233'), sinceApproval: false }])).toEqual([]);
   });
 
   it('freezes what each reproduction tells at the approval, and keeps it once the test is one like another', () => {
@@ -1870,6 +1894,21 @@ describe('the tests a commit added and deleted', () => {
     const before = wrap(`it('saves three figures', () => {});`, `// ${TAG} demo#cut the test above, extended: no case is added`, `it.todo('demo#cut: saves four figures');`);
     const after = wrap(`it('demo#cut: saves four figures', () => {});`);
     expect(testChanges('demo', file, before, after)).toMatchObject({ planned: [], deleted: [], untagged: [] });
+  });
+
+  it('tells the written tests of the feature a commit edited: their own lines, or a helper they rest on', () => {
+    const text = (basket: number, cut: string) => `const basket = ${basket};\n${wrap(`it('demo#cut: lists two', () => { ${cut} });`, `it('other#cut: lists two', () => { ${cut} });`, `it('lists none', () => { ${cut} });`)}`;
+    const edited = (before: string, after: string) => plan.testChanges('demo', file, before, after, hashingTitles).edited;
+    const lists = (helper: string | null) => ({ slug: 'cut', key: `${file} — lists two`, helper });
+    expect(edited(text(1, 'a'), text(1, 'a'))).toEqual([]);
+    expect(edited(text(1, 'a'), text(1, 'b'))).toEqual([lists(null)]);
+    expect(edited(text(1, 'a'), text(2, 'a'))).toEqual([lists('basket')]);
+    expect(edited(text(1, 'a'), text(2, 'b'))).toEqual([lists(null), lists('basket')]);
+    // A helper it no longer rests on, or newly does, is a change of what it runs on.
+    expect(edited(text(1, 'a'), text(1, 'a').replace('const basket = 1;\n', ''))).toEqual([lists('basket')]);
+    // A test the commit wrote was not edited by it; nor is one of a stack that hashes none.
+    expect(edited(wrap(`it.todo('demo#cut: lists two');`), text(1, 'a'))).toEqual([]);
+    expect(testChanges('demo', file, text(1, 'a'), text(2, 'b')).edited).toEqual([]);
   });
 });
 

@@ -150,7 +150,8 @@ in run order with the values it saw at each, then how it failed.
   those name in turn. The fix makes it pass and changes its declaration, not its lines nor
   theirs: a reproduction or a helper edited since, to pass or to assert more, is a line of the
   piece's difference, the helper under its name, and takes a `Changed:`
-  (`→ test "<its title>"`, `→ test <the helper>`). What another file gives the test is not held:
+  (`→ test "<its title>"`, `→ test <the helper>`) that names the commit which edited it
+  (§ "`plan.md`"). What another file gives the test is not held:
   an import, a fixture of a shared file. An approval that holds no helper of a piece says nothing
   of them: they are compared once the plan is approved again.
 - **Evidence** is a call on a line the bug shows at, with a watch: what is seen there today. It
@@ -295,6 +296,13 @@ commit changed; its hash opens the commit in the editor, every file in one diff
 message names: a fix is often a commit of another piece. The check fails a hash that no commit
 of the feature has, or that two open with.
 
+**A reproduction's edit is answered for a commit at a time.** Each commit of the feature made
+since the approval that changed a reproduction's lines, or those of a helper the approval holds,
+is named by a `Changed:` of the piece's section, and the check fails on one that none names. So
+an edit made after a paragraph was written does not ride under it, whatever the paragraph is
+about, and a section with one paragraph still names the commits of this one difference. The
+check asks while the difference stands: an edit a later commit undid owes nothing.
+
 **A claim takes back a built place.** Once a place is code, nothing in the source marks it: the
 plan alone can say that the code does not do what its clause said, because a review undid it or
 because it was never written beside places that were. An `unbuilt` claim names such a place by a
@@ -373,6 +381,7 @@ From then on the check lists every unit that is not as approved, and fails:
 - a piece that gained a line, or lost one of its statement, its reason or its tests, and a
   decision that is new or reads differently, while its section holds no `Changed:`;
 - a reproduction whose lines, or a helper's, are not those approved, the same way (§ "A bug");
+- a commit that edited one, and that no `Changed:` of the piece's section names (§ "`plan.md`");
 - a `Changed:` that stands on no difference.
 
 What asks nothing:

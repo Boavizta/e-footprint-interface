@@ -40,7 +40,7 @@
  */
 import { sluggedItems, type Intent, type MdBlock, type MdSection } from './intent-md';
 import type { Layout, Tier } from './layout';
-import type { NarrativeKind, PlannedChange, Stand, StoryFailure, TitleReader } from './stack';
+import type { NarrativeKind, PlannedChange, Stand, StoryFailure, TestTitle, TitleReader } from './stack';
 
 /** The piece of a plan a site belongs to: `<feature>#<slug>`, both kebab-case. */
 export interface PlannedTag {
@@ -644,6 +644,10 @@ export interface PieceCommit {
   deleted: Array<{ file: string; title: string }>;
   /** Tests it deleted or changed as a comment of the plan said: the test, and the comment's words. */
   planned: Array<{ file: string; title: string; removes: boolean; text: string }>;
+  /** The written tests of the feature it edited (`testsEdited`), a line a thing it changed: the test by its
+   *  piece and its key (`reproductionKeyOf`), and the helper whose lines moved, null for the test's own. What a
+   *  `Changed:` answers for, a commit at a time, where the approval holds the test as a reproduction. */
+  edited?: Array<{ slug: string; key: string; helper: string | null }>;
 }
 
 /** The commits of a feature whose hash opens with `hash`: one, when a paragraph names a commit rightly. */
@@ -1158,8 +1162,9 @@ export function scanTitles(file: string, text: string, titles: TitleReader): str
  *    planned, it was a todo; not planned, it is a line of the piece's delta.
  *
  * `came` and `gone` are every title that arrived and left, with no judgement: which commit moved a title.
+ * `edited` is every written test of the feature it left under its title and edited (`testsEdited`).
  */
-export function testChanges(feature: string, file: string, before: string, after: string, titles: TitleReader): { untagged: string[]; deleted: string[]; planned: Array<{ title: string; removes: boolean; text: string }>; came: string[]; gone: string[] } {
+export function testChanges(feature: string, file: string, before: string, after: string, titles: TitleReader): { untagged: string[]; deleted: string[]; planned: Array<{ title: string; removes: boolean; text: string }>; came: string[]; gone: string[]; edited: NonNullable<PieceCommit['edited']> } {
   const was = scanTitles(file, before, titles);
   const now = scanTitles(file, after, titles);
   const gone = linesOver(was, now);
@@ -1176,7 +1181,24 @@ export function testChanges(feature: string, file: string, before: string, after
   const retitled = onTest.filter((c) => !c.removes && gone.includes(c.title)).length;
   const deleted = linesOver(gone, onTest.map((c) => c.title));
   const untagged = came.filter((title) => !TODO_TAG.test(title));
-  return { planned: onTest, deleted: deleted.length <= extended ? [] : deleted, untagged: untagged.length <= retitled ? [] : untagged, came, gone };
+  return { planned: onTest, deleted: deleted.length <= extended ? [] : deleted, untagged: untagged.length <= retitled ? [] : untagged, came, gone, edited: testsEdited(feature, file, before, after, titles) };
+}
+
+/**
+ * The written tests of `feature` that one commit edited in one file, a line a thing it changed: a test titled
+ * the same on both sides of it whose own lines moved (`helper` null), or the lines of a helper it rests on, or
+ * whether it rests on it (`TestTitle.helpers`). A test the commit only declares otherwise, as a reproduction
+ * made a written test, is not edited: its declaration is no line of it. None where the stack hashes no test.
+ */
+function testsEdited(feature: string, file: string, before: string, after: string, titles: TitleReader): NonNullable<PieceCommit['edited']> {
+  const written = (text: string) => titles.read(file, text).tests.filter((t) => t.body !== undefined && TODO_TAG.test(t.title));
+  const hashes = (t: TestTitle) => new Map<string | null, string>([[null, t.body!], ...(t.helpers ?? []).map((h) => [h.name, h.hash] as [string, string])]);
+  const was = new Map(written(before).map((t) => [t.title, hashes(t)]));
+  return written(after).flatMap((t) => {
+    const [then, now, tag] = [was.get(t.title), hashes(t), parseTodoTitle(t.title, file)!];
+    if (!then || tag.feature !== feature) return [];
+    return [...new Set([...then.keys(), ...now.keys()])].filter((name) => then.get(name) !== now.get(name)).map((helper) => ({ slug: tag.slug, key: reproductionKeyOf({ file, ...tag }), helper }));
+  });
 }
 
 // ── `plan.md` and the rules of `spec.md` ───────────────────────────────────────
@@ -2348,6 +2370,14 @@ export function findings(plan: Plan, archive = false): { failures: string[]; inf
     for (const e of d.edits) for (const claim of e.unmatched) failures.push(`planned: ${plan.doc!.file}:${e.change.line} ${where} claims ${claim}, and no line of its delta is of that kind and holds that fragment`);
     const loose = d.edits.length > 1 ? d.unclaimed.filter((l) => !asksNoEdit(l.facet)) : [];
     if (loose.length) failures.push(`planned: ${where} holds ${d.edits.length} "Changed:" and ${loose.length} line${loose.length === 1 ? '' : 's'} of its delta that none of them names — an edit ends ' → kind "fragment"; …' naming its lines:${loose.map((l) => `\n      ${l.sign} ${kindOfLine(l)}: ${l.text}`).join('')}`);
+    // A reproduction edited since the approval is answered for a commit at a time, or a later edit would ride
+    // under the paragraph an earlier difference took. Asked where the difference stands, and a paragraph with it.
+    const moved = (facet: string, key: string) => d.facets.some((f) => f.facet === facet && f.removed.some((line) => reproductionOfLine(line) === key));
+    for (const c of d.edits.length ? plan.commits : []) {
+      if (!c.sinceApproval || d.edits.some((e) => e.change.commits.some((hash) => c.sha.startsWith(hash)))) continue;
+      const did = (c.edited ?? []).filter((e) => `#${e.slug}` === d.name && (e.helper === null ? moved(REPRODUCTIONS, e.key) : moved(HELPERS, `${e.key}${BODY}${e.helper}`)));
+      for (const key of new Set(did.map((e) => e.key))) failures.push(`planned: ${where} — the commit ${c.sha.slice(0, 8)} edited the reproduction "${key.slice(key.indexOf(' — ') + 3)}" (${did.filter((e) => e.key === key).map((e) => (e.helper === null ? 'its own lines' : `its helper ${e.helper}`)).join(', ')}) and no "Changed:" of its section names it — a reproduction is held as written, and each commit that edits it is answered for: the paragraph that says why ends ' → test "<its title>"; ${COMMIT} ${c.sha.slice(0, 8)}'`);
+    }
   }
   // A place that becomes code names itself, once in its piece, and the approval holds the name before the
   // place is built: its `built` call is read by it.

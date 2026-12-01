@@ -77,13 +77,15 @@ export function readPieceCommits(feature: string, base: string | null, cwd: stri
       const came: Read['came'] = [];
       const gone: Read['gone'] = [];
       const planned: PieceCommit['planned'] = [];
+      const edited: NonNullable<PieceCommit['edited']> = [];
       for (const file of [...files.keys()].filter((f) => layout.isTestFile(f))) {
         const did = testChanges(feature, file, tried('show', `${sha}^:${file}`) ?? '', tried('show', `${sha}:${file}`) ?? '', titles);
         came.push(...did.came.map((title) => ({ file, title })));
         gone.push(...did.gone.map((title) => ({ file, title })));
         planned.push(...did.planned.map((p) => ({ file, ...p })));
+        edited.push(...did.edited);
       }
-      commit = { feature, sha, subject, pieces, files: [...files.values()], planned, came, gone };
+      commit = { feature, sha, subject, pieces, files: [...files.values()], planned, came, gone, edited };
       read.set(key, commit);
     }
     return commit;
