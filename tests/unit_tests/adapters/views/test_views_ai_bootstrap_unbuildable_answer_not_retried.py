@@ -14,7 +14,7 @@ import pytest
 
 from model_builder.adapters.views import views_ai_bootstrap as views
 from model_builder.application.ai_bootstrap.service import Completion
-from comprehension_harness.python.declare import reproduces, titled
+from comprehension_harness.python.declare import titled
 
 pytestmark = pytest.mark.django_db
 START = "/model_builder/start-ai-bootstrap/"
@@ -106,8 +106,8 @@ def test_the_panels_disclose_a_retry(client, provider):
     }
 
 
-@reproduces("bug-fixes-2026-11#log-retry-kind: a rescued generation logs one warning naming the stage and exception "
-            "class, nothing of the answer")
+@titled("bug-fixes-2026-11#log-retry-kind: a rescued generation logs one warning naming the stage and exception "
+        "class, nothing of the answer")
 def test_a_retry_is_logged_by_kind_only(client, provider, caplog):
     client.post(START)
     provider.side_effect = [UNDECLARED_JOB, SOUND]

@@ -1,4 +1,5 @@
 """Build a library graph without persistence or presentation concerns."""
+import logging
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -7,10 +8,13 @@ from typing import Callable
 from efootprint.core.hardware.hardware_base import InsufficientCapacityError
 from efootprint.core.system import System
 
-from model_builder.narrate import built, narrate, planned
+from model_builder.narrate import built, narrate
 
 from .catalogs import Resolution
 from .dsl import ModelSpec, WebEdgeSpec, build_system, parse_json, validate_tolerating_extras
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -119,7 +123,9 @@ def generate(description: str, scope: str,
     except _AnswerError as failure:
         correction = RETRY_PROMPT.format(
             user_prompt=description, previous_output=completion.text, error=clean_answer_error(str(failure.original)))
-        planned("bug-fixes-2026-11#log-retry-kind:log-before-retry", "Log the stage and original exception class once immediately before asking again.")
+        built("bug-fixes-2026-11#log-retry-kind:log-before-retry")
+        logger.warning("AI answer correction requested after %s error (%s)", failure.stage,
+                       type(failure.original).__name__)
     corrected = complete(prompt, correction)
     generated = build_answer(corrected.text, scope)
     built("bug-fixes-2026-11#count-both-calls:completion-totals")
