@@ -7,7 +7,7 @@ from efootprint.builders.hardware.edge.edge_computer import EdgeComputer
 from efootprint.constants.units import u
 from efootprint.core.usage.job import Job
 
-from comprehension_harness.python.declare import reproduces, titled
+from comprehension_harness.python.declare import titled
 from model_builder.application.ai_bootstrap.service import build_answer
 
 CASES = Path(__file__).parents[3] / "ai_sandbox/cases"
@@ -148,8 +148,8 @@ def test_a_key_with_a_run_of_noise_is_read_as_its_field():
             "ram_gb_avg, web + edge": f"built: Gateway {DEFAULT_RAM} | ignored ['edge_devices.0.ram_gb_avg']"}}
 
 
-@reproduces("bug-fixes-2026-11#null-comment-dropped: a comment the model wrote as null is dropped, and the answer is "
-            "built")
+@titled("bug-fixes-2026-11#null-comment-dropped: a comment the model wrote as null is dropped, and the answer is "
+        "built")
 def test_a_null_comment_is_dropped():
     cases = {  # case -> (answer, scope, what to read)
         "volume### beside the volume comment": (

@@ -69,9 +69,14 @@ def _number_as_text(value):
     return str(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
 
 
-# @planned bug-fixes-2026-11#null-comment-dropped Define one comment mapping that discards null entries before validation and use it in all nine schema declarations.
+def _drop_null_comments(value):
+    if isinstance(value, dict):
+        return {key: text for key, text in value.items() if text is not None}
+    return value
 
-Comment = Annotated[str, BeforeValidator(_number_as_text)]  # every comment of the schemas
+
+Comment = Annotated[str, BeforeValidator(_number_as_text)]
+Comments = Annotated[dict[str, Comment], BeforeValidator(_drop_null_comments)]
 
 
 class ServerSpec(Strict):
@@ -84,14 +89,14 @@ class ServerSpec(Strict):
     cloud_provider: Optional[str] = None
     instance_type: Optional[str] = None
     carbon_intensity_g_per_kwh: Optional[float] = None
-    comments: dict[str, Comment] = Field(default_factory=dict)  # field name -> why that number
+    comments: Comments = Field(default_factory=dict)  # field name -> why that number
 
 
 class GenAIApiSpec(Strict):
     name: str
     provider: str = "openai"
     model_name: Optional[str] = None  # unstated in the description -> provider default, recorded as a resolution
-    comments: dict[str, Comment] = Field(default_factory=dict)  # field name -> why that number
+    comments: Comments = Field(default_factory=dict)  # field name -> why that number
 
 
 class JobSpec(Strict):
@@ -105,14 +110,14 @@ class JobSpec(Strict):
     gpus: Optional[float] = None
     ram_mb: Optional[float] = None
     output_tokens: Optional[float] = None
-    comments: dict[str, Comment] = Field(default_factory=dict)  # field name -> why that number
+    comments: Comments = Field(default_factory=dict)  # field name -> why that number
 
 
 class StepSpec(Strict):
     name: str
     user_time_spent_min: Optional[float] = None
     jobs: list[str] = Field(default_factory=list)
-    comments: dict[str, Comment] = Field(default_factory=dict)
+    comments: Comments = Field(default_factory=dict)
 
 
 class JourneySpec(Strict):
@@ -134,7 +139,7 @@ class UsagePatternSpec(Strict):
     volume: VolumeSpec
     growth_pct_per_year: float = 0
     start_date: Optional[date] = None  # a usage the description dates otherwise than the shared start
-    comments: dict[str, Comment] = Field(default_factory=dict)  # field name -> why that number
+    comments: Comments = Field(default_factory=dict)  # field name -> why that number
 
 
 class ModelSpec(Strict):
@@ -159,14 +164,14 @@ class EdgeDeviceSpec(Strict):
     base_storage_gb: Optional[float] = None  # computer only
     embodied_kg: Optional[float] = None
     lifespan_years: Optional[float] = None
-    comments: dict[str, Comment] = Field(default_factory=dict)
+    comments: Comments = Field(default_factory=dict)
 
 
 class EdgeDeviceGroupSpec(Strict):
     name: str
     device_counts: dict[str, float] = Field(default_factory=dict)     # edge device name -> count per group
     sub_group_counts: dict[str, float] = Field(default_factory=dict)  # group name -> count per group
-    comments: dict[str, Comment] = Field(default_factory=dict)            # device or group name -> why that count
+    comments: Comments = Field(default_factory=dict)  # device or group name -> why that count
 
 
 class ServerCallSpec(Strict):
@@ -182,7 +187,7 @@ class EdgeFunctionSpec(Strict):
     ram_gb_avg: Optional[float] = None
     workload_fraction: Optional[float] = None  # appliance only
     server_calls: list[ServerCallSpec] = Field(default_factory=list)
-    comments: dict[str, Comment] = Field(default_factory=dict)
+    comments: Comments = Field(default_factory=dict)
 
 
 class EdgeJourneySpec(Strict):
@@ -199,7 +204,7 @@ class EdgeDeploymentSpec(Strict):
     start_date: Optional[date] = None  # a fleet already in service starts in the past
     end_date: Optional[date] = None    # the last installation of a fleet that no longer grows
     usage_span_years: Optional[float] = None
-    comments: dict[str, Comment] = Field(default_factory=dict)
+    comments: Comments = Field(default_factory=dict)
 
 
 class WebEdgeSpec(ModelSpec):
@@ -275,7 +280,6 @@ def validate_tolerating_extras(
     except ValidationError as error:
         errors = error.errors()
         extras = [e["loc"] for e in errors if e["type"] == "extra_forbidden"]
-        planned.evidence("bug-fixes-2026-11#null-comment-dropped", "Schema validation rejects a null comment.", lambda: {"null comment refused": any(e["type"] == "string_type" and e["input"] is None for e in error.errors())}, expect={"null comment refused": False})
         if not extras:
             raise
         data = deepcopy(data)
