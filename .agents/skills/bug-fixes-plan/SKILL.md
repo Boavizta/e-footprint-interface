@@ -158,7 +158,8 @@ what is left once the cause is known: a diagnosed fix is often `easy`).
 - `map check <feature>` in a screen, then the whole check once before the commit: it runs the
   reproductions itself, and fails on one that passes.
 - **Read each lot as its implementer will**: `map brief <feature>/<lot>`. A place that reads
-  wrong there, or a test under the wrong piece, is corrected now.
+  wrong there, or a test under the wrong piece, is corrected now. So is a lot's reason that
+  names what none of its places shows (`spec-tasks` § "Cutting the lots").
 - **Apply each proposed change of the database** with the repository's command (`repository.md`
   § "Commands") and read what differs: it is what the reviewer will read on the card, so it holds
   the change and nothing beside it. The check does not apply one, and the render only warns when

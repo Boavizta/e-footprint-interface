@@ -49,6 +49,8 @@ commit.
 - **A reason that says another lot makes something reachable names the case that holds it**:
   "before X, which lets Y" names the test in which Y happens, in the lot that makes it
   reachable. An order no case holds is held by nobody.
+- **A lot's reason counts nothing its places do not show.** A file, a copy or a caller it names
+  is one a place of the lot stands in: no tool sets a reason against the places.
 - What usually belongs in one lot in this project: `repository.md` § "Lots".
 
 ### Difficulty
