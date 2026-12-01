@@ -188,7 +188,7 @@ reviewer goes straight to the code.
    lot passes the check alone: its gate is the end-of-run gate.
 2. Append to the gates file what the lot produced: checks, operations, evidence slots, and the
    reviewer's **leads for the global review** (what the lot added, introduced, deferred, and any
-   overlap it suspects with another lot).
+   overlap it suspects with another lot), each with its file.
 3. Commit `plan.md` and the gates file, by name.
 4. Go on to the next lot that owes something. A decision the plan now holds is not waited on:
    the reviewer answers it after the run, and a lot that would be built on an answer nobody gave
@@ -231,7 +231,7 @@ session reads verdicts from it. It is committed with the run and leaves with the
 ## Evidence              ← per evidence gate: which reading the next work needs, and a slot to paste it
 ## Watch in normal use   ← the trigger moment and what to observe; no planned effort
 ## Parked                ← a lot, what was tried, what a person must decide or supply
-## Leads for the global review   ← per lot, from its reviewer
+## Leads for the global review   ← per lot, from its reviewer, each with its file; struck once settled, with the commit or the reason
 ## End-of-run gate       ← the full suite and the build; a red suite's diagnosis
 ## Spend                 ← the ledger's summary, verbatim, and two sentences at most
 ```
@@ -251,9 +251,13 @@ session reads verdicts from it. It is committed with the run and leaves with the
 
 1. **Global review.** Spawn `reviewer-global` over the delivery's whole range: seams between lots,
    near-duplicate helpers, early code a later lot half-superseded, dead code, documentation no
-   single lot made stale, tests that overlap. It starts from the gates file's leads and the
-   range's diff statistics, and does not re-argue a lot's review. Triage as in step 4; its fixes
-   are commits of their pieces.
+   single lot made stale, tests that overlap. It starts from the files two or more pieces
+   changed, the gates file's leads and the range's diff statistics, and does not re-argue a
+   lot's review. Triage as in step 4; its fixes are commits of their pieces, a fix at a seam of
+   the piece whose lot came later (`task-review` § "The global review"). Then run the lot check
+   again and write what was decided as in step 5: a fix that edits a reproduction takes its
+   `Changed:` from you, as a lot's fix does. Strike each lead the review settled, with its
+   commit or the reason nothing was done.
 2. **The final gate.** Spawn `light` to run the end-of-run gate (`repository.md` § "Gates") and
    report, per red suite, the failing files and the first failing assertion of each. It never
    edits code. An obvious, scoped cause goes to an `implementer`; anything else is recorded under

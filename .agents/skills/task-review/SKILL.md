@@ -126,7 +126,7 @@ as markup can be cut off on screen.
 
    Close with **what the next lot stands on** and, under a supervisor, your **leads for the
    global review**: what the lot added (exports, helpers, test helpers), introduced (names,
-   patterns), deferred, and any overlap you suspect with another lot.
+   patterns), deferred, and any overlap you suspect with another lot. Each lead names its file.
 
 7. **Wait.** When fixes are approved, apply exactly those. **A fix is a commit of its piece**:
    the piece's `Piece:` line, last in its message (`task-implement` § "A piece", 6),
@@ -139,5 +139,10 @@ as markup can be cut off on screen.
 Always FULL, over the whole delivery's range, and about what no lot's reviewer could see: seams
 between lots, near-duplicate helpers, early code a later lot half-superseded, dead code the
 sequence left, documentation no single lot made stale, tests that overlap or leave a hole. Start
-from the leads the lot reviewers left and the range's statistics; read the diffs where a lead or
-the statistics point. Do not re-argue a lot's review.
+from the files two or more pieces changed, which git gives
+(`git log --name-only --grep='Piece: <feature>#'`: each commit's files under its pieces), then
+the leads the lot reviewers left and the range's statistics; read the diffs where one of the
+three points. Do not re-argue a lot's review.
+
+**A fix at a seam is a commit of the piece whose lot came later**: the earlier one held when it
+landed. Where the fix holds lines of both pieces, its message names both.
