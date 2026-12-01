@@ -76,7 +76,7 @@ def test_offline_evaluation_and_replay_keep_reports_and_exports(tmp_path):
     assert completed.returncode == 0, completed.stderr
 
 
-@titled("ai-bootstrap-edge#edge-builder: the sandbox's Web + edge scope builds answers 03 and 04, counting "
+@titled("the sandbox's Web + edge scope builds answers 03 and 04, counting "
         "devices in service during the web year")
 @pytest.mark.parametrize("case_id, answer, fleet", [
     ("03", "_handwritten_03_smart_building", {"gateway": 1500, "sensor": 60000}),  # 60 buildings a month since December 2024
@@ -86,7 +86,7 @@ def test_sandbox_evaluates_handwritten_edge_answers(tmp_path, case_id, answer, f
     _assert_handwritten_edge_answer(tmp_path, case_id, answer, fleet)
 
 
-@titled("ai-bootstrap-edge#edge-instructions: the sandbox builds answer 05, groups three levels deep, passing its "
+@titled("the sandbox builds answer 05, groups three levels deep, passing its "
         "nesting and device total checks")
 def test_sandbox_evaluates_handwritten_nested_group_answer(tmp_path):
     _assert_handwritten_edge_answer(tmp_path, "05", "_handwritten_05_smart_building_floors",
@@ -100,7 +100,7 @@ def test_sandbox_evaluates_handwritten_nested_group_answer(tmp_path):
     assert not run.devices_grouped_at_depth([EdgeDeviceGroupSpec(**g) for g in groups.values()], **depth)
 
 
-@titled("ai-bootstrap-edge#edge-instructions: the sandbox builds held-out answer 06, a growing chain of stores with "
+@titled("the sandbox builds held-out answer 06, a growing chain of stores with "
         "sibling sub-groups, passing its checks")
 def test_sandbox_evaluates_handwritten_held_out_answer(tmp_path):
     _assert_handwritten_edge_answer(tmp_path, "06", "_handwritten_06_store_chain",

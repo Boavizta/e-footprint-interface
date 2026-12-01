@@ -152,8 +152,8 @@ def test_view_buttons_stay_in_place_and_hidden_canvas_still_confirms(minimal_com
     expect(buttons[0]).to_have_attribute("aria-pressed", "true")
 
 
-@titled("ai-bootstrap-edge#scope-choice: checking Web + edge shows its guidance, model, cost and impact, and keeps the "
-        "description typed [scope-disclosed]")
+@titled("checking Web + edge shows its guidance, model, cost and impact, and keeps the "
+        "description typed")
 def test_scope_choice_switches_guidance_and_disclosure(empty_model_builder):
     builder = empty_model_builder
     page = builder.page
@@ -178,8 +178,8 @@ def test_scope_choice_switches_guidance_and_disclosure(empty_model_builder):
     expect(page.locator("#ai-description")).to_have_value(DESCRIPTION)
 
 
-@titled("ai-bootstrap-edge#scope-choice: with Edge modeling on, Start with AI opens on Web + edge, showing its "
-        "guidance and disclosure alone [edge-modeling-preselects]")
+@titled("with Edge modeling on, Start with AI opens on Web + edge, showing its "
+        "guidance and disclosure alone")
 def test_start_opens_on_web_edge_when_edge_modeling_is_on(edge_modeling_enabled):
     builder = edge_modeling_enabled
     page = builder.page
@@ -194,7 +194,7 @@ def test_start_opens_on_web_edge_when_edge_modeling_is_on(edge_modeling_enabled)
     expect(web_edge.last).to_contain_text("USD 0.0015")
 
 
-@titled("ai-bootstrap-edge#scope-choice: Web + edge generation shows edge objects; a web usage cut to 10 years is "
+@titled("Web + edge generation shows edge objects; a web usage cut to 10 years is "
         "listed and keeps its period")
 def test_web_edge_generation_keeps_a_cut_web_usage_period(empty_model_builder, isolated_bootstrap):
     builder = empty_model_builder

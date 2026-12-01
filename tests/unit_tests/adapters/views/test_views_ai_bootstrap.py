@@ -267,7 +267,7 @@ def test_empty_description_and_nonempty_saved_model_do_not_call_provider(client,
     provider.assert_not_called()
 
 
-@titled("ai-bootstrap-edge#scope-in-request: an unknown posted scope is refused like an unbuildable answer, "
+@titled("an unknown posted scope is refused like an unbuildable answer, "
         "before any provider call")
 def test_unknown_scope_is_refused_without_a_provider_call(client, provider):
     client.post(START)

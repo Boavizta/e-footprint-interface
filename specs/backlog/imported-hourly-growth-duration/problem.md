@@ -9,4 +9,4 @@ Reproduce with an imported modeling that has a longer Growth projection. Check o
 and saving with no duration edit, then compare the serialized period and recomputed results.
 Use that evidence to decide how the editor should expose the cap before saving.
 
-Original observation in `git show 654067f9:specs/features/ai-bootstrap-edge/gates.md`.
+Original observation in `git show ec099da4:specs/features/ai-bootstrap-edge/gates.md`.

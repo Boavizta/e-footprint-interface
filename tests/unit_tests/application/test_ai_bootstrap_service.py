@@ -35,7 +35,7 @@ def test_invalid_answers_fail_locally(answer):
         build_answer(answer, "web")
 
 
-@titled("ai-bootstrap-edge#edge-format: a comment written as a number is read as its text; a boolean, list or "
+@titled("a comment written as a number is read as its text; a boolean, list or "
         "object still fails")
 def test_a_comment_written_as_a_number_is_read_as_text():
     def answer(comment):
@@ -112,7 +112,7 @@ def test_a_build_memory_limit_is_not_retried(monkeypatch):
 
 # The answers of the narrative cases state all three values; the derivation, kept for an answer that omits one, is the
 # sandbox's for the power and the RAM, and a quarter of the stated storage for the storage.
-@titled("ai-bootstrap-edge#edge-device-sizing: an omitted idle power, reserved RAM or reserved storage is "
+@titled("an omitted idle power, reserved RAM or reserved storage is "
         "derived from the device's stated power, RAM or storage")
 def test_omitted_device_reserves_are_derived():
     gateway = build_edge_device(EdgeDeviceSpec(name="Gateway", power_w=6, ram_gb=2, storage_gb=32), [])
@@ -140,7 +140,7 @@ def edge_groups_spec(*groups):
                        edge_device_groups=list(groups))
 
 
-@titled("ai-bootstrap-edge#device-groups: a group of sub-groups is built after them, and a device counts once per "
+@titled("a group of sub-groups is built after them, and a device counts once per "
         "unit of every group around it")
 def test_nested_groups_multiply_device_counts():
     spec = edge_groups_spec({"name": "Building", "device_counts": {"Gateway": 1}, "sub_group_counts": {"Floor": 4}},
@@ -155,7 +155,7 @@ def test_nested_groups_multiply_device_counts():
     assert devices["Gateway"].total_nb_of_units.value == 1 * u.dimensionless
 
 
-@titled("ai-bootstrap-edge#device-groups: a sub-group declared neither as a group nor as a device, or a cycle of "
+@titled("a sub-group declared neither as a group nor as a device, or a cycle of "
         "sub-groups, refuses the answer")
 @pytest.mark.parametrize("groups", [
     [{"name": "Building", "sub_group_counts": {"Wing": 2}}],
@@ -167,7 +167,7 @@ def test_unknown_or_cyclic_sub_groups_refuse_the_answer(groups):
         build_edge_groups(spec, {d.name: build_edge_device(d, []) for d in spec.edge_devices}, [])
 
 
-@titled("ai-bootstrap-edge#device-groups: a declared device written as a sub-group counts as that device, "
+@titled("a declared device written as a sub-group counts as that device, "
         "unless the group also lists it")
 def test_device_written_as_sub_group_counts_as_that_device():
     spec = edge_groups_spec({"name": "Floor", "device_counts": {"Gateway": 1}, "sub_group_counts": {"Sensor": 5}})
@@ -188,7 +188,7 @@ def test_device_written_as_sub_group_counts_as_that_device():
     assert kept == []
 
 
-@titled("ai-bootstrap-edge#device-groups: a device no deployment runs, without a function or outside every journey, "
+@titled("a device no deployment runs, without a function or outside every journey, "
         "is listed as left out")
 @pytest.mark.parametrize("spare_function", [[], [{"name": "Idle", "device": "Spare"}]])
 def test_a_device_no_deployment_runs_is_listed_as_left_out(spare_function):
@@ -202,7 +202,7 @@ def test_a_device_no_deployment_runs_is_listed_as_left_out(spare_function):
         ("edge device", "Spare", "left out of the footprint", "no deployment runs it")]
 
 
-@titled("ai-bootstrap-edge#deployments-over-time: a deployment's usage span is its stated one, else its devices' "
+@titled("a deployment's usage span is its stated one, else its devices' "
         "shortest lifespan, six years at most")
 def test_usage_span_defaults_to_the_shortest_lifespan():
     monthly = {"value": 1, "per": "month"}
@@ -222,7 +222,7 @@ def test_usage_span_defaults_to_the_shortest_lifespan():
         "Buildings": 5, "Malls": 6, "Stated": 8}
 
 
-@titled("ai-bootstrap-edge#deployments-over-time: a stated usage span above its devices' shortest lifespan is cut to "
+@titled("a stated usage span above its devices' shortest lifespan is cut to "
         "it and listed")
 def test_a_usage_span_above_the_devices_lifespan_is_cut():
     answer = {"system_name": "X",
@@ -250,7 +250,7 @@ def period(series) -> tuple:
     return inputs["start_date"], inputs["modeling_duration_value"], inputs["modeling_duration_unit"]
 
 
-@titled("ai-bootstrap-edge#deployments-over-time: a deployment's stated end date closes its own period; the others "
+@titled("a deployment's stated end date closes its own period; the others "
         "run to the end of 2027")
 def test_a_stated_end_date_closes_its_deployment():
     system = build_answer(EDGE_ANSWER, "web_edge").system
@@ -275,7 +275,7 @@ def edge_answer(**deployment) -> str:
         "edge_deployments": [{"name": "Malls", "journey": "Mall", "new_units": {"value": 1, "per": "month"}, **deployment}]})
 
 
-@titled("ai-bootstrap-edge#deployments-over-time: a growing web usage started in the past reaches its stated volume on "
+@titled("a growing web usage started in the past reaches its stated volume on "
         "2027-01-01; a flat one starts from it")
 def test_a_past_growing_web_usage_is_discounted_to_its_start():
     def team(volume=None, **fields):
@@ -309,7 +309,7 @@ def test_a_past_growing_web_usage_is_discounted_to_its_start():
         ("growth", "Team: -10 % a year", "0 % a year", "the editor accepts no negative growth")]
 
 
-@titled("ai-bootstrap-edge#deployments-over-time: generated values open on the editors' steps: a whole volume and "
+@titled("generated values open on the editors' steps: a whole volume and "
         "growth percent, a weekly need to the hundredth")
 def test_generated_values_are_rounded_to_the_editors_steps():
     answer = json.loads(edge_answer(new_units={"value": 1, "per": "week"}))
@@ -330,7 +330,7 @@ def test_generated_values_are_rounded_to_the_editors_steps():
     assert call.recurrent_volume_per_edge_device.form_inputs["constant_value"] == 0.04
 
 
-@titled("ai-bootstrap-edge#deployments-over-time: beyond the editor's limit, web usage starts later or ends sooner, a "
+@titled("beyond the editor's limit, web usage starts later or ends sooner, a "
         "deployment keeps the years nearest 2027; misdated refused")
 def test_periods_beyond_the_editor_limit_are_cut_or_refused():
     how = "Growth projection holds 10 years at most"

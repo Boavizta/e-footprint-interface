@@ -8,4 +8,4 @@ Reproduce by computing the device, creating a group around it with more than one
 group, and checking the resulting unit count and server-call volume without another edit.
 If the interface path reproduces it, trace which mutation should invalidate the library value.
 
-Original observation in `git show 654067f9:specs/features/ai-bootstrap-edge/gates.md`.
+Original observation in `git show ec099da4:specs/features/ai-bootstrap-edge/gates.md`.

@@ -135,7 +135,7 @@ class TestAiBootstrap:
         assert not is_empty_model(saved_modeling(client))
         assert "data-ai-bootstrap-panel" not in client.get("/model_builder/").content.decode()
 
-    @titled("ai-bootstrap-edge#scope-choice: a refused Web + edge generation comes back with Web + edge checked "
+    @titled("a refused Web + edge generation comes back with Web + edge checked "
             "beside the description")
     def test_a_provider_failure_keeps_the_empty_modeling_and_the_description(self, client, provider):
         provider.side_effect = views.ProviderError("unavailable")
@@ -174,8 +174,8 @@ class TestAiBootstrap:
         assert 'data-ai-bootstrap-panel="input"' in refused.content.decode()
         assert is_empty_model(saved_modeling(client))
 
-    @titled("ai-bootstrap-edge#edge-builder: a Web + edge description becomes a modeling with its devices, what they run, "
-            "their deployments and usage spans [edge-scope-builds-edge]")
+    @titled("a Web + edge description becomes a modeling with its devices, what they run, "
+            "their deployments and usage spans")
     def test_a_web_edge_description_becomes_an_edge_modeling(self, client, provider):
         generated = generate_web_edge(client, provider, BUILDING_ANSWER)
 
@@ -194,8 +194,7 @@ class TestAiBootstrap:
         assert (starts["initial_volume"], starts["initial_volume_timespan"]) == (60, "month")
         assert deployment.usage_span.value == 5 * u.year
 
-    @titled("ai-bootstrap-edge#edge-builder: devices' server calls and the dashboard journey land on one shared server "
-            "[edge-calls-reach-servers]")
+    @titled("devices' server calls and the dashboard journey land on one shared server")
     def test_devices_and_people_share_one_server(self, client, provider):
         generate_web_edge(client, provider, BUILDING_ANSWER)
 
@@ -207,8 +206,8 @@ class TestAiBootstrap:
         assert called == {job.server.name for step in dashboard.uj_steps for job in step.jobs}
         assert len(system.servers) == 3
 
-    @titled("ai-bootstrap-edge#edge-builder: devices deployed per building hold their counts per group in each "
-            "deployment [groups-when-relevant]")
+    @titled("devices deployed per building hold their counts per group in each "
+            "deployment")
     def test_devices_deployed_together_are_grouped(self, client, provider):
         generate_web_edge(client, provider, BUILDING_ANSWER)
 
@@ -221,8 +220,8 @@ class TestAiBootstrap:
         assert sensor.total_nb_of_units.value == 40 * u.dimensionless
         assert at_web_year_start(system.edge_usage_patterns[0].nb_deployments_in_parallel) == pytest.approx(1500, rel=0.05)
 
-    @titled("ai-bootstrap-edge#deployments-over-time: a fleet in service since a past date is deployed from it, its "
-            "devices counted from that date [fleet-as-deployments]")
+    @titled("a fleet in service since a past date is deployed from it, its "
+            "devices counted from that date")
     def test_a_fleet_in_service_is_deployed_from_the_past(self, client, provider):
         generate_web_edge(client, provider, EDGE_ANSWER)
 
@@ -235,8 +234,8 @@ class TestAiBootstrap:
         assert "75 a month since January 2024" in starts.comment
         assert at_web_year_start(germany.nb_deployments_in_parallel) == pytest.approx(2700, rel=0.05)
 
-    @titled("ai-bootstrap-edge#deployments-over-time: web usage runs from the earliest deployment start, unless dated, until "
-            "the last device retires, within the editor's limit [shared-period]")
+    @titled("web usage runs from the earliest deployment start, unless dated, until "
+            "the last device retires, within the editor's limit")
     def test_web_usage_shares_the_deployments_period(self, client, provider):
         generate_web_edge(client, provider, EDGE_ANSWER)
         [team] = library_system(client).usage_patterns
@@ -254,8 +253,8 @@ class TestAiBootstrap:
         assert (inputs["modeling_duration_value"], inputs["modeling_duration_unit"]) == (117, "month")
         assert {pattern.hourly_deployment_starts.form_inputs["start_date"] for pattern in system.edge_usage_patterns} == {"2024-01-01"}
 
-    @titled("ai-bootstrap-edge#deployments-over-time: generated web and edge usage patterns open with their inputs, and an "
-            "unchanged save keeps them [generated-values-editable]")
+    @titled("generated web and edge usage patterns open with their inputs, and an "
+            "unchanged save keeps them")
     def test_generated_usage_patterns_stay_editable(self, client, provider):
         generate_web_edge(client, provider, BUILDING_ANSWER)
         system = library_system(client)
@@ -278,8 +277,8 @@ class TestAiBootstrap:
             assert as_numbers(getattr(kept, attribute).form_inputs) == as_numbers(generated_inputs)
         assert managers.hourly_occurrences.form_inputs["start_date"] == "2024-12-01"  # the buildings' start, 25 months before 2027
 
-    @titled("ai-bootstrap-edge#edge-builder: a server receives a device's calls once per device deployed, grouped or "
-            "fleet total [calls-scale-with-devices]")
+    @titled("a server receives a device's calls once per device deployed, grouped or "
+            "fleet total")
     def test_server_calls_scale_with_deployed_devices(self, client, provider):
         generate_web_edge(client, provider, EDGE_ANSWER)
         system = library_system(client)
@@ -298,8 +297,7 @@ class TestAiBootstrap:
         assert equipped == pytest.approx(1500, rel=0.05)
         assert at_web_year_start(upload.hourly_volume_per_usage_pattern[buildings]) == pytest.approx(6 * 2 * equipped, rel=0.01)
 
-    @titled("ai-bootstrap-edge#edge-format: a Web only answer holding edge sections builds no edge object "
-            "[web-only-stays-web]")
+    @titled("a Web only answer holding edge sections builds no edge object")
     def test_a_web_only_answer_builds_no_edge_object(self, client, provider):
         edge_sections = {key: value for key, value in json.loads(EDGE_ANSWER).items() if key.startswith("edge_")}
         provider.return_value = Completion(json.dumps({**json.loads(ANSWER), **edge_sections}))
@@ -313,8 +311,7 @@ class TestAiBootstrap:
         assert "Server calls:" not in body and "Deployments:" not in body
         assert not any(class_name.startswith("Edge") for class_name in saved_modeling(client))
 
-    @titled("ai-bootstrap-edge#scope-choice: Start with AI after a Web + edge generation opens on Web only "
-            "[web-by-default]")
+    @titled("Start with AI after a Web + edge generation opens on Web only")
     def test_start_opens_on_web_only(self, client, provider):
         generated = generate_web_edge(client, provider, BUILDING_ANSWER).content.decode()
         assert 'data-ai-bootstrap-panel="summary"' in generated and "Deployments:" in generated

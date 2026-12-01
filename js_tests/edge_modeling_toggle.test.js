@@ -119,7 +119,7 @@ function checkedScope() {
     return document.querySelector('input[name="scope"]:checked').value;
 }
 
-test("ai-bootstrap-edge#scope-choice: a fresh panel with Edge modeling on selects Web + edge once, then keeps the user's choice", () => {
+test("a fresh panel with Edge modeling on selects Web + edge once, then keeps the user's choice", () => {
     renderUnlatchedToggle();  // after Start with AI the slot is empty: only the stored preference turns it on
     localStorage.setItem(EDGE_MODELING_STORAGE_KEY, "on");
     renderAiScopeChoice({ marked: true });
@@ -133,7 +133,7 @@ test("ai-bootstrap-edge#scope-choice: a fresh panel with Edge modeling on select
     expect(checkedScope()).toBe("web");
 });
 
-test("ai-bootstrap-edge#scope-choice: Edge modeling off, or a refused generation's unmarked panel, keeps the rendered scope", () => {
+test("Edge modeling off, or a refused generation's unmarked panel, keeps the rendered scope", () => {
     renderUnlatchedToggle();
     renderAiScopeChoice({ marked: true });
     applyEdgeModelingState();
