@@ -58,17 +58,23 @@ Ask once more after a parse, schema or construction error and use the corrected 
 
 Reuse the sandbox’s single-message format and 2,000-character cleaned error. Retry ValueError, TypeError, KeyError, ArithmeticError, AssertionError and InsufficientCapacityError within answer processing. Keep provider calls, memory aborts and session preparation, completeness and save outside that catch. The two-string port already supports the correction. Reissue the refusal on the second answer’s error.
 
+Changed: **Give the rewritten invalid-answer test a title that describes the two-call behavior.** The approved plan repurposed the single-call test to check that two invalid answers exhaust the correction, preserve the refusal, and keep answer content out of logs. The new title identifies that coverage on the delivery page → affects #ask-again-once "two invalid answers exhaust the correction and keep answer content out of logs"; commit 01133f2f; commit e1950c42
+
 ## #count-both-calls
 
 Count both calls in the successful generation’s completion and its estimates.
 
 Keep the successful answer text and stop reason. Sum input tokens, output tokens and provider latency. Sum cached input only if both counts are known. Leave token totals unknown when either component is unavailable. The existing estimator accepts the aggregate directly.
 
+Changed: **Keep omitted token counts unknown at the Mistral adapter.** The approved plan keeps totals unknown when either call lacks a count. The SDK supplies zero for omitted fields, so the adapter now reads only fields the provider supplied and preserves explicit zero and null. Cost stays unavailable when either token count is missing, and impact stays unavailable when the output count is missing, for one call or two → affects #count-both-calls "omitted Mistral token counts stay unknown"; commit cf38deee
+
 ## #disclose-retry
 
 Show each scope’s retry cost and maximum wait upfront, and identify estimates that count two calls.
 
 Web only shows ~0.12 US cent (USD 0.0012), up to ~0.3 US cent (USD 0.003) when asked again. Web + edge shows ~0.15 (USD 0.0015), up to ~0.4 (USD 0.004). Retain the impact estimate. Copy is held by the panel reproduction, including its scope prices, estimate promise, wait and summary line.
+
+Changed: **Recapture both panels with the existing journey cases.** The approved plan marked the journey test for recapture. Its cases already visit the description panel in both scopes, so running them again captured the revised copy without a test-source change. Both cases passed and the generated journey was refreshed → unbuilt "Recapture the description panel in both scopes"; commit cc2fd886
 
 ## #log-retry-kind
 

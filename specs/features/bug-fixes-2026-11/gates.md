@@ -19,3 +19,4 @@
 ## Leads for the global review
 
 - `answer-repairs`: Check that retry runs the same repairs on both answers and that the sandbox preserves the raw input across its two validation passes so it can report one repair list. See `model_builder/application/ai_bootstrap/service.py` and `ai_sandbox/run.py`.
+- `answer-retry`: Check that the sandbox's default Flash entry receives the same treatment of omitted usage as the production estimate. See `model_builder/adapters/ai_provider.py` and `ai_sandbox/providers.py`.
