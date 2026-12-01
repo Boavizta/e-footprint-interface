@@ -213,6 +213,12 @@ export function chainsToFreeze(piece: Pick<PlanPiece, 'sites' | 'todos' | 'froze
  *  any more. */
 export const fixedChains = (piece: Pick<PlanPiece, 'todos' | 'frozen'>) => piece.frozen.filter((chain) => !piece.todos.some((t) => t.reproduction && isChainOf(chain, t)));
 
+/** A terminal's control sequence, and one the cap of a failure's message cut short. */
+const TERMINAL_SEQUENCE = /\x1b(?:\[[0-?]*[ -/]*[@-~]?)?/g;
+/** A chain as an approval holds it, its failure as text. A story's failure holds no colour of its run
+ *  (`stack.md` § 1), and an approval given on one that did is never rewritten: it is read without them. */
+const chainAsText = (chain: FrozenChain): FrozenChain => (chain.failure ? { ...chain, failure: { ...chain.failure, message: chain.failure.message.replace(TERMINAL_SEQUENCE, '') } } : chain);
+
 /** Evidence that went was no place to build: it is not counted as one, and never taken back. */
 export const isBuiltPlace = (line: string) => !line.startsWith('evidence ');
 
@@ -1986,7 +1992,7 @@ export function assemblePlans(input: PlanInput): Plan[] {
           built: { sites: [], comments: [] },
           takenBack: { sites: [], comments: [] },
           reproduced: [],
-          frozen: docs.approved?.baseline.chains?.[slug] ?? [],
+          frozen: (docs.approved?.baseline.chains?.[slug] ?? []).map(chainAsText),
           landed: docs.approved?.baseline.landings?.[slug] ?? [],
           lands: [],
           marks: [],

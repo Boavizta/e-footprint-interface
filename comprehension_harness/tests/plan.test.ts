@@ -591,6 +591,19 @@ describe('a bug', () => {
     expect(chainsToFreeze(assemble({ todos: [reproduction()], docs: docs(MD, null) })[0].pieces[0])).toEqual([]);
   });
 
+  it('reads a frozen failure without the colours of the run it was approved on, the last one cut with the message', () => {
+    const MD = '# P\n\n## #cut\n\nCuts.\n\n## Delivery\n\n- **a** #cut — why\n';
+    const coloured = "assert \x1b[0m{\x1b[33m'\x1b[39;49;00m\x1b[33mdue\x1b[39;49;00m\x1b[33m'\x1b[39;49;00m: \x1b[94m5\x1b[39;49;00m}\x1b[90m\x1b[39;49;00m == {'due': 6}\x1b[39;4…";
+    const chain = (message: string) => ({ file: 'tests/x.test.ts', title: 'cut is tested', failure: { message, file: 'tests/x.test.ts', line: 7 }, crossed: [] });
+    const fixed = { ...reproduction(), reproduction: false };
+    const approved: PlanBaseline = { feature: 'demo', base: 'abc12345', approvedOn: '2026-11-23', ...approvalOf(assemble({ todos: [fixed], docs: docs(MD, null) })[0]), chains: { cut: [chain(coloured), { ...chain(''), title: 'no run told how', failure: null }] } };
+    const [piece] = assemble({ todos: [fixed], docs: (feature) => ({ ...docs(MD, null)(feature), approved: { file: 'specs/features/demo/plan.approved.json', baseline: approved } }) })[0].pieces;
+    expect(fixedChains(piece).map((c) => c.failure?.message ?? null)).toEqual(["assert {'due': 5} == {'due': 6}…", null]);
+    // The file is as it was approved; the next approval freezes the text.
+    expect(approved.chains!.cut[0].failure!.message).toBe(coloured);
+    expect(chainsToFreeze(piece)).toEqual(fixedChains(piece));
+  });
+
   it('reads a bug as a section of plan.md, and the pieces whose sections stand under it as what fixes it', () => {
     const md = ['# P', '', '## #free', '', 'A piece of no bug.', '',
       '## Bug: The total ignores the card', '', 'The buyer pays the whole amount: see #save.', '', '## #cut', '', 'Cuts.', '', '## #save', '', 'Saves.', '',
