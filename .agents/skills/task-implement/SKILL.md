@@ -106,6 +106,8 @@ The reproductions are the piece's tests. Nothing else is written (rule 3 of "A p
   a changelog entry, where it asks one): the lot's part of it, said for whoever uses the product.
 - Its message names every piece it tells of, a `Piece:` line each. A lot with no step, no case and
   no such entry has no last commit.
+- **A lot of one piece has one commit**: the piece's is the lot's last. It holds the steps, the
+  cases and the entry beside the code they tell, and the gate that runs before it is the lot's.
 - **The lot's gate** runs before it (`repository.md` § "Gates"), unless your brief says the
   end-of-run gate stands for it: the last lot of a supervised delivery. The pieces' gates and
   the journey cases you wrote still run.
