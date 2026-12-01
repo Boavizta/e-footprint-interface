@@ -44,6 +44,8 @@ npm run journey:render
 python3 scripts/test_sync_agent_tooling.py
 ```
 
+The browser tests take the server's address from `--base-url`, and without it from `base_url` of `pyproject.toml`, `http://localhost:8000`. On another port, name it on both sides: `poetry run python manage.py runserver 127.0.0.1:<port>`, then `poetry run pytest tests/e2e --base-url http://127.0.0.1:<port>`. An agent starts its server on a free port and names it, and checks before the suite that what answers there is this application (`curl -s http://127.0.0.1:<port>/ | grep "<title>e-footprint</title>"`): a port can be held by another server, and a run against it says nothing of the code.
+
 ## Key shared fixtures — `tests/fixtures/system_builders.py`
 
 | Fixture | What it provides |
