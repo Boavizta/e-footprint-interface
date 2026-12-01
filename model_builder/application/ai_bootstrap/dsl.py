@@ -47,7 +47,7 @@ from efootprint.core.usage.usage_journey_step import UsageJourneyStep
 from efootprint.core.usage.usage_pattern import UsagePattern
 
 from model_builder.domain.entities.web_core.usage.usage_pattern_web_base_class import GROWTH_DURATION_LIMITS
-from model_builder.narrate import built, narrate, planned
+from model_builder.narrate import narrate, planned
 
 from .catalogs import Resolution, resolve_cloud_instance, resolve_genai
 
@@ -282,7 +282,6 @@ def validate_tolerating_extras(
         if not extras:
             raise
         data = deepcopy(data)
-        built("bug-fixes-2026-11#noisy-key-repaired:repair-extras")
         renames = _rename_noisy_extras(data, schema, extras)
         if not renames and len(extras) != len(errors):
             raise
@@ -545,7 +544,6 @@ def build_job(j: JobSpec, servers: dict, apis: dict, resolutions: list[Resolutio
     else:
         server = _lookup(servers, j.server, "server")
         kwargs = {"server": server}
-        built("bug-fixes-2026-11#zero-duration-is-unset:server-job-fields")
         fields = SERVER_JOB_FIELDS
         if j.request_duration_s == 0:
             fields = tuple(field for field in fields if field != "request_duration_s")

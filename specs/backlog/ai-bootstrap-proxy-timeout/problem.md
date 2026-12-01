@@ -12,4 +12,4 @@ include skipping the correction when the first call has used most of the availab
 the second call a shorter deadline.
 
 Original gate and review notes:
-`git show f1e2ee2e:specs/features/bug-fixes-2026-11/gates.md`.
+`git show 74efe352:specs/features/bug-fixes-2026-11/gates.md`.

@@ -21,7 +21,7 @@ def _with_zero_duration(job_name: str, on_gpu: bool) -> str:
     return json.dumps(answer)
 
 
-@titled("bug-fixes-2026-11#zero-duration-is-unset: a zero job duration is built as unset, the library "
+@titled("a zero job duration is built as unset, the library "
         "default applying, and the change is listed")
 def test_a_zero_request_duration_is_built_as_unset_and_listed():
     cases = {"Recipe list on a cpu server": ("Recipe list", False, Job),

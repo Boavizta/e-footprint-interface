@@ -68,7 +68,7 @@ def test_bad_reference_is_rejected():
             {"name": "Step", "jobs": ["Missing"]}]}]}), "web")
 
 
-@titled("bug-fixes-2026-11#ask-again-once: two invalid answers exhaust the correction and keep answer content "
+@titled("two invalid answers exhaust the correction and keep answer content "
         "out of logs")
 def test_generate_refuses_after_two_invalid_answers(caplog):
     caplog.set_level("DEBUG")
@@ -83,7 +83,7 @@ def test_generate_refuses_after_two_invalid_answers(caplog):
     assert "SECOND_ANSWER_SENTINEL" not in caplog.text
 
 
-@titled("bug-fixes-2026-11#ask-again-once: a parse error reaches the correction request with the first raw answer")
+@titled("a parse error reaches the correction request with the first raw answer")
 def test_the_retry_carries_the_parse_error():
     raw = '{"system_name":'
     complete = Mock(side_effect=[Completion(raw), Completion('{"system_name":"Corrected"}')])
@@ -97,7 +97,7 @@ def test_the_retry_carries_the_parse_error():
     assert "ValueError: Invalid JSON answer: Expecting value: line 1 column 16 (char 15)" in correction
 
 
-@titled("bug-fixes-2026-11#ask-again-once: a memory limit during the build stops after one call")
+@titled("a memory limit during the build stops after one call")
 def test_a_build_memory_limit_is_not_retried(monkeypatch):
     complete = Mock(return_value=Completion('{"system_name":"Example"}'))
     memory_abort = ComputationMemoryLimitExceeded(working_set_bytes=2, limit_bytes=1, capacity_bytes=2)

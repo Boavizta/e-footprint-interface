@@ -70,7 +70,7 @@ declare efootprint 27.1.0. With the editable 27.2.0 library, the version asserti
 round-trip tests fail on that field alone. Refresh the snapshots against the intended library
 version and rerun `test_efootprint_version.py` and `test_intro_examples_load_and_compute.py`.
 The original gate is available via
-`git show f1e2ee2e:specs/features/bug-fixes-2026-11/gates.md`.
+`git show 74efe352:specs/features/bug-fixes-2026-11/gates.md`.
 
 ### Clean Architecture refactoring — draft kickoff
 

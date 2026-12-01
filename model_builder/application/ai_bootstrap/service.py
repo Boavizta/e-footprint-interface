@@ -8,7 +8,7 @@ from typing import Callable
 from efootprint.core.hardware.hardware_base import InsufficientCapacityError
 from efootprint.core.system import System
 
-from model_builder.narrate import built, narrate
+from model_builder.narrate import narrate
 
 from .catalogs import Resolution
 from .dsl import ModelSpec, WebEdgeSpec, build_system, parse_json, validate_tolerating_extras
@@ -70,12 +70,10 @@ class _AnswerError(Exception):
 
 def system_prompt(scope: str) -> str:
     prompt = Path(__file__).with_name(SCOPES[scope].prompt_file).read_text()
-    built("bug-fixes-2026-11#prompt-no-zero-duration:shared-instruction")
     return prompt.rstrip() + "\n\nEstimate durations and lifespans or omit them. Never write zero for them.\n"
 
 
 def build_answer(text: str, scope: str) -> GeneratedModel:
-    built("bug-fixes-2026-11#ask-again-once:answer-stages")
     try:
         return _build_answer(text, scope)
     except _AnswerError as failure:
@@ -83,7 +81,6 @@ def build_answer(text: str, scope: str) -> GeneratedModel:
 
 
 def _build_answer(text: str, scope: str) -> GeneratedModel:
-    built("bug-fixes-2026-11#ask-again-once:mark-answer-errors")
     schema = SCOPES[scope].schema
     stage = "parse"
     try:
@@ -92,7 +89,6 @@ def _build_answer(text: str, scope: str) -> GeneratedModel:
             raise ValueError(f"Invalid JSON answer: {error}" if error else "Invalid JSON answer")
         stage = "schema"
         spec, ignored, renames = validate_tolerating_extras(data, schema)
-        built("bug-fixes-2026-11#noisy-key-repaired:show-repairs")
         field_repairs = [Resolution("answer field", path, field, "noise removed") for path, field in renames]
         narrate("The answer is read as JSON and **held to the schema of its scope** by `validate_tolerating_extras`: a "
                 "noisy key with one matching field is renamed; remaining unknown fields are dropped. The summary lists "
@@ -113,7 +109,6 @@ def _sum_tokens(first: int | None, second: int | None) -> int | None:
 
 def generate(description: str, scope: str,
              complete: Callable[[str, str], Completion]) -> tuple[GeneratedModel, Completion]:
-    built("bug-fixes-2026-11#ask-again-once:one-correction")
     prompt = system_prompt(scope)
     narrate("The first request carries the scope's `system_prompt` and the description to the provider.",
             lambda: {"scope": scope, "description_characters": len(description)})
@@ -127,12 +122,10 @@ def generate(description: str, scope: str,
         narrate("The provider is asked **once for a correction** with the same scope instructions, the description, "
                 "the first answer and its error. A second answer failure ends generation.",
                 lambda: {"stage": failure.stage})
-        built("bug-fixes-2026-11#log-retry-kind:log-before-retry")
         logger.warning("AI answer correction requested after %s error (%s)", failure.stage,
                        type(failure.original).__name__)
     corrected = complete(prompt, correction)
     generated = build_answer(corrected.text, scope)
-    built("bug-fixes-2026-11#count-both-calls:completion-totals")
     total = replace(
         corrected,
         input_tokens=_sum_tokens(completion.input_tokens, corrected.input_tokens),

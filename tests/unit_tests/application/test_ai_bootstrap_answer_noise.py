@@ -88,7 +88,7 @@ DEFAULT_DURATION = f"{Job.default_values['request_duration'].value.to(u.s).magni
 DEFAULT_RAM = f"{EdgeComputer.default_values['ram'].value.to(u.GB_ram).magnitude:g} GB"
 
 
-@titled("bug-fixes-2026-11#noisy-key-repaired: a key with a spaced or non-ASCII run of noise is read as its "
+@titled("a key with a spaced or non-ASCII run of noise is read as its "
         "field, and listed as a change")
 def test_a_key_with_a_run_of_noise_is_read_as_its_field():
     repaired = {  # case -> (answer, scope, what to read, (the key written, the field read))
@@ -149,7 +149,7 @@ def test_a_key_with_a_run_of_noise_is_read_as_its_field():
             "ram_gb_avg, web + edge": f"built: Gateway {DEFAULT_RAM} | ignored ['edge_devices.0.ram_gb_avg']"}}
 
 
-@titled("bug-fixes-2026-11#null-comment-dropped: a comment the model wrote as null is dropped, and the answer is "
+@titled("a comment the model wrote as null is dropped, and the answer is "
         "built")
 def test_a_null_comment_is_dropped():
     cases = {  # case -> (answer, scope, what to read)
@@ -173,7 +173,7 @@ def test_a_null_comment_is_dropped():
         "an edge device group's count, web + edge": "built: Equipped building, 2 device kinds"}
 
 
-@titled("bug-fixes-2026-11#noisy-key-repaired: a numeric field followed by a unit suffix stays ignored")
+@titled("a numeric field followed by a unit suffix stays ignored")
 def test_a_numeric_field_followed_by_a_unit_suffix_stays_ignored():
     answer = {
         "system_name": "Recipe app",

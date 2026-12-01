@@ -1,5 +1,4 @@
 {% extends "model_builder/side_panels/side_panel_structure.html" %}
-{% load narrate %}
 {% block panel_body %}
 <div data-ai-bootstrap-panel="summary">
     <p>Your starting modeling is ready. Review its assumptions using the normal editor. Values set from the description carry a comment; other omitted values use library defaults.</p>
@@ -24,7 +23,6 @@
         <dd>{{ ai_impact|default:"Impact estimate unavailable" }}</dd>
     </dl>
     {% if ai_call_count == 2 %}
-        {% built "bug-fixes-2026-11#disclose-retry:retry-summary" %}
         <p class="small">The first answer could not be built and was asked again; these estimates count both calls.</p>
     {% endif %}
     <p class="small">EcoLogits reference: mistralai / zai-glm-5-3, unscaled. This uncertain parent-model estimate is not a measured Flash result or a guaranteed ceiling. The upfront expectation is typically below 1 g CO2-eq.</p>

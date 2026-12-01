@@ -1,9 +1,7 @@
-"""Reproductions of bug-fixes-2026-11 › unbuildable-answer-not-retried, at the application boundary (`generate`).
+"""Exercise answer correction through generate with a fake provider.
 
-The provider is a local fake that answers the way the production model did on 2026-11-30
-(`specs/features/bug-fixes-2026-11/diagnostics/evidence/undeclared-job.json`): a step lists a job the answer never
-declares. Its smallest form is below; the second answer is the same one with that job left out, as the model's own
-comment on the step says it meant ("Product page db merged with catalog search db").
+The first answer reproduces a recorded model failure where a step lists an undeclared job.
+The second answer drops that reference, following the original step comment that the two jobs were merged.
 """
 import json
 from unittest.mock import Mock
@@ -50,7 +48,7 @@ def run(complete):
     return generated, completion, None
 
 
-@titled("bug-fixes-2026-11#ask-again-once: an unbuildable answer is asked again once with its error, and the "
+@titled("an unbuildable answer is asked again once with its error, and the "
         "second answer is built")
 def test_an_unbuildable_answer_is_asked_again_with_its_error():
     complete = Mock(side_effect=[FIRST, SECOND])
@@ -79,7 +77,7 @@ def test_an_unbuildable_answer_is_asked_again_with_its_error():
     }
 
 
-@titled("bug-fixes-2026-11#count-both-calls: a generation asked again counts both calls' tokens, latency and cost")
+@titled("a generation asked again counts both calls' tokens, latency and cost")
 def test_a_retried_generation_counts_both_calls():
     complete = Mock(side_effect=[FIRST, SECOND])
 

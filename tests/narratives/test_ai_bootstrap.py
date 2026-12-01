@@ -149,7 +149,7 @@ class TestAiBootstrap:
         assert "data-ai-scope-follows-edge-modeling" not in body  # the browser leaves the posted scope as it is
         assert is_empty_model(saved_modeling(client))
 
-    @titled("bug-fixes-2026-11#ask-again-once: a corrected answer is saved once after the first answer fails")
+    @titled("a corrected answer is saved once after the first answer fails")
     def test_a_corrected_answer_is_saved_once(self, client, provider):
         broken_answer = json.loads(ANSWER)
         broken_answer["journeys"][0]["steps"][0]["jobs"] = ["Undeclared job"]

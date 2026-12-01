@@ -48,7 +48,7 @@ def test_text_chunks_exclude_thinking_and_missing_usage(monkeypatch):
     assert result.input_tokens is result.output_tokens is result.cached_input_tokens is None
 
 
-@titled("bug-fixes-2026-11#count-both-calls: omitted Mistral token counts stay unknown")
+@titled("omitted Mistral token counts stay unknown")
 def test_omitted_mistral_token_counts_stay_unknown(monkeypatch):
     client, _ = sdk(monkeypatch)
     seen = []

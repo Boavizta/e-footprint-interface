@@ -1,9 +1,7 @@
-"""Reproductions of bug-fixes-2026-11 › unbuildable-answer-not-retried that only show at the view: the copy of the
-description and summary panels, and the warning a retry leaves.
+"""Exercise retry disclosures in the description and summary panels and verify the retry warning.
 
-The provider is a local fake, as in `test_ai_bootstrap_unbuildable_answer_not_retried.py` of the application tests:
-a first answer whose step lists a job it never declares (`evidence/undeclared-job.json`, reduced), then the same answer
-without that job. Requests go through the real URLs and views, with pytest-django's in-memory test database.
+The fake provider returns a step with an undeclared job, then an answer without that reference.
+Requests go through the real URLs and views with pytest-django's in-memory test database.
 """
 import json
 import logging
@@ -73,7 +71,7 @@ def summary_text(body: str) -> str:
 ASKED_AGAIN = "The first answer could not be built and was asked again; these estimates count both calls."
 
 
-@titled("bug-fixes-2026-11#disclose-retry: the description panel discloses a retry's cost and the wait; the "
+@titled("the description panel discloses a retry's cost and the wait; the "
         "summary says when both calls are counted")
 def test_the_panels_disclose_a_retry(client, provider):
     panel = client.post(START).content.decode()
@@ -108,7 +106,7 @@ def test_the_panels_disclose_a_retry(client, provider):
     }
 
 
-@titled("bug-fixes-2026-11#log-retry-kind: a rescued generation logs one warning naming the stage and exception "
+@titled("a rescued generation logs one warning naming the stage and exception "
         "class, nothing of the answer")
 def test_a_retry_is_logged_by_kind_only(client, provider, caplog):
     client.post(START)

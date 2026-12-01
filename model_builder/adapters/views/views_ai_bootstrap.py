@@ -15,7 +15,7 @@ from model_builder.application.ai_bootstrap.service import generate
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from model_builder.domain.exceptions import ComputationMemoryLimitExceeded, PayloadSizeLimitExceeded
 from model_builder.domain.services import SCRATCH_ID, SystemValidationService, get_example_system_data, is_empty_model
-from model_builder.narrate import built, event, narrate
+from model_builder.narrate import event, narrate
 
 
 def _input_response(request, workspace, description, scope, error):
@@ -121,7 +121,6 @@ def generate_ai_bootstrap(request):
         impact = _impact_label(metrics["impact_kg"])
     except Exception:
         metrics, impact = {}, None
-    built("bug-fixes-2026-11#count-both-calls:estimate-narrative")
     narrate("The generation's cost and impact are estimated by `estimate_call` **after the save**. A failed estimate "
             "leaves the modeling saved.", lambda: {"provider_calls": completion.call_count,
                                                    "cost_usd": metrics.get("cost_usd"), "impact": impact})
@@ -129,7 +128,6 @@ def generate_ai_bootstrap(request):
             "the scope: **nothing of the generation is stored**, in the session or in the saved modeling.",
             lambda: {"resolutions_shown": sum(item.how != "exact" for item in generated.resolutions),
                      "ignored_fields": generated.ignored_fields})
-    built("bug-fixes-2026-11#disclose-retry:summary-context")
     return render_model_builder(request, prepared, show_example_picker=False, workspace=workspace, extra_context={
         "ai_panel": "summary", "ai_prompt": description, "ai_scope": scope, "ai_metrics": metrics, "ai_impact": impact,
         "ai_call_count": completion.call_count,
