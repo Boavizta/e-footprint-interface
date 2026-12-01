@@ -64,11 +64,11 @@ The second run. Each is the look its lot's reason names; a look that fails reope
    unit neither cut nor scrolling inside the box. The unit's width is its count of characters, set
    when the form is drawn: look in the browsers you support, and at a component need once its
    component is chosen, since a script changes the unit there.
-   Verdict:
+   Verdict: ok
 2. **A renamed service's card** (`plan.md` § `#services-have-cards`). Rename a service installed
    on a server, once for a service a job uses and once for one nothing uses, and save. Look for:
    the service's card under its server shows the new name at once, with no reload.
-   Verdict:
+   Verdict: ok
 3. **The delete confirmations** (`plan.md` § `#confirmation-tells-the-deletion`). Open the delete
    dialog of an edge device group that has members, of a usage journey with steps and jobs, and
    of a server with a service, then confirm each. Look for: under the question, one list of the
@@ -77,13 +77,13 @@ The second run. Each is the look its lot's reason names; a look that fails reope
    deleted ones and its storage in neither; and after confirming, the canvas as the dialog said.
    Read the wording too: the question names the class as the code does ("this UsageJourneyStep ?")
    and the kept list's heading as the interface does ("this usage journey step").
-   Verdict:
+   Verdict: ok
 4. **A group member's deletion** (`plan.md` § `#deleted-member-redraws-lists`,
    § `#group-membership-never-blocks`). With the browser's console open, delete a sensor that a
    group holds, then a subgroup that has members, then a device that a need uses. Look for: the
    first two are confirmed and their cards go, the subgroup's members staying; the third is
    refused, and its message names the need and no group; the console stays clean.
-   Verdict:
+   Verdict: ok and console stays clean.
 
 ## Post-run operations
 
