@@ -21,8 +21,9 @@
  * `comprehension_harness/map-build.ts` (the narratives) and `comprehension_harness/journey-render.ts` (the specs) write under
  * `map/` of the project's cache, so an answer costs a process start. Each snapshot lists the
  * files it was read from with their modification times; when one moved, the snapshot is rebuilt
- * first (a few seconds), and when source moved under the stories, the narrative tests are run again
- * before that. With screen journeys disabled, `spec` reads spec.md directly and needs no snapshot.
+ * first (a few seconds). A story file that crossed a call now gone has its test file run again and the
+ * snapshot rebuilt once more; when the rebuild fails, the narrative tests are run again. With screen
+ * journeys disabled, `spec` reads spec.md directly and needs no snapshot.
  * What cannot be refreshed from here (a journey test newer than its captures needs a
  * browser run) fails with the command to run. `--stale-ok` answers from what is there.
  */
@@ -82,7 +83,7 @@ function snapshot() {
   // A moved file only needs the rebuild: a step whose line shifted is found again by its sentence. The rebuild
   // fails when a narrative's story names a call that is gone or reworded; then that narrative's tests run again.
   usage.refreshed.push('narratives-snapshot');
-  if (stories > 0 && run(tool('map-build.ts'))) return read(SNAPSHOT);
+  if (stories > 0 && run(tool('map-build.ts'))) return fresh(read(SNAPSHOT));
   const tests = new Set();
   for (const n of map?.narratives ?? []) {
     const files = new Set([n.file, ...n.steps.map((s) => s.file), ...n.arrivals.map((a) => a.file), ...n.branches.map((b) => b.file)]);
@@ -93,7 +94,31 @@ function snapshot() {
   usage.refreshed.push('narrative-tests');
   if (!run(TESTS, ...tests)) fail(`the narrative tests fail: the map cannot be rebuilt until they pass (${typed(TESTS, ...tests)})`);
   if (!run(tool('map-build.ts'))) fail(`${TOOLS}/map-build.ts failed (above). If it names a story older than its source, run that test file: ${typed(TESTS, '<file>')}`);
-  map = read(SNAPSHOT);
+  return fresh(read(SNAPSHOT));
+}
+
+/** The snapshot just built, once its stories are those of the source. A story file it lists as stale was left
+ *  out of it: a call the story crossed is gone. Each is recorded again by a run of its test file, with the command
+ *  the configuration gives that file, and the snapshot is built again. A failing run still records: only a
+ *  narrative's stops the map, since a failing narrative has no steps to report. What is still stale after that
+ *  stays left out, and is named with what records it. */
+function fresh(map) {
+  const runs = new Map();
+  for (const s of map.stale ?? []) if (s.command) runs.set(JSON.stringify(s.command), [...(runs.get(JSON.stringify(s.command)) ?? []), s.file]);
+  if (runs.size) {
+    usage.refreshed.push('stale-stories');
+    for (const [key, files] of runs) {
+      const command = JSON.parse(key);
+      note(`${files.join(', ')} crossed a call that is gone — running ${typed(command, ...files)}`);
+      if (run(command, ...files)) continue;
+      const narrative = files.filter((file) => config.tests.narrative.some((folder) => file.startsWith(folder)));
+      if (narrative.length) fail(`the narrative tests fail: the map cannot be rebuilt until they pass (${typed(command, ...narrative)})`);
+      note('that run failed: its stories are those of tests that fail');
+    }
+    if (!run(tool('map-build.ts'))) fail(`${TOOLS}/map-build.ts failed (above)`);
+    map = read(SNAPSHOT);
+  }
+  for (const s of map.stale ?? []) note(`${s.file} crossed a call that is gone, and its stories are left out — ${s.command ? `its run did not record it again: ${typed(s.command, s.file)}` : 'no tool runs it: run it, then ask again'}`);
   return map;
 }
 

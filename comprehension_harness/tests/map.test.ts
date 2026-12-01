@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,49 @@ describe('map narrative, step and where', () => {
       '  2. It is shown.', '     src/list.ts:9  in List', '     ↳ after the-rows — The answer renders the list.'].join('\n'));
     expect(ask('step', 'the-list-opens#2')).toContain('↳ after the-rows — The answer renders the list.');
     expect(ask('where', 'readRows')).toContain('arrival the-rows of the-list-opens, needed by step 2  src/read.ts:5  in readRows');
+  });
+});
+
+describe('map and the stories its snapshot leaves out', () => {
+  /** A repository whose build and whose test runs are scripts, each writing a line of `ran`. A build lists as
+   *  stale the entries of `stale.json` whose story file is there; a test run takes the files it is given off
+   *  that list, as a run that records them again, and fails when told to. */
+  function stale(entries: Array<{ file: string; command: string[] | null }>) {
+    const made = repository();
+    const story = (file: string) => `cache/stories/${file.replace(/\//g, '__')}.json`;
+    made.put('comprehension.config.json', JSON.stringify({ cache: 'cache', docs: 'docs',
+      commands: { journeys: [], tool: [process.execPath, 'build.mjs'], tests: [] }, tests: { roots: ['tests/'], journeys: '^tests/journeys/', narrative: [] } }));
+    made.put('build.mjs', `import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+      appendFileSync('ran', 'build\\n');
+      const stories = readdirSync('cache/stories').map((f) => 'cache/stories/' + f);
+      mkdirSync('cache/map', { recursive: true });
+      writeFileSync('cache/map/narratives.json', JSON.stringify({ builtAt: '2026-01-01T00:00:00.000Z', narratives: [], plans: [],
+        inputs: Object.fromEntries(stories.map((f) => [f, statSync(f).mtimeMs])), stale: JSON.parse(readFileSync('stale.json', 'utf8')).filter((s) => existsSync(s.story)) }));`);
+    made.put('record.mjs', `import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+      const files = process.argv.slice(2).filter((arg) => arg !== '--fail');
+      appendFileSync('ran', 'tests ' + files.join(' ') + '\\n');
+      writeFileSync('stale.json', JSON.stringify(JSON.parse(readFileSync('stale.json', 'utf8')).filter((s) => !files.includes(s.file))));
+      if (files.length < process.argv.length - 2) process.exit(1);`);
+    made.put('stale.json', JSON.stringify(entries.map((entry) => ({ ...entry, story: story(entry.file) }))));
+    for (const { file } of entries) made.put(story(file), '[]');
+    const ask = () => spawnSync(process.execPath, ['map.mjs'], { cwd: made.root, encoding: 'utf8' });
+    return { ...made, story, ask, ran: () => readFileSync(join(made.root, 'ran'), 'utf8').trim().split('\n') };
+  }
+  const record = [process.execPath, 'record.mjs'];
+
+  it('has the test file of a story that crossed a call now gone run again, then builds once more; a story no tool runs is named', () => {
+    const { put, ask, ran } = stale([{ file: 'tests/test_read.py', command: record }, { file: 'tests/test_draw.py', command: [...record, '--fail'] }, { file: 'tests/browser/test_page.py', command: null }]);
+    for (const file of ['tests/test_read.py', 'tests/test_draw.py', 'tests/browser/test_page.py']) put(file, '');
+    const first = ask();
+    expect(first.status, first.stderr).toBe(0);
+    expect(ran()).toEqual(['build', 'tests tests/test_read.py', 'tests tests/test_draw.py', 'build']);
+    expect(first.stderr).toContain(`map: tests/test_read.py crossed a call that is gone — running ${record.join(' ')} tests/test_read.py`);
+    expect(first.stderr).toContain('map: that run failed: its stories are those of tests that fail');
+    expect(first.stderr).toContain('map: tests/browser/test_page.py crossed a call that is gone, and its stories are left out — no tool runs it: run it, then ask again');
+    expect(first.stderr).not.toContain('did not record it again');
+    // The snapshot is then as fresh as its stories: the next question runs nothing.
+    expect(ask().stderr).toBe('');
+    expect(ran()).toHaveLength(4);
   });
 });
 

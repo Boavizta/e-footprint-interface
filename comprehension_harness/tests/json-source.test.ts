@@ -80,6 +80,18 @@ describe('sites read from a document', () => {
     expect(index.identity(story.hits[0].site).id).toBe('shop/checkout.py#charge#1');
   });
 
+  it('name the test files a story of which crossed a call that is gone, and none whose calls only moved', () => {
+    const index = new SourceIndex(reader());
+    const story = (file: string, kind: string, sentence: string, at: string, line: number) => ({ file, hits: [{ kind, sentence, site: { file: at, line, column: 5, fn: 'charge' } }] }) as unknown as Story;
+    const stories = [
+      story('tests/test_moved.py', 'step', 'The amount **is charged**.', CHECKOUT, 25),
+      story('tests/test_call_gone.py', 'planned', 'The total is rounded.', CHECKOUT, 20),
+      story('tests/test_file_gone.py', 'step', 'The stock is read.', 'shop/missing.py', 3),
+    ];
+    index.realign(stories);
+    expect(index.olderThanSource(stories)).toEqual(['tests/test_call_gone.py', 'tests/test_file_gone.py']);
+  });
+
   it('are the product\'s when their file is no test file, and a file the document does not hold is refused', () => {
     expect(reader().sourceFiles()).toEqual([PRICING, CHECKOUT]);
     expect(reader().siteFiles()).toEqual([PRICING, CHECKOUT]);

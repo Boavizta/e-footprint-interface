@@ -100,6 +100,13 @@ export class SourceIndex {
     return moved;
   }
 
+  /** The test files a story of which crossed a call that is gone (`siteNow` finds none): each is older than the
+   *  source, and a run of the file records it again. */
+  olderThanSource(stories: Story[]): string[] {
+    const gone = (story: Story) => story.hits.some((hit) => !this.siteNow(hit.site.file, hit.site.line, hit.kind, hit.sentence));
+    return [...new Set(stories.filter(gone).map((story) => story.file))].sort();
+  }
+
   /** The derived identity of a story's call site. Loud when the story is stale. */
   identity(site: StoryFrame): SourceSite {
     const found = this.sites(site.file).get(site.line);
