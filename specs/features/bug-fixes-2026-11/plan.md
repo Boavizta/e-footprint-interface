@@ -38,8 +38,6 @@ Recover unambiguous noisy keys at schema validation and show their renames in th
 
 Use each initial extra location’s owning class. Require exactly one field obtainable by deleting one contiguous run of at least two characters containing a space or non-ASCII character. Require an unset target and non-null value. Numeric fields reject suffix removal. The first rename fills the target. Similarity could silently change units.
 
-Changed: **Add a regression test for a numeric field followed by a unit suffix.** The approved plan already rejected numeric suffix removal. A key such as `request_duration_s ms` can also match by deleting an overlapping run. The test verifies that the field stays unset and the original key is ignored, so a millisecond value cannot become seconds → affects #noisy-key-repaired "a numeric field followed by a unit suffix stays ignored"; commit 48bff56a
-
 Note: **Validate the value of a repaired key under its canonical name.** If the value fails validation, the retry uses the schema stage. The sandbox receives the same schema error through its shared validator.
 
 ## #null-comment-dropped
@@ -58,25 +56,17 @@ Ask once more after a parse, schema or construction error and use the corrected 
 
 Reuse the sandbox’s single-message format and 2,000-character cleaned error. Retry ValueError, TypeError, KeyError, ArithmeticError, AssertionError and InsufficientCapacityError within answer processing. Keep provider calls, memory aborts and session preparation, completeness and save outside that catch. The two-string port already supports the correction. Reissue the refusal on the second answer’s error.
 
-Changed: **Give the rewritten invalid-answer test a title that describes the two-call behavior.** The approved plan repurposed the single-call test to check that two invalid answers exhaust the correction, preserve the refusal, and keep answer content out of logs. The new title identifies that coverage on the delivery page → affects #ask-again-once "two invalid answers exhaust the correction and keep answer content out of logs"; commit 01133f2f; commit e1950c42
-
 ## #count-both-calls
 
 Count both calls in the successful generation’s completion and its estimates.
 
 Keep the successful answer text and stop reason. Sum input tokens, output tokens and provider latency. Sum cached input only if both counts are known. Leave token totals unknown when either component is unavailable. The existing estimator accepts the aggregate directly.
 
-Changed: **Keep omitted token counts unknown at the Mistral adapter.** The approved plan keeps totals unknown when either call lacks a count. The SDK supplies zero for omitted fields, so the adapter now reads only fields the provider supplied and preserves explicit zero and null. Cost stays unavailable when either token count is missing, and impact stays unavailable when the output count is missing, for one call or two → affects #count-both-calls "omitted Mistral token counts stay unknown"; commit cf38deee
-
 ## #disclose-retry
 
 Show each scope’s retry cost and maximum wait upfront, and identify estimates that count two calls.
 
 Web only shows ~0.12 US cent (USD 0.0012), up to ~0.3 US cent (USD 0.003) when asked again. Web + edge shows ~0.15 (USD 0.0015), up to ~0.4 (USD 0.004). Show available estimates and distinguish the approximate wait for AI requests from additional modeling preparation.
-
-Changed: **Recapture both panels with the existing journey cases.** The approved plan marked the journey test for recapture. Its cases already visit the description panel in both scopes, so running them again captured the revised copy without a test-source change. Both cases passed and the generated journey was refreshed → unbuilt "Recapture the description panel in both scopes"; commit cc2fd886
-
-Changed: **Describe an approximate wait and show estimates when available.** The approved panel promised a 90-second maximum and an estimate. Provider phase timeouts and modeling preparation make the total variable, and missing usage can leave estimates unavailable. Both scopes now explain those limits. The panel test checks the revised wording and still checks the prices and two-call summary → reason "Web only shows"; test "the description panel discloses a retry's cost and the wait"; affects #disclose-retry:scope-prices; affects #disclose-retry:maximum-wait; commit 639682b4
 
 ## #log-retry-kind
 

@@ -1,6 +1,6 @@
 {
   "feature": "bug-fixes-2026-11",
-  "base": "7e419f58e8bcc7712ba6523748265a84e5c38fb5",
+  "base": "8a9882d5b95db761c547ccb0440343d6f1ed3379",
   "approvedOn": "2026-12-01",
   "units": [
     {
@@ -11,7 +11,7 @@
           "Show each scope’s retry cost and maximum wait upfront, and identify estimates that count two calls."
         ],
         "reason": [
-          "Web only shows ~0.12 US cent (USD 0.0012), up to ~0.3 US cent (USD 0.003) when asked again. Web + edge shows ~0.15 (USD 0.0015), up to ~0.4 (USD 0.004). Retain the impact estimate. Copy is held by the panel reproduction, including its scope prices, estimate promise, wait and summary line."
+          "Web only shows ~0.12 US cent (USD 0.0012), up to ~0.3 US cent (USD 0.003) when asked again. Web + edge shows ~0.15 (USD 0.0015), up to ~0.4 (USD 0.004). Show available estimates and distinguish the approximate wait for AI requests from additional modeling preparation."
         ],
         "sites": [
           "changed model_builder/adapters/views/views_ai_bootstrap.py in generate_ai_bootstrap — Pass the completion call count in the transient summary context.",
@@ -19,14 +19,12 @@
           "changed model_builder/templates/model_builder/side_panels/ai_bootstrap_input.html in (template) — State that a generation can take up to a minute and a half.",
           "changed model_builder/templates/model_builder/side_panels/ai_bootstrap_summary.html in (template) — Say the first answer could not be built and the estimates count both calls when the call count is two."
         ],
-        "comments": [
-          "changes tests/e2e/journeys/test_start_a_modeling_with_ai.py — Recapture the description panel in both scopes after the disclosure copy lands."
-        ],
+        "comments": [],
         "tests": [
           "unit tests/unit_tests/adapters/views/test_views_ai_bootstrap_unbuildable_answer_not_retried.py — the description panel discloses a retry's cost and the wait; the summary says when both calls are counted"
         ],
         "reproductions": [
-          "tests/unit_tests/adapters/views/test_views_ai_bootstrap_unbuildable_answer_not_retried.py — the description panel discloses a retry's cost and the wait; the summary says when both calls are counted ⇒ 5183c48e2e9f"
+          "tests/unit_tests/adapters/views/test_views_ai_bootstrap_unbuildable_answer_not_retried.py — the description panel discloses a retry's cost and the wait; the summary says when both calls are counted ⇒ 58bd3e6c40a4"
         ],
         "helpers": [
           "tests/unit_tests/adapters/views/test_views_ai_bootstrap_unbuildable_answer_not_retried.py — the description panel discloses a retry's cost and the wait; the summary says when both calls are counted ⇒ ASKED_AGAIN ⇒ 59a45460a7ab",
@@ -42,6 +40,66 @@
           "tests/unit_tests/adapters/views/test_views_ai_bootstrap_unbuildable_answer_not_retried.py — the description panel discloses a retry's cost and the wait; the summary says when both calls are counted ⇒ summary_text ⇒ 69cb2f4656e3",
           "tests/unit_tests/adapters/views/test_views_ai_bootstrap_unbuildable_answer_not_retried.py — the description panel discloses a retry's cost and the wait; the summary says when both calls are counted ⇒ text_of ⇒ 6b7bb8846bcf"
         ],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#count-both-calls",
+      "facets": {
+        "statement": [
+          "Count both calls in the successful generation’s completion and its estimates."
+        ],
+        "reason": [
+          "Keep the successful answer text and stop reason. Sum input tokens, output tokens and provider latency. Sum cached input only if both counts are known. Leave token totals unknown when either component is unavailable. The existing estimator accepts the aggregate directly."
+        ],
+        "sites": [
+          "changed model_builder/adapters/views/views_ai_bootstrap.py in generate_ai_bootstrap — Describe the estimate as generation-wide after saving the model.",
+          "changed model_builder/application/ai_bootstrap/service.py in generate — Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried.",
+          "evidence model_builder/application/ai_bootstrap/service.py in generate — Only the first completion is available before construction fails."
+        ],
+        "comments": [
+          "changes model_builder/application/ai_bootstrap/service.py — Give Completion a call count that defaults to one.",
+          "changes specs/architecture/layers-and-wrappers.html — Describe optional generation estimates based on the provider calls used."
+        ],
+        "tests": [
+          "unit tests/unit_tests/adapters/test_ai_provider.py — omitted Mistral token counts stay unknown",
+          "unit tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost"
+        ],
+        "reproductions": [
+          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ 58ccd7290d1e"
+        ],
+        "helpers": [
+          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ DESCRIPTION ⇒ 6363e546f0df",
+          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ FIRST ⇒ b486ecc80123",
+          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ SECOND ⇒ 6551752567aa",
+          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ SOUND ⇒ 2ee65a6711ec",
+          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ UNDECLARED_JOB ⇒ 398638c56f82",
+          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ answer ⇒ 0ef15454ded7",
+          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ run ⇒ ef16fc9be189"
+        ],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#prompt-no-zero-duration",
+      "facets": {
+        "statement": [
+          "Tell the model to estimate durations and lifespans or omit them whenever it would write zero."
+        ],
+        "reason": [
+          "Append one shared instruction after loading either scope prompt. Both scopes and the sandbox read the same boundary. This keeps the instruction in one place. A paid comparison of answer rates is outside this delivery."
+        ],
+        "sites": [
+          "changed model_builder/application/ai_bootstrap/service.py in system_prompt — Append one shared line asking the model to estimate or omit durations and lifespans instead of writing zero."
+        ],
+        "comments": [],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
         "question": [],
         "notes": []
       }
@@ -71,6 +129,7 @@
         ],
         "tests": [
           "narrative tests/narratives/test_ai_bootstrap.py — a corrected answer is saved once after the first answer fails",
+          "unit tests/unit_tests/application/test_ai_bootstrap_service.py — two invalid answers exhaust the correction and keep answer content out of logs",
           "unit tests/unit_tests/application/test_ai_bootstrap_service.py — a parse error reaches the correction request with the first raw answer",
           "unit tests/unit_tests/application/test_ai_bootstrap_service.py — a memory limit during the build stops after one call",
           "unit tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — an unbuildable answer is asked again once with its error, and the second answer is built"
@@ -87,27 +146,6 @@
           "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — an unbuildable answer is asked again once with its error, and the second answer is built ⇒ answer ⇒ 0ef15454ded7",
           "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — an unbuildable answer is asked again once with its error, and the second answer is built ⇒ run ⇒ ef16fc9be189"
         ],
-        "question": [],
-        "notes": []
-      }
-    },
-    {
-      "kind": "piece",
-      "name": "#prompt-no-zero-duration",
-      "facets": {
-        "statement": [
-          "Tell the model to estimate durations and lifespans or omit them whenever it would write zero."
-        ],
-        "reason": [
-          "Append one shared instruction after loading either scope prompt. Both scopes and the sandbox read the same boundary. This keeps the instruction in one place. A paid comparison of answer rates is outside this delivery."
-        ],
-        "sites": [
-          "changed model_builder/application/ai_bootstrap/service.py in system_prompt — Append one shared line asking the model to estimate or omit durations and lifespans instead of writing zero."
-        ],
-        "comments": [],
-        "tests": [],
-        "reproductions": [],
-        "helpers": [],
         "question": [],
         "notes": []
       }
@@ -148,44 +186,6 @@
     },
     {
       "kind": "piece",
-      "name": "#count-both-calls",
-      "facets": {
-        "statement": [
-          "Count both calls in the successful generation’s completion and its estimates."
-        ],
-        "reason": [
-          "Keep the successful answer text and stop reason. Sum input tokens, output tokens and provider latency. Sum cached input only if both counts are known. Leave token totals unknown when either component is unavailable. The existing estimator accepts the aggregate directly."
-        ],
-        "sites": [
-          "changed model_builder/adapters/views/views_ai_bootstrap.py in generate_ai_bootstrap — Describe the estimate as generation-wide after saving the model.",
-          "changed model_builder/application/ai_bootstrap/service.py in generate — Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried.",
-          "evidence model_builder/application/ai_bootstrap/service.py in generate — Only the first completion is available before construction fails."
-        ],
-        "comments": [
-          "changes model_builder/application/ai_bootstrap/service.py — Give Completion a call count that defaults to one.",
-          "changes specs/architecture/layers-and-wrappers.html — Describe optional generation estimates based on the provider calls used."
-        ],
-        "tests": [
-          "unit tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost"
-        ],
-        "reproductions": [
-          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ 58ccd7290d1e"
-        ],
-        "helpers": [
-          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ DESCRIPTION ⇒ 6363e546f0df",
-          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ FIRST ⇒ b486ecc80123",
-          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ SECOND ⇒ 6551752567aa",
-          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ SOUND ⇒ 2ee65a6711ec",
-          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ UNDECLARED_JOB ⇒ 398638c56f82",
-          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ answer ⇒ 0ef15454ded7",
-          "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py — a generation asked again counts both calls' tokens, latency and cost ⇒ run ⇒ ef16fc9be189"
-        ],
-        "question": [],
-        "notes": []
-      }
-    },
-    {
-      "kind": "piece",
       "name": "#noisy-key-repaired",
       "facets": {
         "statement": [
@@ -201,7 +201,8 @@
         ],
         "comments": [],
         "tests": [
-          "unit tests/unit_tests/application/test_ai_bootstrap_answer_noise.py — a key with a spaced or non-ASCII run of noise is read as its field, and listed as a change"
+          "unit tests/unit_tests/application/test_ai_bootstrap_answer_noise.py — a key with a spaced or non-ASCII run of noise is read as its field, and listed as a change",
+          "unit tests/unit_tests/application/test_ai_bootstrap_answer_noise.py — a numeric field followed by a unit suffix stays ignored"
         ],
         "reproductions": [
           "tests/unit_tests/application/test_ai_bootstrap_answer_noise.py — a key with a spaced or non-ASCII run of noise is read as its field, and listed as a change ⇒ 09f53460347c"
@@ -222,7 +223,9 @@
           "tests/unit_tests/application/test_ai_bootstrap_answer_noise.py — a key with a spaced or non-ASCII run of noise is read as its field, and listed as a change ⇒ _rename ⇒ 4a109e509b15"
         ],
         "question": [],
-        "notes": []
+        "notes": [
+          "**Validate the value of a repaired key under its canonical name.** If the value fails validation, the retry uses the schema stage. The sandbox receives the same schema error through its shared validator."
+        ]
       }
     },
     {
@@ -369,14 +372,14 @@
           "start_ai_bootstrap#2 — The active slot **restarts from an empty modeling**, loaded by `load_system_into_session` like any other, its interface settings dropped. The other slot keeps its own.",
           "start_ai_bootstrap#3 — The builder comes back with **the description panel open and empty on Web only**, marked so that the browser's Edge modeling toggle, when on, selects Web + edge once, and no example picker.",
           "generate_ai_bootstrap#2 — A generation **never overwrites work**: it goes on only while `is_empty_model` still reads the active slot's saved modeling as empty, and with a description to send and the scope it is asked in.",
-          "generate — **One request** carries the scope's `system_prompt` and the description to the provider.",
-          "build_answer — The answer is read as JSON and **held to the schema of its scope** by `validate_tolerating_extras`: a field the schema does not know is dropped and listed, anything else wrong refuses the answer.",
+          "generate#1 — The first request carries the scope's `system_prompt` and the description to the provider.",
+          "_build_answer — The answer is read as JSON and **held to the schema of its scope** by `validate_tolerating_extras`: a noisy key with one matching field is renamed; remaining unknown fields are dropped. The summary lists both changes. Other schema errors refuse the answer.",
           "build_system#1 — **One period for people and devices**: deployments run to their end date, else the web year's end, keeping at most the editor's 10 years, those nearest the web year. Web usage runs from the earliest start after those cuts, or its own, no earlier than 2018-01-03, until the last device retires, within 10 years.",
           "build_system#2 — A fresh library system is built **in dependency order**: servers and external APIs, the jobs that run on them, the journeys made of those jobs, the usage patterns. Each name the answer gives a catalog is snapped to an entry the library knows, and each snap kept as a `Resolution`.",
           "generate_ai_bootstrap#3 — The graph is serialized without its computed state and **prepared as any imported modeling is**, by `prepare_system_for_session`: upgraded, recomputed, its id kept distinct from the other slot's.",
           "generate_ai_bootstrap#4 — `SystemValidationService` says whether the modeling **is complete enough to compute**. An incomplete one is refused, and nothing is saved.",
           "generate_ai_bootstrap#5 — `ModelWeb` **saves the modeling once**, through the normal persistence boundary. Until this line the slot still held the empty one.",
-          "generate_ai_bootstrap#6 — The call's cost and impact are estimated by `estimate_call` **after the save**: an estimate that fails rejects nothing.",
+          "generate_ai_bootstrap#6 — The generation's cost and impact are estimated by `estimate_call` **after the save**. A failed estimate leaves the modeling saved.",
           "generate_ai_bootstrap#7 — The response alone carries the description, the scope and the summary panel, whose checklist follows the scope: **nothing of the generation is stored**, in the session or in the saved modeling."
         ]
       }
@@ -461,6 +464,51 @@
             "crossings": [
               {
                 "watch": null,
+                "expect": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "count-both-calls": [
+      {
+        "file": "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py",
+        "title": "a generation asked again counts both calls' tokens, latency and cost",
+        "failure": {
+          "message": "assert {'refusal': \"...s': None, ...} == {'refusal': N...': 54.27, ...}\n  \n  Differing items:\n  {'input tokens': None} != {'input tokens': 3916}\n  {'latency s': None} != {'latency s': 54.27}\n  {'output tokens': None} != {'output tokens': 3675}\n  {\"cost is both calls'\": False} != {\"cost is both calls'\": True}\n  {'refusal': \"ValueError: Unknown job 'Product page db' (known: ['Catalog search db'])\"} != {'refusal': None}",
+          "file": "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py",
+          "line": 98
+        },
+        "crossed": [
+          {
+            "change": "changed",
+            "file": "model_builder/application/ai_bootstrap/service.py",
+            "fn": "generate",
+            "sentence": "Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried.",
+            "expect": null,
+            "distinct": [],
+            "crossings": [
+              {
+                "watch": null,
+                "expect": null
+              }
+            ]
+          },
+          {
+            "change": "evidence",
+            "file": "model_builder/application/ai_bootstrap/service.py",
+            "fn": "generate",
+            "sentence": "Only the first completion is available before construction fails.",
+            "expect": null,
+            "distinct": [],
+            "crossings": [
+              {
+                "watch": {
+                  "input tokens": 1441,
+                  "output tokens": 1592,
+                  "provider latency seconds": 42.06
+                },
                 "expect": null
               }
             ]
@@ -562,51 +610,6 @@
             "crossings": [
               {
                 "watch": null,
-                "expect": null
-              }
-            ]
-          }
-        ]
-      }
-    ],
-    "count-both-calls": [
-      {
-        "file": "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py",
-        "title": "a generation asked again counts both calls' tokens, latency and cost",
-        "failure": {
-          "message": "assert {'refusal': \"...s': None, ...} == {'refusal': N...': 54.27, ...}\n  \n  Differing items:\n  {'input tokens': None} != {'input tokens': 3916}\n  {'latency s': None} != {'latency s': 54.27}\n  {'output tokens': None} != {'output tokens': 3675}\n  {\"cost is both calls'\": False} != {\"cost is both calls'\": True}\n  {'refusal': \"ValueError: Unknown job 'Product page db' (known: ['Catalog search db'])\"} != {'refusal': None}",
-          "file": "tests/unit_tests/application/test_ai_bootstrap_unbuildable_answer_not_retried.py",
-          "line": 98
-        },
-        "crossed": [
-          {
-            "change": "changed",
-            "file": "model_builder/application/ai_bootstrap/service.py",
-            "fn": "generate",
-            "sentence": "Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried.",
-            "expect": null,
-            "distinct": [],
-            "crossings": [
-              {
-                "watch": null,
-                "expect": null
-              }
-            ]
-          },
-          {
-            "change": "evidence",
-            "file": "model_builder/application/ai_bootstrap/service.py",
-            "fn": "generate",
-            "sentence": "Only the first completion is available before construction fails.",
-            "expect": null,
-            "distinct": [],
-            "crossings": [
-              {
-                "watch": {
-                  "input tokens": 1441,
-                  "output tokens": 1592,
-                  "provider latency seconds": 42.06
-                },
                 "expect": null
               }
             ]
@@ -1010,6 +1013,62 @@
         ]
       }
     ],
+    "count-both-calls": [
+      {
+        "line": "changed model_builder/adapters/views/views_ai_bootstrap.py in generate_ai_bootstrap — Describe the estimate as generation-wide after saving the model.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "generate_ai_bootstrap#6",
+              "sentence": "The call's cost and impact are estimated by `estimate_call` **after the save**: an estimate that fails rejects nothing.",
+              "how": "in"
+            }
+          }
+        ]
+      },
+      {
+        "line": "changed model_builder/application/ai_bootstrap/service.py in generate — Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "generate",
+              "sentence": "**One request** carries the scope's `system_prompt` and the description to the provider.",
+              "how": "in"
+            }
+          }
+        ]
+      },
+      {
+        "line": "evidence model_builder/application/ai_bootstrap/service.py in generate — Only the first completion is available before construction fails.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "generate",
+              "sentence": "**One request** carries the scope's `system_prompt` and the description to the provider.",
+              "how": "in"
+            }
+          }
+        ]
+      }
+    ],
+    "prompt-no-zero-duration": [
+      {
+        "line": "changed model_builder/application/ai_bootstrap/service.py in system_prompt — Append one shared line asking the model to estimate or omit durations and lifespans instead of writing zero.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "generate",
+              "sentence": "**One request** carries the scope's `system_prompt` and the description to the provider.",
+              "how": "via"
+            }
+          }
+        ]
+      }
+    ],
     "ask-again-once": [
       {
         "line": "changed model_builder/application/ai_bootstrap/service.py in build_answer — Use `_build_answer` and propagate its original exception to callers.",
@@ -1051,65 +1110,9 @@
         ]
       }
     ],
-    "prompt-no-zero-duration": [
-      {
-        "line": "changed model_builder/application/ai_bootstrap/service.py in system_prompt — Append one shared line asking the model to estimate or omit durations and lifespans instead of writing zero.",
-        "crossedBy": [
-          {
-            "narrative": "The user bootstraps a modeling from a description",
-            "step": {
-              "label": "generate",
-              "sentence": "**One request** carries the scope's `system_prompt` and the description to the provider.",
-              "how": "via"
-            }
-          }
-        ]
-      }
-    ],
     "log-retry-kind": [
       {
         "line": "changed model_builder/application/ai_bootstrap/service.py in generate — Log the stage and original exception class once immediately before asking again.",
-        "crossedBy": [
-          {
-            "narrative": "The user bootstraps a modeling from a description",
-            "step": {
-              "label": "generate",
-              "sentence": "**One request** carries the scope's `system_prompt` and the description to the provider.",
-              "how": "in"
-            }
-          }
-        ]
-      }
-    ],
-    "count-both-calls": [
-      {
-        "line": "changed model_builder/adapters/views/views_ai_bootstrap.py in generate_ai_bootstrap — Describe the estimate as generation-wide after saving the model.",
-        "crossedBy": [
-          {
-            "narrative": "The user bootstraps a modeling from a description",
-            "step": {
-              "label": "generate_ai_bootstrap#6",
-              "sentence": "The call's cost and impact are estimated by `estimate_call` **after the save**: an estimate that fails rejects nothing.",
-              "how": "in"
-            }
-          }
-        ]
-      },
-      {
-        "line": "changed model_builder/application/ai_bootstrap/service.py in generate — Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried.",
-        "crossedBy": [
-          {
-            "narrative": "The user bootstraps a modeling from a description",
-            "step": {
-              "label": "generate",
-              "sentence": "**One request** carries the scope's `system_prompt` and the description to the provider.",
-              "how": "in"
-            }
-          }
-        ]
-      },
-      {
-        "line": "evidence model_builder/application/ai_bootstrap/service.py in generate — Only the first completion is available before construction fails.",
         "crossedBy": [
           {
             "narrative": "The user bootstraps a modeling from a description",
@@ -1173,20 +1176,20 @@
       "maximum-wait": "changed model_builder/templates/model_builder/side_panels/ai_bootstrap_input.html in (template) — State that a generation can take up to a minute and a half.",
       "retry-summary": "changed model_builder/templates/model_builder/side_panels/ai_bootstrap_summary.html in (template) — Say the first answer could not be built and the estimates count both calls when the call count is two."
     },
+    "count-both-calls": {
+      "estimate-narrative": "changed model_builder/adapters/views/views_ai_bootstrap.py in generate_ai_bootstrap — Describe the estimate as generation-wide after saving the model.",
+      "completion-totals": "changed model_builder/application/ai_bootstrap/service.py in generate — Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried."
+    },
+    "prompt-no-zero-duration": {
+      "shared-instruction": "changed model_builder/application/ai_bootstrap/service.py in system_prompt — Append one shared line asking the model to estimate or omit durations and lifespans instead of writing zero."
+    },
     "ask-again-once": {
       "answer-stages": "changed model_builder/application/ai_bootstrap/service.py in build_answer — Use `_build_answer` and propagate its original exception to callers.",
       "mark-answer-errors": "added model_builder/application/ai_bootstrap/service.py in _build_answer — Run the shared parse, schema and build stages, retaining parser detail and wrapping only retryable errors with their stage.",
       "one-correction": "changed model_builder/application/ai_bootstrap/service.py in generate — Look up the scope prompt once, narrow the retry to `_build_answer` failures, and narrate the single correction request."
     },
-    "prompt-no-zero-duration": {
-      "shared-instruction": "changed model_builder/application/ai_bootstrap/service.py in system_prompt — Append one shared line asking the model to estimate or omit durations and lifespans instead of writing zero."
-    },
     "log-retry-kind": {
       "log-before-retry": "changed model_builder/application/ai_bootstrap/service.py in generate — Log the stage and original exception class once immediately before asking again."
-    },
-    "count-both-calls": {
-      "estimate-narrative": "changed model_builder/adapters/views/views_ai_bootstrap.py in generate_ai_bootstrap — Describe the estimate as generation-wide after saving the model.",
-      "completion-totals": "changed model_builder/application/ai_bootstrap/service.py in generate — Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried."
     },
     "noisy-key-repaired": {
       "repair-extras": "changed model_builder/application/ai_bootstrap/dsl.py in validate_tolerating_extras — Rename eligible keys in reported order, then retry validation before stripping remaining extras, and return the renames.",
