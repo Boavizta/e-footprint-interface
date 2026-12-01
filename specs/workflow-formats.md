@@ -157,9 +157,10 @@ in run order with the values it saw at each, then how it failed.
 - **Evidence** is a call on a line the bug shows at, with a watch: what is seen there today. It
   marks no change, so it stands where the cause is even when the fix is elsewhere.
 - **`expect`**, on evidence or on a `planned` call, gives the value a key of the watch should
-  have. The page sets it against what the reproduction saw, in red where it differs. It is said
-  once for the place, or computed at each crossing where the right value depends on it: a line
-  crossed for every row, each with its own.
+  have where the piece's reproductions cross the place: it says nothing of the other tests that
+  cross the line. The page sets it against what the reproduction saw, in red where it differs. It
+  is said once for the place, or computed at each crossing where the right value depends on it: a
+  line the reproduction crosses for every row, each with its own.
 - **`distinct`**, on the same calls, names keys of the watch that each crossing should see a value
   of its own for. It is for a bug no crossing shows alone: one value written at several, as an id
   three rows share. The page draws those crossings together, the shared value once and in red,

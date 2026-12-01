@@ -710,10 +710,11 @@ What the reviews found that the forms had let through:
   group-member-deletion, which lets a subgroup with members be deleted": neither lot's reproduction
   deleted one. Nor a device two groups hold, whose dialog is the mirrored one since the last lot.
   Three of the four edits of a reproduction are such seams between lots.
-- **An `expect` its line could not see.** The service's place stood in the body of the canvas
-  check, crossed for every object, and expected a card: true of a service, false of a storage. The
-  reproduction crossed it for services alone, so the check passed. The change went into the
-  function nested in it.
+- **A place planned in a function and built in one nested in it.** The service's place stood in
+  the body of the canvas check; the fix and its `built` call went into the function nested there.
+  The reviewer read the place's `expect` as a claim about every object that crosses the line, a
+  storage included. The tools read it where the reproduction crosses, for two services, and it was
+  right there: no doc said which reading holds.
 - **What a diagnostic says beyond the clause is not in the brief.** "Do not add a rule for
   services" is the diagnostic's. The doc place's clause says "no longer how it finds out", and the
   first sentence written added the rule.

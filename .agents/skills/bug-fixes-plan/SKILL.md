@@ -88,13 +88,11 @@ alternatives, in a clause each.
 - **Each line the bug shows at and the fix does not change is an evidence call**: what is seen
   there today, with its watch. It marks no change, so it
   stands where the cause is even when the fix is elsewhere, and it goes with the fix.
-- **`expect` says what a place should see**, on evidence or on a `planned` call: once for the
+- **`expect` says what a place should see where the piece's reproductions cross it**, on evidence
+  or on a `planned` call, and nothing of the other tests that cross the line: once for the
   place, or computed at each crossing where the right value depends on it. **`distinct`** names
   the keys each crossing should see its own value for, for a bug no crossing shows alone. `repository.md` § "The stack"
   spells both.
-- **An `expect` is true of every crossing of its line, by any test**, not of the reproduction's
-  alone. On a line every object crosses, it is computed at each crossing, or the call stands
-  lower, where only what the bug concerns passes.
 - **Watch what is wrong, not what led to it.** "Should be" is read as a claim about the watched
   value: a value that is right and only reaches the wrong branch is context, with no `expect`.
 - **Evidence is a piece's own.** A reproduction that also crosses another piece's places draws
