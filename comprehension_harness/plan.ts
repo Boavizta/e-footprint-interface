@@ -142,6 +142,9 @@ export interface PlanTodo extends PlannedTag, At {
   /** The test as written, hashed by the stack (`TestTitle.body`); null for a test to write, and where the stack
    *  gives none. What the approval holds of a reproduction: the fix makes it pass, and does not edit it. */
   body: string | null;
+  /** What the test rests on in its own file, each hashed by the stack (`TestTitle.helpers`): held by the
+   *  approval beside `body`, since a fixture changed under a reproduction changes what it runs on. */
+  helpers?: Array<{ name: string; hash: string }>;
 }
 
 /** A test of a plan that is still owed: one to write, or a reproduction that still fails. */
@@ -1120,7 +1123,7 @@ export function scanTodos(file: string, text: string, titles: TitleReader): Arra
   for (const t of titles.read(file, text).tests) {
     if (!t.planned && !TODO_TAG.test(t.title)) continue;
     const parsed = parseTodoTitle(t.title, `${file}:${t.line}`);
-    if (parsed) out.push({ ...parsed, file, line: t.line, column: t.column, written: !t.planned, reproduction: t.reproduction === true, run: null, body: t.planned ? null : t.body ?? null });
+    if (parsed) out.push({ ...parsed, file, line: t.line, column: t.column, written: !t.planned, reproduction: t.reproduction === true, run: null, body: t.planned ? null : t.body ?? null, helpers: t.helpers });
   }
   return out;
 }
@@ -1430,6 +1433,13 @@ const BODY = ' ⇒ ';
 export const reproductionLineOf = (t: PlanTodo) => `${reproductionKeyOf(t)}${BODY}${t.body}`;
 /** The key of a line of the facet: the line without its hash. */
 const reproductionOfLine = (line: string) => line.slice(0, line.lastIndexOf(BODY));
+/** The facet of a piece that holds what its reproductions rest on in their own file (`PlanTodo.helpers`): a line
+ *  a helper, after its test's key, its lines' hash last. An approval that holds no such facet for a piece says
+ *  nothing of its helpers (`diffSnapshots`). */
+export const HELPERS = 'helpers';
+export const helperLinesOf = (t: PlanTodo) => (t.helpers ?? []).map((h) => `${reproductionKeyOf(t)}${BODY}${h.name}${BODY}${h.hash}`);
+/** The tests a piece's approval holds as written: its reproductions, and those it held as such, now fixed. */
+const heldAsWritten = (piece: Pick<PlanPiece, 'todos' | 'reproduced'>) => piece.todos.filter((t) => t.body !== null && (t.reproduction || piece.reproduced.includes(reproductionKeyOf(t))));
 
 const blockTexts = (blocks: MdBlock[]) => blocks.flatMap((b) => (b.kind === 'p' ? [b.text] : b.items.map((i) => `- ${i.slug ? `**${i.slug}** ` : ''}${i.text}`)));
 
@@ -1450,7 +1460,9 @@ export function snapshotOf(plan: Pick<Plan, 'pieces' | 'doc' | 'journeyCases'> &
       tests: piece.todos.map(testLineOf),
       // A reproduction as written, and still as written once it passes: a body edited since the approval is a
       // line of the delta. A test the approval did not hold as one is no line, written or not.
-      [REPRODUCTIONS]: piece.todos.filter((t) => t.body !== null && (t.reproduction || piece.reproduced.includes(reproductionKeyOf(t)))).map(reproductionLineOf),
+      [REPRODUCTIONS]: heldAsWritten(piece).map(reproductionLineOf),
+      // What each rests on in its own file: a fixture edited under a test whose lines did not move is a line too.
+      [HELPERS]: heldAsWritten(piece).flatMap(helperLinesOf),
       // An approved plan holds none: a question a later stage raises is a line of the delta.
       question: piece.doc?.ask ? [askLine(piece.doc.ask)] : [],
       // What it was built with, told for whoever builds on it: listed when new, and asks nothing.
@@ -1487,7 +1499,7 @@ const ASKS_NOTHING = ['question', NOTES];
 /** A line of the unit tier: a unit title to write, or a comment on a test file that is neither a narrative's nor
  *  a journey's. It touches neither the product's code nor what a narrative tells. */
 export const isUnitTestLine = (facet: string, line: string, layout: Layout) => (facet === 'tests' ? line.startsWith('unit ')
-  : facet === REPRODUCTIONS ? layout.isUnitTest(/^(\S*)/.exec(line)?.[1] ?? '')
+  : facet === REPRODUCTIONS || facet === HELPERS ? layout.isUnitTest(/^(\S*)/.exec(line)?.[1] ?? '')
     : facet === 'comments' && layout.isUnitTest(/^\S+ (\S*)/.exec(line)?.[1] ?? ''));
 
 /** The lines of `now` that `was` does not hold, each as many times as it is over. */
@@ -1525,6 +1537,8 @@ export function diffSnapshots(approved: PlanSnapshot, now: PlanSnapshot, explain
   ].filter((u) => !(tasksOpen && u.kind === 'delivery')).map((u) => ({
     ...u,
     facets: [...new Set([...Object.keys(u.after?.facets ?? {}), ...Object.keys(u.before?.facets ?? {})])]
+      // An approval that holds no helper of the piece says nothing of them: they are compared once it is given again.
+      .filter((facet) => !(facet === HELPERS && u.before && u.before.facets[HELPERS] === undefined))
       .map((facet) => ({ facet, added: linesOver(u.after?.facets[facet] ?? [], u.before?.facets[facet] ?? []), removed: linesOver(u.before?.facets[facet] ?? [], u.after?.facets[facet] ?? []) })),
   }));
   // A line one piece lost and another gained, word for word, moved: the same thing is planned, by another piece.
@@ -1567,8 +1581,8 @@ export function placeOfLine(line: DeltaLine): string {
   if (line.facet === UNPLANNED || line.facet === BESIDE) return `${line.facet} ${line.text}`;
   const site = /^(?:changed|added|removed|evidence) (\S+) in (\S+) — /.exec(line.facet === 'sites' ? line.text : '');
   if (site) return `sites ${site[1]} ${site[2]}`;
-  // A reproduction is its own place: its body as approved and its body now are one rewording.
-  if (line.facet === REPRODUCTIONS) return `${REPRODUCTIONS} ${reproductionOfLine(line.text)}`;
+  // A reproduction is its own place: its body as approved and its body now are one rewording. So is each helper.
+  if (line.facet === REPRODUCTIONS || line.facet === HELPERS) return `${line.facet} ${reproductionOfLine(line.text)}`;
   const filed = /^\S+ (\S+) — /.exec(line.facet === 'comments' || line.facet === 'tests' ? line.text : '');
   return filed ? `${line.facet} ${filed[1]}` : line.facet;
 }
@@ -1576,7 +1590,7 @@ export function placeOfLine(line: DeltaLine): string {
 /** The kind a claim names a line by. */
 export function kindOfLine(line: DeltaLine): string {
   if (line.facet === 'sites') return 'code';
-  if (line.facet === 'tests' || line.facet === REPRODUCTIONS) return 'test';
+  if (line.facet === 'tests' || line.facet === REPRODUCTIONS || line.facet === HELPERS) return 'test';
   if (line.facet === 'comments') return /^\S+ tests\//.test(line.text) ? 'test' : 'code';
   if (line.facet === UNPLANNED) return line.text.startsWith('test ') ? 'test' : 'code';
   if (line.facet === BESIDE) return 'code';

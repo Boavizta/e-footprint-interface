@@ -145,9 +145,14 @@ in run order with the values it saw at each, then how it failed.
   everything it has to and asserts once, at its end: a story stops where its test fails. It is
   one test, which reads its cases itself: one run a case at a time is refused. A bug whose chain
   crosses a process has one reproduction per process, joined by the piece.
-  **The approval holds it as written.** The fix makes it pass and changes its declaration, not
-  its lines: one edited since, to pass or to assert more, is a line of the piece's difference
-  and takes a `Changed:` (`→ test "<its title>"`).
+  **The approval holds it as written, with what it rests on in its own file**: its **helpers**,
+  each fixture it asks for and each function, class or constant of the file it names, then what
+  those name in turn. The fix makes it pass and changes its declaration, not its lines nor
+  theirs: a reproduction or a helper edited since, to pass or to assert more, is a line of the
+  piece's difference, the helper under its name, and takes a `Changed:`
+  (`→ test "<its title>"`, `→ test <the helper>`). What another file gives the test is not held:
+  an import, a fixture of a shared file. An approval that holds no helper of a piece says nothing
+  of them: they are compared once the plan is approved again.
 - **Evidence** is a call on a line the bug shows at, with a watch: what is seen there today. It
   marks no change, so it stands where the cause is even when the fix is elsewhere.
 - **`expect`**, on evidence or on a `planned` call, gives the value a key of the watch should
@@ -367,7 +372,7 @@ From then on the check lists every unit that is not as approved, and fails:
 
 - a piece that gained a line, or lost one of its statement, its reason or its tests, and a
   decision that is new or reads differently, while its section holds no `Changed:`;
-- a reproduction whose lines are not those approved, the same way (§ "A bug");
+- a reproduction whose lines, or a helper's, are not those approved, the same way (§ "A bug");
 - a `Changed:` that stands on no difference.
 
 What asks nothing:

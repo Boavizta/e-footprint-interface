@@ -588,6 +588,30 @@ describe('a bug', () => {
     expect(now([fixed, { ...todo('cut', 'tests/x.test.ts', 12), title: 'the rest is tested', written: true, body: 'ccc333' }]).delta!.flatMap((d) => d.facets.map((f) => f.facet))).toEqual(['tests']);
   });
 
+  it('holds what a reproduction rests on in its own file beside its body, where the approval holds it', () => {
+    const MD = '# P\n\n## #cut\n\nCuts.\n\n## Delivery\n\n- **a** #cut — why\n';
+    const helpers = (basket: string) => [{ name: 'basket', hash: basket }, { name: 'RATES', hash: 'r1' }];
+    const failing = { ...reproduction(), body: 'aaa111', helpers: helpers('b1') };
+    const approved: PlanBaseline = { feature: 'demo', base: 'abc12345', approvedOn: '2026-11-30', ...approvalOf(assemble({ todos: [failing], docs: docs(MD, null) })[0]) };
+    const line = (name: string, hash: string) => `tests/x.test.ts — cut is tested ⇒ ${name} ⇒ ${hash}`;
+    expect(approved.units.find((u) => u.name === '#cut')!.facets.helpers).toEqual([line('basket', 'b1'), line('RATES', 'r1')]);
+    const fix: PieceCommit = { sha: '1111111122', subject: 'cut lands', pieces: ['cut'], sinceApproval: true, files: [], untagged: [], deleted: [], planned: [] };
+    const now = (todos: PlanTodo[], baseline = approved, md = MD) => assemble({ todos, docs: (feature) => ({ ...docs(md, null)(feature), approved: { file: 'specs/features/demo/plan.approved.json', baseline }, commits: { list: [fix], baseKnown: true, history: [] } }) })[0];
+    const fixed = { ...failing, reproduction: false };
+    expect(now([fixed]).delta).toEqual([]);
+    // A fixture edited under a test whose own lines did not move: a line of the delta, which names the fixture.
+    const under = [{ ...fixed, helpers: helpers('b2') }];
+    expect(now(under).delta).toMatchObject([{ name: '#cut', reason: 'needed', facets: [{ facet: 'helpers', added: [line('basket', 'b2')], removed: [line('basket', 'b1')] }] }]);
+    expect(findings(now(under)).failures).toEqual([expect.stringContaining('#cut is not as approved (specs/features/demo/plan.approved.json: helpers +1 −1)')]);
+    const told = now(under, approved, MD.replace('Cuts.\n', 'Cuts.\n\nChanged: **The basket holds a second book.** No test held two. → test basket\n\nChanged: **Cuts twice.** Once was not enough. → statement Cuts\n').replace('Cuts.\n', 'Cuts twice.\n'));
+    expect(findings(told).failures).toEqual([]);
+    expect(told.delta![0].edits[0].lines.map((l) => `${l.sign} ${l.facet}`)).toEqual(['− helpers', '+ helpers']);
+    // An approval made before a reproduction's helpers were held says nothing of them, until the plan is approved again.
+    const older = { ...approved, units: approved.units.map((u) => ({ ...u, facets: Object.fromEntries(Object.entries(u.facets).filter(([facet]) => facet !== 'helpers')) })) };
+    expect(now(under, older).delta).toEqual([]);
+    expect(now(under, older).snapshot.units.find((u) => u.name === '#cut')!.facets.helpers).toEqual([line('basket', 'b2'), line('RATES', 'r1')]);
+  });
+
   it('freezes what each reproduction tells at the approval, and keeps it once the test is one like another', () => {
     const MD = '# P\n\n## #cut\n\nCuts.\n\n## Delivery\n\n- **a** #cut — why\n';
     const failure = { message: 'assert 5 == 6', file: 'tests/x.test.ts', line: 7 };

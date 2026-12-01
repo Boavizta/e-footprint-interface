@@ -322,6 +322,9 @@ export interface TestTitle {
   /** A short hash of a written test's own lines, its declaration left out: the same once a reproduction is
    *  declared a test like another. What an approval holds of a reproduction (`PlanTodo.body`). */
   body?: string;
+  /** What such a test rests on in its own file, each by its name and a short hash of its lines: a fixture it
+   *  asks for, a function it calls, a constant it reads. An approval holds them beside `body`. */
+  helpers?: Array<{ name: string; hash: string }>;
 }
 
 /** A case a feature will add to a journey, declared in a journey test. */

@@ -363,6 +363,28 @@ describe('a piece that is new since the approval', () => {
   });
 });
 
+describe('a reproduction whose fixture was edited since the approval', () => {
+  it('draws on the delivery page the helper as approved and as it stands, under the edit that says why', () => {
+    const { plan: source, index } = example();
+    const sites = source.pieces.flatMap((p) => p.sites);
+    const reproduction = (basket: string): PlanTodo => ({ feature: 'gift-cards', slug: 'refund-to-card', column: 1, file: 'tests/test_checkout.py', line: 4, title: 'a refund reaches the card', rule: null, tier: 'unit', written: true, reproduction: true, body: 'abcdef123456', run: null, helpers: [{ name: 'basket', hash: basket }, { name: 'RATES', hash: 'r1' }] });
+    const build = (basket: string, changed: string, baseline?: ReturnType<typeof assemblePlans>[number]) => assemblePlans({
+      sites, statics: [], todos: [reproduction(basket)], narratives: [], layout: LAYOUT,
+      docs: () => ({ folderExists: true, spec: null, plan: { file: 'specs/features/gift-cards/plan.md', intent: parseIntent(`# Gift cards\n\n## #deduct-the-card\n\nDeduct the balance.\n\n## #refund-to-card\n\nReturn the amount.\n${changed}\n## Delivery\n\n- **cards** #deduct-the-card #refund-to-card — together\n`, 'plan.md') },
+        ...(baseline ? { approved: { file: 'specs/features/gift-cards/plan.approved.json', baseline: { feature: 'gift-cards', base: 'abc12345', approvedOn: '2026-01-01', ...baseline.snapshot, ids: Object.fromEntries(baseline.pieces.map((p) => [p.slug, idsToKeep(p)])) } } } : {}),
+      }),
+    })[0];
+    const plan = build('b2', '\nChanged: **The basket holds a second book.** No test held two.\n', build('b1', ''));
+    const html = renderDeliveryPage(plan, [], index);
+    const edit = /<section[^>]*id="piece-refund-to-card"[\s\S]*?<\/section>/.exec(html)![0].split('class="edit"')[1];
+    const rows = [...edit.matchAll(/<div class="dl \w+"><span class="sign">([^<]*)<\/span><span class="facet">([^<]*)<\/span><span>([\s\S]*?)<\/span><\/div>/g)].map((m) => `${m[1]} ${m[2]} ${m[3].replace(/<[^>]+>/g, '')}`);
+    expect(rows).toEqual([
+      'was reproduction test_checkout.py:4 — a refund reaches the card basket, which it rests on, as approved: b1',
+      'now reproduction test_checkout.py:4 — a refund reaches the card basket, which it rests on, as it stands: b2',
+    ]);
+  });
+});
+
 describe('references to declarations introduced by a plan', () => {
   it('labels refactoring on plan and delivery cards without presenting its marker as prose', () => {
     const { plan, index } = example(false, true);

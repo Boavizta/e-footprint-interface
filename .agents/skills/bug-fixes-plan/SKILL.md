@@ -176,7 +176,8 @@ what is left once the cause is known: a diagnosed fix is often `easy`).
   commit, and any diagnosed bug the plan holds no piece for, with the reason. The reviewer reads
   the bugs, their pieces and the points to confirm on the page; do not restate them.
 - **The plan is approved with its delivery**, on the reviewer's word and by the approval command
-  alone. The approval keeps each reproduction as written and what it saw that day. The next
+  alone. The approval keeps each reproduction as written, with what it rests on in its own file,
+  and what it saw that day. The next
   stage is `feature-implement`, in a fresh session.
 
 ## Guardrails

@@ -69,7 +69,8 @@ as markup can be cut off on screen.
      one that went hold a reason found nowhere else (`narrative-write` § 4)? Keep this review
      within the narrative touched by the change.
    - **A piece that fixes a bug** (`specs/workflow-formats.md` § "A bug"): the check holds that
-     each reproduction is declared a written test and reads as approved. Its pre-fix failure
+     each reproduction is declared a written test and reads as approved, with the helpers of its
+     own file. A fixture another file gives it is held by nothing. Its pre-fix failure
      for the diagnosed reason has already been checked upstream. Review whether its assertions
      capture the bug and whether the fix addresses the cause. Recheck against earlier code only
      when a concrete concern warrants it. Is an evidence call left, or something written where
