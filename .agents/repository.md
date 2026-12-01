@@ -131,7 +131,11 @@ For each interaction a plan follows, say which of these it touches:
 - **Saved state**: session persistence, and the shape of the saved JSON. A change of that shape
   names its upgrade handler and the test that holds it.
 - **HTMX**: which partials and out-of-band swaps a response carries, and what the page shows
-  when the response is an error.
+  when the response is an error. For an out-of-band swap the plan adds, or sends on more
+  responses, what the browser has bound to the elements it replaces (a Sortable on a list, a
+  canonical id that a switch of model re-keys by its `data-canvas-id`, a listener, a leader line)
+  and whether the swap keeps it: a script has no site, and no server test sees what it loses
+  (`specs/architecture/workspace.html`, `specs/architecture/rendering.html`).
 - **The library**: a change that needs one there is planned there, in `e-footprint`'s own plan
   of the feature, with its own baseline, commit range and approval. This plan points at it
   (`## Planned elsewhere`) and relies on it; test against the intended library checkout. No
