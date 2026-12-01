@@ -111,109 +111,71 @@ Nothing.
 
 ## Leads for the global review
 
+The global review ran over both runs on 2026-11-30. A lead it settled is struck, with the commit or
+the reason; one that says what later work stands on is now a note of its piece in `plan.md`. Two
+stay open.
+
 From the reviewer of `calculated-attribute-panel` (the first run):
 
-- **The dict's include by class is interim.** A library subclass of an hourly value, or a
-  recurrent value, as an entry of a calculated dict has no template of its own or no dict branch.
-  Nothing produces either today (the shipped examples hold hourly and empty entries only), and the
-  top-level section carries the same risk (smell-sweep S6). Task 14's dispatch must cover the
-  dict's include and a recurrent entry in a dict.
-- **Seven HTMX fragment views are still undecorated**, the question of
-  `#fragment-views-show-modal`. The test of S5, every fragment route decorated or exempt, is
-  still absent; Task 15's example-wide invariants could hold it, with "no id twice in an edit
-  panel".
-- **The explanation ids come from the explainable's web id**, which has no system prefix. Task 12
-  changes the modeling object's web id only: the two are independent, and the dict toggles mix
-  both shapes.
-- `render_exception_modal_if_error` has no `functools.wraps` (it was so before the lot): a
-  decorated view loses its name.
-- The EcoLogits explanation view and its template places are reached by the EcoLogits browser
-  tests only: an edge model holds no EcoLogits attribute.
-- Added by the lot: the test helper `_answer(response)` of
-  `tests/unit_tests/adapters/views/test_views_calculated_attributes.py`, which classes a
-  fragment's answer.
+- ~~The dict's include by class is interim; Task 14's dispatch must cover it.~~ A note of
+  `#dict-entry-own-template`.
+- ~~Seven fragment views are undecorated, and no test holds that every fragment route is decorated
+  or exempt; Task 15's invariants could.~~ The two notes of `#fragment-views-show-modal`.
+- ~~The explanation ids come from the explainable's web id, with no system prefix; Task 12 changes
+  the object's alone.~~ A note of `#explanation-ids-per-item`.
+- ~~`render_exception_modal_if_error` has no `functools.wraps`.~~ Nothing done: it would change
+  nothing alone, the library's `time_it` under it having none either. It belongs with the
+  decorated-or-exempt test.
+- ~~The EcoLogits explanation view and its template places are reached by the EcoLogits browser
+  tests only.~~ Dropped: those two tests hold them, and an edge model holds no such attribute.
+- ~~Added by the lot: the test helper `_answer(response)`.~~ Read: no later lot uses or repeats it.
 
 From the reviewer of `recurrent-constant-editor`:
 
-- **The weekly-pattern editor still shows the bare unit** in its baseline and its ranges
-  (`weekly_pattern_builder.js`, `recurrent_quantities_from_weekly_pattern.html`). Those values are
-  each hour's too, so the two editors of one field word the unit differently. The plan says the
-  weekly editor stays: read the two together once the delivery is whole.
-- **The unit box is now a wrapper** that holds the read-only input, then a span. What styles or
-  measures the box targets the wrapper; every reader of the input reads its value, by id or name.
-- The changelog line names no issue; the diagnostic asked for #150, the plan does not.
-- Added by the lot: nothing exported, no helper.
+- ~~The weekly-pattern editor still shows the bare unit.~~ Read with the constant editor: it sets
+  values on hour ranges beside "Repeats every week", as the plan says.
+- ~~The unit box is now a wrapper.~~ Read: every reader of the input reads its value.
+- ~~The changelog line names no issue.~~ Dropped: the plan asks for none.
 
 From the reviewer of `service-cards`:
 
-- **The canvas check holds its first rule for one class**: `canvas.py` imports `ServiceWeb` and
-  answers for it by `isinstance`. The dialog's lot refuses a guard for built-in parts in the same
-  check, in favour of each object's own lookup: the two lots meet there.
-- **`has_canvas_card` and `ModelingObjectWeb.mirrored_cards` repeat one climb** through list and
-  dict parents, and only the first knows a service. For a service `mirrored_cards` gives the
-  service alone, right while a server has one card. Look for drift if a later lot touched either.
-- **No test of the canvas check itself holds that a service has a card**: `test_canvas.py` covers
-  roots, a job, a storage, devices and the system. The holder is the reproduction, at the view.
-- The docstring of `has_canvas_card` ("a canvas root or a nested child of a rendered parent") fits
-  a service loosely.
-- In the planned deletion test, the last assertion (the server's `installed_services`) cannot fail
-  once the one before it passed.
-- Added by the lot: nothing exported, no helper.
+- ~~The canvas check holds its first rule for one class, where the dialog's lot refuses a guard in
+  the same check.~~ Decided at the lot: the branch stays, one class and one template exception.
+- ~~`has_canvas_card` and `mirrored_cards` repeat one climb.~~ No drift: the three overrides'
+  removal feeds both alike, and `rendering.html` names the repetition as debt.
+- ~~No test of the canvas check itself holds that a service has a card.~~ Two tests hold it at the
+  view: the rename's, and the dialog's for a server ("gone: Streaming, Video disk").
+- **Open.** The docstring of `has_canvas_card` ("a canvas root or a nested child of a rendered
+  parent") fits a service loosely (`model_builder/adapters/canvas.py`).
+- ~~In the planned deletion test, the last assertion cannot fail once the one before it passed.~~
+  Dropped: redundant and harmless.
 
 From the reviewer of `deletion-dialog`:
 
-- **`has_canvas_card` rebuilds the set of canvas roots at each call, and the dialog now calls it
-  once an object the deletion takes.** The roots computed once a response would serve the
-  deletion and the edits; `canvas.py` is the file `service-cards` changed.
-- **The trial runs `delete_side_effects()` on the copy and nobody reads what it gives.** The last
-  lot moves that method to the group-member mixin, so it also runs inside every member's
-  confirmation.
-- **The kept list is not filtered by `has_canvas_card`**, where the deleted one is. Safe today:
-  the one class whose children are not drawn as nested cards, the usage pattern, gives no child.
-- **"this {type}" lowercases the class's label.** No class that has nested children has a label
-  that lowercases badly today; "AI server", "External API" and "GPU job" would.
-- Left by the diagnostic and still there: the plural of the "can't delete" modal ("these recurrent
-  edge processs", "these gen ai jobs"), and the raw class name in the question.
-- Added by the lot: `HtmxPresenter._names_by_type`, a private static method with a local import of
-  `LabelResolver`; `DeleteCheckResult.also_deleted` and `kept_children`, which carry web objects
-  of the request's model.
+- ~~`has_canvas_card` rebuilds the canvas roots at each call, and the dialog calls it once an
+  object.~~ Measured: 0.02 to 0.04 ms a call, 2 ms for the whole confirmation. Nothing to cache.
+- ~~The trial runs `delete_side_effects()` on the copy and nobody reads it.~~ One region appended
+  to a list on the copy.
+- ~~The kept list is not filtered by `has_canvas_card`.~~ Safe: the one class that draws no nested
+  children gives none.
+- ~~"this {type}" lowercases the class's label; the plural of the "can't delete" modal; the raw
+  class name in the question.~~ Deferred with the refusal's sentence, under "Standing calls".
+- ~~Added by the lot: `_names_by_type`, `also_deleted`, `kept_children`.~~ Read.
 
 From the reviewer of `group-member-deletion`:
 
-- **One fact, two mechanisms**: `handles_own_dict_memberships` drives what the use case takes a
-  member out of, and the new `can_delete` of the mixin derives the same parent groups again. The
-  plan refused the other way. Read whether the docstring of the use case's container removal and
-  the comment at the head of `edge_group_member_mixin.py` should name the hook.
-- **The refusal's label and its names come from two places**: the presenter takes the label from
-  the first of the object's holders, the names from the hook. They agree while a need is loaded
-  before a group among a device's holders; `ServerWeb` has the same coupling, jobs against
-  services.
-- **Deleting an ungrouped device now renders both edge lists**, where a removal by id did. The
-  plan chose it.
-- **The edge lists' redraw and their drag-ordering**: the point to confirm above. If it is fixed,
-  three tests assert the literal `outerHTML` swap (`test_views_dict_mutation.py`,
-  `test_views_edition.py`, the redraw test of `test_views_deletion.py`), and no test drags after
-  a redraw: the one browser drag test is on the server list.
-- In `test_views_deletion.py`, the `deletions` line of the dialog's test is 150 characters, over
-  the project's 120.
-- A grouped appliance is in neither test of the lot: it takes the path of the other devices.
-- Added by the lot: `EdgeGroupMemberMixin.can_delete`, the second such hook beside
-  `ServerWeb.can_delete`, and `EdgeGroupMemberMixin.delete_side_effects`, for devices and
-  subgroups alike.
-
-From the global review, over both runs. Its eight findings are settled: six fixed, two deferred
-above. What it read and found sound, and that a later round may lean on:
-
-- `has_canvas_card` rebuilding the roots at each call costs 0.02 to 0.04 ms on the shipped
-  examples, and the whole confirmation, trial included, 2 ms: nothing to cache.
-- The climb repeated in `mirrored_cards` has not drifted; `rendering.html` already names it as
-  debt.
-- `functools.wraps` on `render_exception_modal_if_error` would change nothing alone: the
-  library's `time_it` under it has none either. It belongs with the decorated-or-exempt test.
-- The first run's lot meets no later one: no template or view of the calculated-attribute panel
-  was touched again.
-- The first run's leads name Tasks 12, 14 and 15 and the smells S5 and S6 of `tasks.md` and
-  `smell-sweep.md`. Nothing says where they go at the archive.
+- ~~One fact, two mechanisms: should the comment at the flag name the hook?~~ `8cbc4e09`.
+- ~~The refusal's label and its names come from two places.~~ Pinned by `45aae5af`, and deferred
+  under "Standing calls".
+- ~~Deleting an ungrouped device now renders both edge lists.~~ The plan chose it.
+- **Open, and the reviewer's.** The edge lists' redraw and what it breaks: the point to confirm of
+  `plan.md` § `#deleted-member-redraws-lists`. If it is fixed, three tests assert the literal
+  `outerHTML` swap (`test_views_dict_mutation.py`, `test_views_edition.py`, the redraw test of
+  `test_views_deletion.py`), and no test drags after a redraw.
+- ~~The `deletions` line of the dialog's test is 150 characters.~~ `07cc4803`; the four lines left
+  are under "Standing calls".
+- ~~A grouped appliance is in neither test of the lot.~~ Dropped: it takes the other devices' path.
+- ~~Added by the lot: `EdgeGroupMemberMixin.can_delete` and `delete_side_effects`.~~ Read.
 
 ## End-of-run gate
 

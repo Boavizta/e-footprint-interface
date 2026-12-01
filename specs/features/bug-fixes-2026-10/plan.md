@@ -12,6 +12,8 @@ Each entry of a calculated dict is drawn by the template of its own class: an en
 
 Today the dict template sends every entry that is not a quantity to the hourly chart, the empty ones included. The top-level section already includes by class. Refused: charting an empty value as zeros, which invents the date and the unit the library leaves out; a branch for the empty class, a list kept by hand.
 
+Note: **The include by class is interim.** A library subclass of an hourly value, or a recurrent value, as a dict's entry has no template of its own; nothing produces either today. Task 14's dispatch covers the dict's include too.
+
 ## #fragment-views-show-modal
 
 A fragment view that fails shows the exception modal, a not-found at its own 404: the calculated-attribute reads, the delete confirmation, the Sources table, the Sankey cards, the help drawer.
@@ -19,6 +21,8 @@ A fragment view that fails shows the exception modal, a not-found at its own 404
 A raw 500 is swapped nowhere: a stale pane and no error (constitution §1.4). A view's own not-found is as silent, on a stale Sources row: it shows the modal and keeps its 404, a missing thing being no server error. A full page, a download, a fetched endpoint stays as it is. The chart preparers gain no empty-value branch.
 
 Note: **Seven fragment views stay undecorated.** They wait for the backlog's HTMX-aware server error handler, one fallback for every fragment, which would also retire the bare decorators added here.
+
+Note: **No test holds that every fragment route is decorated or exempt.** The invariants over the shipped examples that Task 15 plans could hold it, with "no id twice in an edit panel".
 
 ## Bug: A formula button opens another object's explanation
 
@@ -29,6 +33,8 @@ In a panel that shows several objects, an edge computer with its CPU, RAM and st
 Each calculated attribute's ids, and what points at them, are built from the item's web id: its collapse, the three references of its formula button, its input and its label.
 
 Today they are built from the attribute name, which several objects of one panel share: HTMX swaps into the first match, Bootstrap toggles every match. The web id already names the dict toggles. Refused: a relative target, which leaves Bootstrap's; a prefix passed by the section, which is not the item's owner; the route id, the URL's contract.
+
+Note: **The ids come from the explainable's web id, which has no system prefix.** Task 12 changes the modeling object's web id alone: the two are independent, and the dict's toggles mix both shapes.
 
 ## Bug: A recurrent constant value reads as a weekly total
 
