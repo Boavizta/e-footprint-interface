@@ -20,7 +20,7 @@ from model_builder.adapters.views import views_ai_bootstrap as views
 from model_builder.application.ai_bootstrap.service import Completion
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from model_builder.domain.services import is_empty_model
-from comprehension_harness.python.declare import narrative, titled
+from comprehension_harness.python.declare import narrative, planned_test, titled
 
 pytestmark = pytest.mark.django_db
 START = "/model_builder/start-ai-bootstrap/"
@@ -148,6 +148,12 @@ class TestAiBootstrap:
         assert checked_scopes(body) == ["web_edge"]
         assert "data-ai-scope-follows-edge-modeling" not in body  # the browser leaves the posted scope as it is
         assert is_empty_model(saved_modeling(client))
+
+    @planned_test("bug-fixes-2026-11#ask-again-once: a corrected answer is saved once after the first answer fails")
+    def test_a_corrected_answer_is_saved_once(self):
+        pass
+
+    # @planned bug-fixes-2026-11#ask-again-once Update the flow’s introduction and assert that this refusal follows two answers.
 
     def test_an_answer_outside_the_schema_saves_nothing(self, client, provider):
         provider.return_value = Completion('{"servers": "not a list"}')

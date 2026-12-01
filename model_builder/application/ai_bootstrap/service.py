@@ -5,11 +5,13 @@ from typing import Callable
 
 from efootprint.core.system import System
 
-from model_builder.narrate import narrate
+from model_builder.narrate import narrate, planned
 
 from .catalogs import Resolution
 from .dsl import ModelSpec, WebEdgeSpec, build_system, parse_json, validate_tolerating_extras
 
+
+# @planned bug-fixes-2026-11#count-both-calls Give Completion a call count that defaults to one.
 
 @dataclass
 class Completion:
@@ -39,13 +41,16 @@ SCOPES = {"web": Scope("system_prompt.md", ModelSpec), "web_edge": Scope("system
 
 
 def system_prompt(scope: str) -> str:
+    planned("bug-fixes-2026-11#prompt-no-zero-duration:shared-instruction", "Append one shared line asking the model to estimate or omit durations and lifespans instead of writing zero.")
     return Path(__file__).with_name(SCOPES[scope].prompt_file).read_text()
 
 
 def build_answer(text: str, scope: str) -> GeneratedModel:
+    planned("bug-fixes-2026-11#ask-again-once:answer-stages", "Use `_build_answer` and propagate its original exception to callers.")
     data, _, error = parse_json(text)
     if data is None:
         raise ValueError("Invalid JSON answer")
+    planned("bug-fixes-2026-11#noisy-key-repaired:show-repairs", "Include each renamed key as an answer-field resolution with full requested path, canonical field name and “noise removed”, and update the schema narrative.")
     spec, ignored = validate_tolerating_extras(data, SCOPES[scope].schema)
     narrate("The answer is read as JSON and **held to the schema of its scope** by `validate_tolerating_extras`: a "
             "field the schema does not know is dropped and listed, anything else wrong refuses the answer.",
@@ -54,9 +59,21 @@ def build_answer(text: str, scope: str) -> GeneratedModel:
     return GeneratedModel(system, resolutions, ignored)
 
 
+# @planned bug-fixes-2026-11#ask-again-once Move RETRY_PROMPT and shared error cleaning here from ai_sandbox/run.py, leaving sandbox stage selection and export policy there.
+
+def _build_answer(text: str, scope: str) -> GeneratedModel:
+    planned("bug-fixes-2026-11#ask-again-once:mark-answer-errors", "Run the shared parse, schema and build stages, retaining parser detail and wrapping only retryable errors with their stage.")
+    raise NotImplementedError("planned: bug-fixes-2026-11#ask-again-once")
+
+
 def generate(description: str, scope: str,
              complete: Callable[[str, str], Completion]) -> tuple[GeneratedModel, Completion]:
+    planned("bug-fixes-2026-11#ask-again-once:one-correction", "Look up the scope prompt once, narrow the retry to `_build_answer` failures, and narrate the single correction request.")
     narrate("**One request** carries the scope's `system_prompt` and the description to the provider.",
             lambda: {"scope": scope, "description_characters": len(description)})
     completion = complete(system_prompt(scope), description)
+    planned.evidence("bug-fixes-2026-11#ask-again-once", "The answer is handed directly to the builder after one provider call.", lambda: {"provider calls so far": 1})
+    planned("bug-fixes-2026-11#log-retry-kind:log-before-retry", "Log the stage and original exception class once immediately before asking again.")
+    planned("bug-fixes-2026-11#count-both-calls:completion-totals", "Return the successful answer with both calls’ token totals, summed provider latency and a count of two when retried.")
+    planned.evidence("bug-fixes-2026-11#count-both-calls", "Only the first completion is available before construction fails.", lambda: {"input tokens": completion.input_tokens, "output tokens": completion.output_tokens, "provider latency seconds": completion.latency_s})
     return build_answer(completion.text, scope), completion

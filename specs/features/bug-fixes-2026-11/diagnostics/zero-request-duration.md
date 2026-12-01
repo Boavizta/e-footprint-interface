@@ -90,6 +90,11 @@ So the library accepts an input it cannot compute, and both of its callers in th
 
 ## Reproduction
 
+**Baseline on 2026-12-01.** The current editable library includes the input fix (`44f63013`, archived in
+`bbcc8340`). The interface reproduction now records `ValueError: Attribute request_duration should be strictly
+positive but is zero` for both constructors, which still receive the stated zero. Omitting the field builds both
+jobs at their 1 s library default. The reproduction still holds and its expected result is unchanged.
+
 - `tests/unit_tests/application/test_ai_bootstrap_zero_request_duration.py` › `a zero job duration is built as
   unset, the library default applying, and the change is listed` (piece
   `bug-fixes-2026-11#zero-duration-is-unset`). Python unit test at the application boundary (`build_answer`): no

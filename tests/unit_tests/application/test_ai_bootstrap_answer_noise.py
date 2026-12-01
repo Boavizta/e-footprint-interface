@@ -62,7 +62,7 @@ def _named(system, name):
 
 def _outcome(text: str, scope: str, read, show_ignored: bool = False, renamed: tuple = None) -> str:
     """'built: <what `read` reads in the system>', or 'refused: <the error, compact>'. With `renamed` (the key written,
-    the field read), whether a change other than an exact match names the one before and the other after."""
+    the field read), whether the summary change names the recorded mapping."""
     try:
         generated = build_answer(text, scope)
     except ValidationError as error:
@@ -73,7 +73,8 @@ def _outcome(text: str, scope: str, read, show_ignored: bool = False, renamed: t
     seen = f"built: {read(generated.system)}"
     if renamed:
         key, field = renamed
-        listed = any(r.how != "exact" and key in r.requested and field in r.resolved for r in generated.resolutions)
+        listed = any(r.how == "noise removed" and r.requested.rsplit(".", 1)[-1] == key and r.resolved == field
+                     and r.requested not in generated.ignored_fields for r in generated.resolutions)
         seen += f" | listed as a change: {listed}"
     return f"{seen} | ignored {generated.ignored_fields}" if show_ignored else seen
 

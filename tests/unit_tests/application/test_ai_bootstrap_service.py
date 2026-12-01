@@ -11,7 +11,7 @@ from efootprint.constants.units import u
 from model_builder.application.ai_bootstrap.dsl import (
     EdgeDeviceSpec, ModelSpec, WebEdgeSpec, build_edge_device, build_edge_groups)
 from model_builder.application.ai_bootstrap.service import Completion, build_answer, generate
-from comprehension_harness.python.declare import titled
+from comprehension_harness.python.declare import planned_test, titled
 
 EDGE_ANSWER = (Path(__file__).parents[3] / "ai_sandbox/cases/_handwritten_04_ev_charging.json").read_text()
 
@@ -66,11 +66,23 @@ def test_bad_reference_is_rejected():
             {"name": "Step", "jobs": ["Missing"]}]}]}), "web")
 
 
+# @planned bug-fixes-2026-11#ask-again-once Rewrite this case to confirm two invalid answers exhaust the retry, preserving the refusal and excluding answer text from logs.
+
 def test_generate_does_not_retry_invalid_answer():
     complete = Mock(return_value=Completion("invalid"))
     with pytest.raises(ValueError):
         generate("Description", "web", complete)
     complete.assert_called_once()
+
+
+@planned_test("bug-fixes-2026-11#ask-again-once: a parse error reaches the correction request with the first raw answer")
+def test_the_retry_carries_the_parse_error():
+    pass
+
+
+@planned_test("bug-fixes-2026-11#ask-again-once: a memory limit during the build stops after one call")
+def test_a_build_memory_limit_is_not_retried():
+    pass
 
 
 # The answers of the narrative cases state all three values; the derivation, kept for an answer that omits one, is the

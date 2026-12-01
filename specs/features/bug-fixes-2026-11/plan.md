@@ -1,0 +1,83 @@
+# AI bootstrap answer repairs
+
+Repair usable answers locally, then ask for one corrected answer when parsing, validation or construction still fails.
+
+## #bootstrap-journey-reference
+
+Kind: refactoring
+
+Use the generated journey and bootstrap narrative as the reference for the description panel, answer handling and summary.
+
+The handwritten journey repeats those screens and their request sequence. Keep unique design decisions in their owning reference pages and retain any scenarios the generated journey cannot show.
+
+To confirm: **Replace the overlapping screens and request sequence in the handwritten AI bootstrap journey with links to the generated journey and narrative.** The alternative is to update the affected handwritten screens and sequence in place.
+
+## Bug: A zero job duration stops modeling generation
+
+A description can be usable but yield a job with zero duration. The builder refuses the modeling. The job should use the library default and the summary should show that change. [Diagnostic](diagnostics/zero-request-duration.md)
+
+## #zero-duration-is-unset
+
+Omit zero request duration for CPU and GPU jobs and list that choice in the generated summary.
+
+Subset the server-job fields before either constructor so the library chooses its own default. Display “request duration”, the job name and original `0 s`, “library default” and “zero duration omitted”. An unused duration comment follows ordinary unattached-comment handling. Clamping invents a duration. Replay the recorded zero-duration answer offline.
+
+## #prompt-no-zero-duration
+
+Tell the model to estimate durations and lifespans or omit them whenever it would write zero.
+
+Append one shared instruction after loading either scope prompt. Both scopes and the sandbox read the same boundary. This keeps the instruction in one place. A paid comparison of answer rates is outside this delivery.
+
+## Bug: Noisy field names and null comments cause refusals or lose values
+
+An answer can be refused, or a job can silently use a default, because the model put stray characters in a field name or returned a null comment. Recover narrowly identifiable fields, show their renames, and drop empty comments. [Diagnostic](diagnostics/answer-noise.md)
+
+## #noisy-key-repaired
+
+Recover unambiguous noisy keys at schema validation and show their renames in the summary.
+
+Use each initial extra location’s owning class. Require exactly one field obtainable by deleting one contiguous run of at least two characters containing a space or non-ASCII character. Require an unset target and non-null value. Numeric fields reject suffix removal. The first rename fills the target. Similarity could silently change units.
+
+## #null-comment-dropped
+
+Drop null entries from declared comment mappings before validating their contents.
+
+Reuse one mapping type across all schema comment declarations. Preserve the existing conversion of numeric comments to text and ordinary validation of other entries. A null has no text to display. Draft sections, noisy values and malformed non-comment inputs keep their existing handling.
+
+## Bug: A correctable answer ends the generation on the first failure
+
+When an AI answer refers to an undeclared job or otherwise cannot be built, the description panel returns a refusal even if a corrected answer would work. Give the provider one chance to correct its answer. [Diagnostic](diagnostics/unbuildable-answer-not-retried.md)
+
+## #ask-again-once
+
+Ask once more after a parse, schema or construction error and use the corrected answer if it builds.
+
+Reuse the sandbox’s single-message format and 2,000-character cleaned error. Retry ValueError, TypeError, KeyError, ArithmeticError, AssertionError and InsufficientCapacityError within answer processing. Keep provider calls, memory aborts and session preparation, completeness and save outside that catch. The two-string port already supports the correction. Reissue the refusal on the second answer’s error.
+
+## #count-both-calls
+
+Count both calls in the successful generation’s completion and its estimates.
+
+Keep the successful answer text and stop reason. Sum input tokens, output tokens and provider latency. Sum cached input only if both counts are known. Leave token totals unknown when either component is unavailable. The existing estimator accepts the aggregate directly.
+
+## #disclose-retry
+
+Show each scope’s retry cost and maximum wait upfront, and identify estimates that count two calls.
+
+Web only shows ~0.12 US cent (USD 0.0012), up to ~0.3 US cent (USD 0.003) when asked again. Web + edge shows ~0.15 (USD 0.0015), up to ~0.4 (USD 0.004). Retain the impact estimate. Copy is held by the panel reproduction, including its scope prices, estimate promise, wait and summary line.
+
+## #log-retry-kind
+
+Log one warning when the provider is asked again, naming only the answer stage and exception class.
+
+Log at the application retry boundary, where the stage and original exception are already known. Avoid passing diagnostic text, answer content, description or exception trace to the logger.
+
+## Library delivery
+
+The library already shipped zero-duration rejection for job construction and editing in `e-footprint@44f63013` and archived that plan in `bbcc8340`. #zero-duration-is-unset uses the library default independently of the input fix. The checkout already uses the fixed library.
+
+## Delivery
+
+- **answer-repairs** #zero-duration-is-unset #prompt-no-zero-duration #noisy-key-repaired #null-comment-dropped — Local repairs run before either answer can trigger retry. Replay recorded answers offline, including the noisy-key corpus, and check that previously buildable answers still build. Nothing blocks the next lot.
+- **answer-retry** #ask-again-once #count-both-calls #disclose-retry #log-retry-kind — Both retry tests start with an undeclared job. The second call makes totals and disclosure reachable. Replay the four recorded answers offline. Before deployment, verify Clever Cloud’s front proxy passes approximately 100 seconds on preproduction and production.
+- **journey-reference** (easy) #bootstrap-journey-reference — The generated journey and narrative can replace overlapping material after retry and disclosure land. The proxy gate applies to deployment.

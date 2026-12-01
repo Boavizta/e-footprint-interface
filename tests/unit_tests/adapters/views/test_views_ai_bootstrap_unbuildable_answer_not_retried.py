@@ -83,11 +83,11 @@ def test_the_panels_disclose_a_retry(client, provider):
     client.post(START)
     provider.side_effect = [SOUND]
     first_try = summary_text(client.post(GENERATE, {"description": DESCRIPTION, "scope": "web"}).content.decode())
-    # "about" or "~" before the figures is left to the copy: the style guide asks for "~" (see the diagnostic).
-    retry_ceiling = "{} US cent (USD {}) when the first answer cannot be built and is asked again"
+    price = ("Indicative cost: ~{} US cent (USD {}), up to ~{} US cent (USD {}) when the first answer cannot "
+             "be built and is asked again.")
     seen = {
-        "Web only: the retry's ceiling": "up to" in web and retry_ceiling.format("0.3", "0.003") in web,
-        "Web + edge: the retry's ceiling": "up to" in web_edge and retry_ceiling.format("0.4", "0.004") in web_edge,
+        "Web only: the retry's ceiling": price.format("0.12", "0.0012", "0.3", "0.003") in web,
+        "Web + edge: the retry's ceiling": price.format("0.15", "0.0015", "0.4", "0.004") in web_edge,
         "both scopes promise the generation's estimate": all(
             "An estimate for this generation will be shown after it." in text and "call-specific" not in text
             for text in (web, web_edge)),

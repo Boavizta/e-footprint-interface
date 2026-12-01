@@ -6,7 +6,6 @@ declares. Its smallest form is below; the second answer is the same one with tha
 comment on the step says it meant ("Product page db merged with catalog search db").
 """
 import json
-from dataclasses import fields, is_dataclass
 from unittest.mock import Mock
 
 import pytest
@@ -43,21 +42,6 @@ def offline_boavizta(monkeypatch):
     monkeypatch.setenv("USE_BOAVIZTAPI_PACKAGE", "1")
 
 
-def texts(value):
-    """Every string a request carries, whatever shape the provider port gives it (arguments, messages, a dataclass)."""
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from texts(item)
-    elif isinstance(value, (list, tuple)):
-        for item in value:
-            yield from texts(item)
-    elif is_dataclass(value):
-        for field in fields(value):
-            yield from texts(getattr(value, field.name))
-
-
 def run(complete):
     try:
         generated, completion = generate(DESCRIPTION, "web", complete)
@@ -72,21 +56,26 @@ def test_an_unbuildable_answer_is_asked_again_with_its_error():
     complete = Mock(side_effect=[FIRST, SECOND])
 
     generated, _, refusal = run(complete)
-    second_request = " ".join(texts(complete.call_args_list[1])) if complete.call_count > 1 else ""
+    second_request = complete.call_args_list[1].args[1] if complete.call_count > 1 else ""
+    prompt_parts = (DESCRIPTION, "Your previous answer was:", UNDECLARED_JOB, "It failed with this error:",
+                    "Unknown job 'Product page db'", "Return the corrected complete JSON object.")
+    positions = [second_request.find(part) for part in prompt_parts]
     seen = {
         "refusal": refusal,
         "provider calls": complete.call_count,
         "modeling's jobs": [job.name for job in generated.system.jobs] if generated else None,
-        "second request carries the first answer": UNDECLARED_JOB in second_request,
-        "second request carries its error": "Unknown job 'Product page db'" in second_request,
+        "second request carries the description, raw answer and error in order":
+            all(position >= 0 for position in positions) and positions == sorted(positions),
+        "both calls use the same system prompt":
+            complete.call_count == 2 and complete.call_args_list[0].args[0] == complete.call_args_list[1].args[0],
     }
 
     assert seen == {
         "refusal": None,
         "provider calls": 2,
         "modeling's jobs": ["Catalog search db"],
-        "second request carries the first answer": True,
-        "second request carries its error": True,
+        "second request carries the description, raw answer and error in order": True,
+        "both calls use the same system prompt": True,
     }
 
 

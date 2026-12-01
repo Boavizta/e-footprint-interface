@@ -38,13 +38,15 @@ def test_a_zero_request_duration_is_built_as_unset_and_listed():
         job = next(j for j in generated.system.all_linked_objects if j.name == job_name)
         durations[case] = (f"{type(job).__name__} {job.request_duration.value:~P}, default "
                            f"{job_class.default_values['request_duration'].value:~P}")
-        listed[case] = [f"{r.kind}: {r.requested} -> {r.resolved}" for r in generated.resolutions
+        listed[case] = [(r.kind, r.requested, r.resolved, r.how) for r in generated.resolutions
                         if job_name in r.requested and r.how != "exact"]
     seen = {"what the builder does": built, "the duration built": durations,
-            "the change is listed": {case: bool(lines) for case, lines in listed.items()}}
+            "the change is listed": listed}
 
     assert seen == {
         "what the builder does": {case: "built" for case in cases},
         "the duration built": {"Recipe list on a cpu server": "Job 1.0 s, default 1.0 s",
                                "Recipe query on a gpu server": "GPUJob 1.0 s, default 1.0 s"},
-        "the change is listed": {case: True for case in cases}}
+        "the change is listed": {case: [("request duration", f"{job_name}: 0 s", "library default",
+                                         "zero duration omitted")]
+                                 for case, (job_name, _, _) in cases.items()}}

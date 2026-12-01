@@ -14,6 +14,8 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
 
+from model_builder.narrate import planned
+
 from efootprint.abstract_modeling_classes.source_objects import SourceObject, SourceValue
 from efootprint.builders.external_apis.ecologits.ecologits_external_api import (
     EcoLogitsGenAIExternalAPI, EcoLogitsGenAIExternalAPIJob)
@@ -67,6 +69,8 @@ def _number_as_text(value):
     """A comment written as a number (`"data_stored_kb": 2500`) is read as its text; any other non-string fails."""
     return str(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
 
+
+# @planned bug-fixes-2026-11#null-comment-dropped Define one comment mapping that discards null entries before validation and use it in all nine schema declarations.
 
 Comment = Annotated[str, BeforeValidator(_number_as_text)]  # every comment of the schemas
 
@@ -231,6 +235,9 @@ def validate_tolerating_extras(data: dict, schema: type[ModelSpec]) -> tuple[Mod
         return schema.model_validate(data), []
     except ValidationError as error:
         extras = [e["loc"] for e in error.errors() if e["type"] == "extra_forbidden"]
+        planned("bug-fixes-2026-11#noisy-key-repaired:repair-extras", "Rename eligible keys in reported order, then retry validation before stripping remaining extras, and return the renames.")
+        planned.evidence("bug-fixes-2026-11#noisy-key-repaired", "The noisy field is present among forbidden extras.", lambda: {"extra paths": extras})
+        planned.evidence("bug-fixes-2026-11#null-comment-dropped", "Schema validation rejects a null comment.", lambda: {"null comment refused": any(e["type"] == "string_type" and e["input"] is None for e in error.errors())}, expect={"null comment refused": False})
         if not extras or len(extras) != len(error.errors()):
             raise
     for loc in extras:
@@ -435,6 +442,7 @@ class _Shared:
 def _lookup(mapping: dict, name: str, kind: str):
     """Resolve a reference by its declared name before display labels are humanized."""
     if name not in mapping:
+        planned.evidence("bug-fixes-2026-11#ask-again-once", "The first answer names an undeclared object.", lambda: {"reference kind": kind, "declared": name in mapping})
         raise ValueError(f"Unknown {kind} '{name}' (known: {sorted(mapping)})")
     return mapping[name]
 
@@ -484,6 +492,8 @@ def build_job(j: JobSpec, servers: dict, apis: dict, resolutions: list[Resolutio
     else:
         server = _lookup(servers, j.server, "server")
         kwargs = {"server": server}
+        planned("bug-fixes-2026-11#zero-duration-is-unset:server-job-fields", "Exclude a zero request duration before applying the common CPU and GPU job fields and append a resolution.")
+        planned.evidence("bug-fixes-2026-11#zero-duration-is-unset", "The server job fields send zero to the library.", lambda: {"zero duration forwarded": j.request_duration_s == 0 and "request_duration_s" in SERVER_JOB_FIELDS}, expect={"zero duration forwarded": False})
         if isinstance(server, GPUServer):
             _apply_fields(kwargs, c, JOB_FIELDS, SERVER_JOB_FIELDS + ("gpus",))
             job = GPUJob.from_defaults(name, **kwargs)
