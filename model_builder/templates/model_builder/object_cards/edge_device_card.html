@@ -1,6 +1,9 @@
+{% load narrate %}
 {% if object.class_as_simple_str == "EdgeDevice" %}
     {% include 'model_builder/object_cards/edge_device_with_accordion_card.html' with object=object %}
 {% else %}
+    {% planned "bug-fixes-2026-10#redrawn-cards-keep-their-id:device-root" "The root carries an outerHTML swap of its own id, in double quotes, when swapped_card_id is that id." %}
+    {% planned "bug-fixes-2026-10#copies-keep-card-order:device-data-id" "The root carries the object's id as data-id." %}
     <div id="{{ object.web_id }}"
          class="list-group-item mb-3 py-2 ps-2 pe-0 rounded-3 model-builder-card grab">
         <button id="button-{{ object.web_id }}"

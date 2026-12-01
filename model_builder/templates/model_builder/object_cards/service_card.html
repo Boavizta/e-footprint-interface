@@ -1,3 +1,5 @@
+{% load narrate %}
+{% planned "bug-fixes-2026-10#redrawn-cards-keep-their-id:service-root" "The root carries an outerHTML swap of its own id, in double quotes, when swapped_card_id is that id." %}
 <div id="{{ object.web_id }}">
     <button
     id="button-{{ object.web_id }}"

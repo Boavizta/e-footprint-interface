@@ -175,6 +175,8 @@ def test_object_deletion_requires_post_and_confirmation_uses_it(client, minimal_
 
 
 @pytest.mark.django_db
+# @planned bug-fixes-2026-10#redrawn-cards-keep-their-id The swap it looks for is in double quotes.
+
 @pytest.mark.parametrize("class_name,name", [("RecurrentServerNeed", "Server need"),
                                              ("RecurrentEdgeProcess", "Edge process")])
 def test_recurrent_need_deletion_rerenders_its_edge_usage_journey_card(client, edge_system_data, class_name, name):

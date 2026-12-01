@@ -77,6 +77,7 @@ accept it only for the same System in that slot, and clearing a slot removes onl
 expired, a config-only save adjusts the indexed canonical size by the recovery payload's metadata-size difference
 instead of replacing that weight with the smaller inputs-only payload.</p>
 <h2 id="canvas-card-order">Canvas card order</h2>
+<!-- @planned bug-fixes-2026-10#copies-keep-card-order The section says that the order holds object ids, read from data-id, and that earlier orders are dropped. -->
 <p><code>interface_config["card_order"]</code> stores the top-level modeling-canvas order for <code>up-list</code>, <code>uj-list</code>,
 <code>external-api-list</code>, <code>server-list</code>, <code>edge-device-groups-list</code>, and <code>edge-devices-list</code>. SortableJS reads each card's
 existing <code>id</code> (<code>web_id</code>) and, after every completed drag, POSTs all six current arrays together to

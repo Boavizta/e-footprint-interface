@@ -237,6 +237,11 @@ def save_card_order(request):
                                   for own in [f"sys-{system_id_of(repository.get_system_data())}-"]
                                   for ids in card_order.values() for web_id in ids)},
                      expect={"cards_of_another_model": 0})
+    planned.evidence("bug-fixes-2026-10#redrawn-cards-keep-their-id",
+                     "The order saved holds an id made up for an element that has none.",
+                     lambda: {"made_up_ids": sum(
+                         not web_id.startswith("sys-") for ids in card_order.values() for web_id in ids)},
+                     expect={"made_up_ids": 0})
     repository.interface_config["card_order"] = card_order
     repository.save_interface_config()
     return HttpResponse(status=204)

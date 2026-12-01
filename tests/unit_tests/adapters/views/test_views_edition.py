@@ -284,6 +284,8 @@ class TestViewsEdition:
                              if "get_explainable_hourly_quantity_chart_and_explanation" in url)
             assert client.get(chart_url).status_code == 200
 
+    # @planned bug-fixes-2026-10#redrawn-cards-keep-their-id The swap it looks for is in double quotes.
+
     @pytest.mark.parametrize("placement", ["server", "computer", "custom_device"])
     def test_direct_storage_save_respects_canvas_placement(self, client, minimal_system_data, monkeypatch, placement):
         monkeypatch.setenv("RAISE_EXCEPTIONS", "1")

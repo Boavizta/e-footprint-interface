@@ -32,6 +32,9 @@ afterEach(() => {
     delete global.updateLines;
 });
 
+// @planned bug-fixes-2026-10#copies-keep-card-order It expects no dataIdAttr, and its title and its mock's
+// ids are the cards' data-id.
+
 test("initializes the six rendered card lists using their existing id attributes", () => {
     const {CARD_ORDER_LIST_IDS, initSortableObjectCards} = loadModule();
 

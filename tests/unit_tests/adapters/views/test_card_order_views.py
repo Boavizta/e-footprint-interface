@@ -13,6 +13,9 @@ from model_builder.adapters.repositories import SessionSystemRepository
 from model_builder.adapters.views import views
 
 
+# @planned bug-fixes-2026-10#copies-keep-card-order These helpers, and their callers, build and read the fake cards'
+# efootprint_id.
+
 def _objects(*web_ids):
     return [SimpleNamespace(web_id=web_id) for web_id in web_ids]
 

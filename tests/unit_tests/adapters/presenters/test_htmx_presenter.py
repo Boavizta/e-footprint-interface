@@ -3,6 +3,7 @@ from unittest.mock import PropertyMock, patch
 
 import pytest
 
+from comprehension_harness.python.declare import planned_test
 from model_builder.adapters.presenters.htmx_presenter import HtmxPresenter
 from model_builder.adapters.repositories.session_system_repository import SessionSystemRepository
 from model_builder.adapters.repositories.workspace_index import WorkspaceIndex
@@ -71,6 +72,9 @@ def test_creation_companion_notice_keeps_authored_name_as_text(minimal_model_web
     messages = json.loads(response["HX-Trigger-After-Settle"])["displayToastAndHighlightObjects"]["constraint_messages"]
     assert messages == ["<Study & code> · compute was included in Simplified inputs."]
 
+
+# @planned bug-fixes-2026-10#redrawn-cards-keep-their-id It fakes the render of a card's swap where the presenter now
+# asks for it, and still counts two.
 
 @pytest.mark.parametrize("refresh_cards,replaces_primary_render", [(True, False), (False, False), (True, True)])
 def test_normal_edit_refreshes_every_affected_owner_and_mirror_once_without_canvas_overlap(
@@ -211,3 +215,10 @@ def test_large_accepted_repair_batch_carries_every_notice_in_body_with_bounded_h
         assert unescape(holder[1]) == " ".join(output.notices)
     assert "<Study" not in holder[1]
     assert "&lt;Study &amp; code&gt;" in holder[1]
+
+
+# One case for each of the seven templates with a swapped root: a template left out would lose its card's update.
+@planned_test("bug-fixes-2026-10#redrawn-cards-keep-their-id: each card redrawn on its own carries the swap on its "
+              "root, and on no card it holds")
+def test_each_card_redrawn_on_its_own_carries_the_swap_on_its_root():
+    pass

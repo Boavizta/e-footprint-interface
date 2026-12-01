@@ -141,6 +141,9 @@ cannot be this bug's piece. None for the one-model deletion of a device, which d
 
 ## Fix approach
 
+**The region was changed by the user to each edge journey's card: see the last of the "Decisions".** What follows is
+the first proposal.
+
 - `#links-follow-moved-cards` — a group's creation, edit or deletion also redraws the cards of the
   usage journeys' list, inside its element. Those cards hold the needs, and so the links. A device's
   deletion moves no card and sends nothing more.
@@ -242,3 +245,9 @@ other fix's to settle:
   already does this to the groups' own counts. Refused: noting the members in `pre_edit` and
   comparing after the edit. It passed both reproductions in a scratch copy, but needs a hook, a
   comparison and one more name in `settable_attributes`.
+- 2026-12-01, the user: a group's change replaces **each edge journey's card**, not the content of the whole list. This
+  replaces the region of "Fix approach", and its refusal of an outer swap: `#redrawn-cards-keep-their-id`, whose lot
+  comes first, removes the wrapper. As read in the library, only edge journeys hold device needs, through their
+  functions. The web journeys are left alone, with any count being typed there. Both reproductions passed in a scratch
+  copy with the round's other fixes. Not run: a head-to-head with the whole list, and a drag of a journey after a
+  group's change.

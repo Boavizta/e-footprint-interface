@@ -1,6 +1,6 @@
 # Plan — bug-fixes-2026-10, the bugs ported to pieces
 
-The bugs of runs B and C, ported one at a time from `plan.html` and `tasks.md` as the experiment of `specs/features/comprehension-harness-bug-fixes/experiment.md` reaches them, then two bugs diagnosed on 2026-12-01. A bug is a section, what is wrong for whoever meets it, and the pieces under it fix it.
+The bugs of runs B and C, ported one at a time from `plan.html` and `tasks.md` as the experiment of `specs/features/comprehension-harness-bug-fixes/experiment.md` reaches them, then five bugs diagnosed on 2026-12-01. A bug is a section, what is wrong for whoever meets it, and the pieces under it fix it.
 
 ## Bug: The chart button of an empty dict entry fails with nothing shown
 
@@ -102,6 +102,46 @@ A redraw of the edge lists replaces the cards they hold, and keeps the lists' ow
 
 A new element has neither the Sortable nor the id a switch re-keys; htmx swaps every match. Refused: binding again after each redraw, which leaves the ids; an outer swap with the attribute, which leaves the drag. Dropped: the second model redrawn first, drags after other redraws: one renderer. The browser's failure: [diagnostic](diagnostics/edge-list-redraw-replaces-lists.md#reproduction).
 
+## Bug: A drag after an edit loses the place of the cards it redrew
+
+Rename a card, or edit what it holds, then drag any card of the canvas. After a reload, the cards the edit redrew come last in their lists, and the move of one of them is undone. Each should keep its place. Diagnosed in [card-edit-leaves-wrapper-without-id.md](diagnostics/card-edit-leaves-wrapper-without-id.md).
+
+Changed: **A bug diagnosed after the approval joins the plan, with its piece.** The diagnosis of the edge lists' redraws came across it. A redrawn card is left inside an element with no id, so the next drag saves a made-up id in the card's place. You chose to mark the swap in the card templates, and to end the page script's dependence on the swap's quotes. #links-follow-moved-cards sends the same swap.
+
+## #redrawn-cards-keep-their-id
+
+A redrawn card replaces the old one with no element around it: its template puts the swap on its root.
+
+htmx inserts what carries the swap, today a wrapper with no id. The script keeps cards folded or unfolded only when a swap is single-quoted: it drops the quotes. Refused: adding the swap to the rendered HTML, lost silently if a root is reworded; a plain flag, which nested cards inherit; unwrapping in the browser. [The browser's failure](diagnostics/card-edit-leaves-wrapper-without-id.md#reproduction).
+
+Note: **The script now restores the cards' folded state on every response with an out-of-band swap, a creation's included.** Until now it did so only when one was single-quoted.
+
+## Bug: A copy of a model loses its card order
+
+Drag cards, then duplicate the model: the copy's six lists are in their natural order, and its next drag saves that. So is a file's model that takes a new system id, the other model having its own. A copy should keep the order. Diagnosed in [duplicated-model-loses-card-order.md](diagnostics/duplicated-model-loses-card-order.md).
+
+Changed: **A bug diagnosed after the approval joins the plan, with its piece.** The diagnosis of the edge lists' redraws came across it. A copy takes a new system id, and the saved order holds HTML ids built with the old one. You chose to save object ids, which a copy keeps, in place of translating the HTML ids at each copy, and to lose the orders already saved.
+
+## #copies-keep-card-order
+
+The saved card order holds object ids, which a copy keeps, in place of the cards' HTML ids, which hold the system's.
+
+Sortable reads data-id by default. A saved HTML id is ignored as a stale id is, until the next drag replaces all six lists. Refused: translating the ids at each copy, which leaves HTML ids in the files; converting the orders already saved, kept for good as files do not expire, where upgrades run at a major version alone.
+
+Confirmed: **The card orders already saved are lost, in files and in sessions, with no upgrade handler: those models return to the natural order.**
+
+## Bug: A file whose card order is malformed breaks the page
+
+Open a file whose saved card order holds a list or a mapping in place of an id: the answer is a 500, and the page answers the same from then on. The file should open, and what is malformed be ignored. Diagnosed in [malformed-card-order-breaks-the-page.md](diagnostics/malformed-card-order-breaks-the-page.md).
+
+Changed: **A bug found while planning joins the plan, with its piece.** You asked for saved card orders to be cleaned in one shared place. Opening invalid files to compare then showed that two shapes today's checks miss break the page. The crash on null simplified inputs, found beside it, is left to bug-fixes-2026-11 as you asked, so the copy of the settings does not change here.
+
+## #card-order-cleaned-on-read
+
+A saved card order is cleaned wherever the settings are read, and the canvas no longer checks its shape.
+
+Each read already normalizes the settings. The canvas checks the mapping and its lists, never an id, and one that cannot be hashed stops the merge. Refused: one more check in the canvas, beside the two; refusing the file, whose model is sound. The check of what a drag posts stays: it answers a malformed request.
+
 ## Bug: The line to a device is lost when a change of a group moves its card
 
 Delete, create or edit a group, or link or unlink a device, so that the card of a device a need uses moves: the need's line to it is gone until a reload. It should follow the card. Diagnosed in [leader-lines-after-edge-device-deletion.md](diagnostics/leader-lines-after-edge-device-deletion.md).
@@ -110,11 +150,11 @@ Changed: **A bug reported after the approval joins the plan, with its piece.** Y
 
 ## #links-follow-moved-cards
 
-A group's creation, edit or deletion also redraws the usage journeys' cards, inside their list.
+A group's creation, edit or deletion also replaces the card of each edge usage journey.
 
-A card's id holds its place, and a need keeps the old one. The inner swap keeps the list's Sortable and id. Refused: the whole canvas; an outer swap a journey, whose wrapper has no id; browser-resolved links; noting a group's members, to redraw only when they change. Dropped: the response's size, the grab cursor. The browser's failure: [diagnostic](diagnostics/leader-lines-after-edge-device-deletion.md#reproduction).
+A card's id holds its place, and a need keeps the old one; only edge journeys hold device needs. Each card is swapped as #redrawn-cards-keep-their-id has it, and the list stays. Refused: the whole list, web journeys included; the whole canvas; browser-resolved links; noting members, to redraw less. Dropped: the response's size, the grab cursor. [The browser's failure](diagnostics/leader-lines-after-edge-device-deletion.md#reproduction).
 
-Confirmed: **Every edit of a group redraws the journeys, a rename or a new count included.**
+Confirmed: **Every edit of a group replaces the edge journeys' cards, a rename or a new count included.**
 
 ## Delivery
 
@@ -124,4 +164,6 @@ Confirmed: **Every edit of a group redraws the journeys, a rename or a new count
 - **deletion-dialog** #confirmation-tells-the-deletion — After service-cards, for a server's services. Before group-member-deletion, which lets a subgroup with members be deleted. For the user, at the end of the batch: read the dialogs of a group, a journey and a server.
 - **group-member-deletion** #deleted-member-redraws-lists #group-membership-never-blocks — The redraw first: no commit offers a deletion that leaves its card. For the user, at the end of the batch: delete a grouped sensor and a subgroup, their cards go, the console stays clean.
 - **edge-list-redraw** (easy) #edge-lists-keep-their-elements — First: it loses a saved order. Its browser reproduction runs with the edge groups' and card order's tests. For the user, at the end of the batch, blocking nothing: delete a device, switch models, drag.
-- **moved-card-links** (easy) #links-follow-moved-cards — After edge-list-redraw: both edit the regions' file. Its browser reproduction runs too. For the user, at the end of the batch, blocking nothing: delete a group holding a used device, its line stays; drag a journey, reload.
+- **redrawn-cards** #redrawn-cards-keep-their-id — After edge-list-redraw: both edit the regions' file. The browser tests of the cards' edits and card order run too. For the user, at the end of the batch, blocking nothing: rename a few cards, drag one, reload.
+- **saved-card-order** (easy) #copies-keep-card-order #card-order-cleaned-on-read — One merge. After edge-list-redraw, or a copy, with its source's object ids, could take its order; after redrawn-cards, for the same roots. For the user, at the end, blocking nothing: drag, duplicate, compare.
+- **moved-card-links** (easy) #links-follow-moved-cards — After redrawn-cards, whose swap it sends. Its browser reproduction runs too. For the user, at the end of the batch, blocking nothing: delete a group holding a used device, its line stays; drag a journey, reload.

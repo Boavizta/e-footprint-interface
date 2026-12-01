@@ -44,10 +44,10 @@ class EdgeDeviceGroupWeb(EdgeGroupMemberMixin, ModelingObjectWeb):
         side_effects = super().create_side_effects()
         side_effects.oob_regions.append(OobRegion("edge_device_lists"))
         planned("bug-fixes-2026-10#links-follow-moved-cards:creation",
-                "A creation also asks for usage_journey_list, which `_render_usage_journey_list` draws.",
+                "A creation also asks for edge_journeys, which `_render_edge_journeys` draws.",
                 lambda: {"created": self.name, "regions": [region.key for region in side_effects.oob_regions],
                          "asks_for_the_journeys": any(
-                             region.key == "usage_journey_list" for region in side_effects.oob_regions)},
+                             region.key == "edge_journeys" for region in side_effects.oob_regions)},
                 expect={"asks_for_the_journeys": True})
         side_effects.replaces_primary_render = True
         return side_effects
@@ -57,16 +57,16 @@ class EdgeDeviceGroupWeb(EdgeGroupMemberMixin, ModelingObjectWeb):
         side_effects = super().edit_side_effects()
         side_effects.oob_regions.append(OobRegion("edge_device_lists"))
         planned("bug-fixes-2026-10#links-follow-moved-cards:edit",
-                "Every edit also asks for usage_journey_list, a rename or a new count included.",
+                "Every edit also asks for edge_journeys, a rename or a new count included.",
                 lambda: {"edited": self.name, "regions": [region.key for region in side_effects.oob_regions],
                          "asks_for_the_journeys": any(
-                             region.key == "usage_journey_list" for region in side_effects.oob_regions)},
+                             region.key == "edge_journeys" for region in side_effects.oob_regions)},
                 expect={"asks_for_the_journeys": True})
         side_effects.replaces_primary_render = True
         return side_effects
 
     # @planned bug-fixes-2026-10#links-follow-moved-cards:deletion A delete_side_effects override adds
-    # usage_journey_list to the mixin's regions.
+    # edge_journeys to the mixin's regions.
 
     def _build_group_entry(self, obj, count):
         from model_builder.domain.efootprint_to_web_mapping import wrap_efootprint_object

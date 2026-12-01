@@ -36,10 +36,15 @@ def _render_edge_device_lists(model_web, params) -> str:
     )
 
 
-def _render_usage_journey_list(model_web, params) -> str:
+def render_card_swap(card) -> str:
+    planned("bug-fixes-2026-10#redrawn-cards-keep-their-id:card-swap",
+            "Renders the card's template with its web id as swapped_card_id, so that its root alone carries the swap.")
+    raise NotImplementedError("planned: bug-fixes-2026-10#redrawn-cards-keep-their-id")
+
+
+def _render_edge_journeys(model_web, params) -> str:
     planned("bug-fixes-2026-10#links-follow-moved-cards:region",
-            "Sends the journeys' cards, in their saved order, as a swap of the inner HTML of uj-list, single-quoted as "
-            "the others are.")
+            "Sends each edge usage journey's card, drawn by `render_card_swap`.")
     raise NotImplementedError("planned: bug-fixes-2026-10#links-follow-moved-cards")
 
 
@@ -110,8 +115,8 @@ def _render_edge_modeling_toggle(model_web, params) -> str:
     )
 
 
-# @planned bug-fixes-2026-10#links-follow-moved-cards The renderers gain usage_journey_list, drawn by
-# `_render_usage_journey_list`, and model_canvas contains that region.
+# @planned bug-fixes-2026-10#links-follow-moved-cards The renderers gain edge_journeys, drawn by
+# `_render_edge_journeys`, and model_canvas contains that region.
 
 OOB_REGION_RENDERERS: Dict[str, Callable] = {
     "edge_device_lists": _render_edge_device_lists,

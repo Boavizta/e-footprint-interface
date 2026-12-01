@@ -1,4 +1,7 @@
 {% load static %}
+{% load narrate %}
+{% planned "bug-fixes-2026-10#redrawn-cards-keep-their-id:group-root" "The root carries an outerHTML swap of its own id, in double quotes, when swapped_card_id is that id." %}
+{% planned "bug-fixes-2026-10#copies-keep-card-order:group-data-id" "The root carries the object's id as data-id." %}
 <div id="{{ object.web_id }}" class="list-group-item w-100 mt-0 mb-3 py-2 px-0 model-builder-card grab rounded-3">
     <div class="accordion accordion-flush">
         <div class="accordion-item">

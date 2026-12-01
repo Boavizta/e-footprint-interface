@@ -16,7 +16,7 @@ from model_builder.adapters.ui_config.constraint_messages import CONSTRAINT_MESS
 from model_builder.adapters.views.data_status import append_workspace_storage_status
 from model_builder.application.use_cases import CreateObjectOutput, EditObjectOutput, DeleteObjectOutput
 from model_builder.application.use_cases.delete_object import DeleteCheckResult
-from model_builder.narrate import built
+from model_builder.narrate import built, planned
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -282,6 +282,9 @@ class HtmxPresenter:
         for card in cards:
             top = card.top_parent
             top_parents.setdefault(top.web_id, top)
+        planned("bug-fixes-2026-10#redrawn-cards-keep-their-id:no-wrapper",
+                "Each top parent is drawn by `render_card_swap`, with no element around it.",
+                lambda: {"redrawn": list(top_parents)})
         return "".join(
             f"<div hx-swap-oob='outerHTML:#{top.web_id}'>"
             f"{render_to_string(f'model_builder/object_cards/{top.template_name}_card.html', {'object': top})}"

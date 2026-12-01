@@ -43,7 +43,7 @@ class EdgeGroupMemberMixin:
         planned.evidence("bug-fixes-2026-10#links-follow-moved-cards",
                          "A group's deletion asks for the edge lists, and for nothing that redraws the needs.",
                          lambda: {"deleted": self.name, "asks_for_the_journeys": any(
-                             region.key == "usage_journey_list" for region in regions)},
+                             region.key == "edge_journeys" for region in regions)},
                          expect=lambda: {"asks_for_the_journeys": self.class_as_simple_str == "EdgeDeviceGroup"})
         return regions
 

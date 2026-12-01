@@ -111,6 +111,8 @@ function initSortableObjectCards() {
     const sortables = [];
     const options = {
         animation: 150,
+        // @planned bug-fixes-2026-10#copies-keep-card-order The dataIdAttr option goes: Sortable reads data-id by default.
+
         dataIdAttr: "id",
         onStart: () => {
             document.querySelectorAll('.grabbing').forEach(el => {
@@ -352,6 +354,8 @@ function restoreAccordionStateInFragment(serverResponse) {
 
 document.body.addEventListener('htmx:beforeSwap', function (evt) {
     const response = evt.detail.serverResponse;
+    // @planned bug-fixes-2026-10#redrawn-cards-keep-their-id The check looks for the swap attribute, whichever quotes follow it.
+
     if (!response || !response.includes("hx-swap-oob='")) return;
     evt.detail.serverResponse = restoreAccordionStateInFragment(response);
 });
