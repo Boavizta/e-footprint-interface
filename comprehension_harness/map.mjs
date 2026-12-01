@@ -667,10 +667,11 @@ function brief(map, name) {
 
 /** The tests that reach the sites of a piece or of a lot today, by file. A test listed here already crosses the
  *  place the change lands in: a planned unit test that says what one of these says is not written, and one of
- *  these that a planned narrative case now holds is deleted (`@planned.remove` above it). */
+ *  these that a planned narrative case now holds is deleted (`@planned.remove` above it). A place that is code
+ *  is reached through its `built` call, which a run crosses as it does a `planned` one. */
 function reach(map, name) {
   const { p, lot, pieces } = scope(map, name, 'reach');
-  const sites = pieces.flatMap((piece) => piece.sites);
+  const sites = pieces.flatMap((piece) => [...piece.sites, ...piece.marks]);
   const byFile = new Map();
   for (const x of sites) for (const r of x.reachedBy) for (const title of r.titles ?? []) {
     const tests = byFile.get(r.file) ?? byFile.set(r.file, new Map()).get(r.file);
@@ -679,9 +680,15 @@ function reach(map, name) {
   const total = [...byFile.values()].reduce((n, tests) => n + tests.size, 0);
   say(`${lot ? `lot ${lot.slug}` : `#${pieces[0].slug}`} — ${plural(total, 'test')} in ${plural(byFile.size, 'file')} reach its ${plural(sites.length, 'site')} today${sites.length ? `   (the number after a title: how many of the ${sites.length} it reaches)` : ''}`, '');
   for (const [file, tests] of [...byFile].sort(([a], [b]) => a.localeCompare(b))) say(`${file} — ${tests.size}`, ...[...tests].map(([title, n]) => `    ${title}  · ${n}`), '');
-  // Only a `planned(…)` call is crossed by a run. A comment on code that runs is seen by no test: say so, or the list reads as whole.
-  const untraced = pieces.flatMap((piece) => piece.statics).filter((x) => !config.tests.roots.some((folder) => x.file.startsWith(folder)) && !x.file.startsWith(`${config.docs}/`));
+  // Only a call is crossed by a run. A comment on code that runs is seen by no test: say so, or the list reads as whole.
+  const runs = (file) => !config.tests.roots.some((folder) => file.startsWith(folder)) && !file.startsWith(`${config.docs}/`);
+  const untraced = pieces.flatMap((piece) => piece.statics).filter((x) => runs(x.file));
   if (untraced.length) say(`NOT LISTED ABOVE — the tests of what ${untraced.length === 1 ? 'this comment site changes' : `these ${untraced.length} comment sites change`}: a comment is crossed by no run, so find them by the symbol`, ...untraced.map((x) => `    ${at(x)} — ${x.text}`), '');
+  // Neither is a built place that holds no `built` call: one built by taking lines off, a comment's. Each by the
+  // head of its line as approved, `<change> <file> in <function>`.
+  const uncalled = pieces.flatMap((piece) => [...piece.built.sites, ...piece.built.comments].filter((line) => !line.startsWith('evidence ') && !piece.marks.some((mark) => piece.ids[mark.place] === line)))
+    .map((line) => line.split(' — ')[0]).filter((place) => runs(place.split(' ')[1]));
+  if (uncalled.length) say(`NOT LISTED ABOVE — the tests of ${plural(uncalled.length, 'built place')} that hold${uncalled.length === 1 ? 's' : ''} no \`built\` call: crossed by no run, so find them by the symbol`, ...uncalled.map((place) => `    ${place}`), '');
   const planned = pieces.flatMap((piece) => piece.todos.filter((t) => !t.written));
   if (planned.length) say(`Planned, to write — ${planned.length}`, ...planned.map((t) => `    ${at(t)}  ${t.tier} — ${t.title}`));
   const failing = pieces.flatMap((piece) => piece.todos.filter((t) => t.reproduction));

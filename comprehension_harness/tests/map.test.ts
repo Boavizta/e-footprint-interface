@@ -20,7 +20,7 @@ function repository(journeys: string[] = []) {
   put('comprehension.config.json', JSON.stringify({
     cache: 'cache', docs: 'docs',
     commands: { journeys, tool: [process.execPath, '-e', 'require("node:fs").writeFileSync("unexpected-run", "tool")'], tests: [] },
-    tests: { journeys: '^tests/journeys/', narrative: [] },
+    tests: { roots: ['tests/'], journeys: '^tests/journeys/', narrative: [] },
   }));
   const intent = '# Example\n\n## The change\n\nBuild a model.\n';
   put('docs/features/example/spec.md', intent);
@@ -158,6 +158,22 @@ function planned(plan: Record<string, unknown>) {
   };
   return { ...made, ask };
 }
+
+describe('map reach', () => {
+  it('lists the tests that cross a built place through its `built` call, and names the built places that hold none', () => {
+    const site = (line: number, titles: string[]) => ({ file: 'src/read.ts', line, fn: 'read', reachedBy: [{ file: 'tests/test_read.py', tests: titles.length, titles }] });
+    const built = 'changed src/read.ts in read — Skip plots.';
+    const { ask } = planned({ pieces: [{
+      slug: 'skip-plots', sites: [site(9, ['reads a row'])], marks: [{ ...site(4, ['reads a row', 'skips a plot']), place: 'select' }], ids: { select: built }, statics: [], todos: [],
+      built: { sites: [built, 'removed src/draw.ts in draw — The plot goes.', 'evidence src/read.ts in read — A plot is read.'], comments: ['changes src/types.ts — The row loses its plot.', 'removes tests/test_draw.py — Its test goes.'] },
+    }] });
+    expect(ask('reach', 'example#skip-plots')).toBe([
+      '#skip-plots — 2 tests in 1 file reach its 2 sites today   (the number after a title: how many of the 2 it reaches)', '',
+      'tests/test_read.py — 2', '    reads a row  · 2', '    skips a plot  · 1', '',
+      'NOT LISTED ABOVE — the tests of 2 built places that hold no `built` call: crossed by no run, so find them by the symbol', '    removed src/draw.ts in draw', '    changes src/types.ts', '', '',
+    ].join('\n'));
+  });
+});
 
 describe('map affected work', () => {
   it('marks as named by no edit the lines that owe one, below the note and the lines beside, which owe none', () => {
