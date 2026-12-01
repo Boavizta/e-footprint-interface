@@ -310,3 +310,8 @@ the tools say as it is.
 The local app (`dev.ts`) starts the configuration's `commands.watch` with the narrative test
 files after it, and stops when that command exits. A runner with a watch mode is named there as
 it is; for one without, the stack brings a small loop that runs the files again at each save.
+
+A story of another test file can be older than the source too: one that crossed a `planned` call
+a delivery has since built. The app then runs that file once with the command that runs it
+(`commands.tests`, or its folder's in `commands.testsUnder`), **beside** the watch command. The two
+never run the same file, but they run at the same time, so they must not need the same database.

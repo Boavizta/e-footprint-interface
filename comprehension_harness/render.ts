@@ -150,6 +150,11 @@ export function readStories(): Story[] {
   return stories;
 }
 
+/** The test files whose stories are stale, once `realign` has moved their hits: each is older than the source (a
+ *  call it crossed is gone), or is itself gone. */
+export const staleTestFiles = (stories: Story[], index: SourceIndex): string[] =>
+  [...new Set([...index.olderThanSource(stories), ...stories.map((story) => story.file).filter((file) => !existsSync(join(ROOT, file)))])].sort();
+
 /** What a script prints when the cache holds no story: a cold start (a fresh checkout, an `npm ci`), with its remedy. */
 export const NO_STORIES = `no unit stories under ${STORIES}/ (a fresh checkout or an \`npm ci\` leaves none) — ${typed(config.commands.tests)}`;
 

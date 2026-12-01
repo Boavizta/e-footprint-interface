@@ -24,7 +24,7 @@ import { openSource, toolSources } from './project-stack';
 import type { After, Neighbour } from './stack';
 import { PAGES, buildBacklinks, markersFor } from './backlinks';
 import { callersOf as sitesNaming, findings, lotLeft, reviewItems, type Plan, type ReviewItem } from './plan';
-import { ROOT, SourceIndex, arrivalLinks, deriveNarratives, derivePlans, narrativePlanIssues, readPlanSources, readStories, type Narrative } from './render';
+import { ROOT, SourceIndex, arrivalLinks, deriveNarratives, derivePlans, narrativePlanIssues, readPlanSources, readStories, staleTestFiles, type Narrative } from './render';
 
 export { MAP_DIR };
 export const NARRATIVE_MAP = join(MAP_DIR, 'narratives.json');
@@ -121,7 +121,7 @@ function build(): NarrativeMap {
   // without the hits whose call is gone would tell a flow no test ran. So is one whose test file is gone.
   const recorded = readStories();
   index.realign(recorded);
-  const stale = [...new Set([...index.olderThanSource(recorded), ...recorded.map((story) => story.file).filter((file) => !existsSync(join(ROOT, file)))])].sort();
+  const stale = staleTestFiles(recorded, index);
   const stories = recorded.filter((story) => !stale.includes(story.file));
   const narratives = deriveNarratives(stories, index);
   const backlinks = buildBacklinks(index, ROOT);
