@@ -8,10 +8,12 @@ from pydantic import ValidationError
 
 from efootprint.constants.units import u
 
+from model_builder.application.ai_bootstrap import service
 from model_builder.application.ai_bootstrap.dsl import (
     EdgeDeviceSpec, ModelSpec, WebEdgeSpec, build_edge_device, build_edge_groups)
 from model_builder.application.ai_bootstrap.service import Completion, build_answer, generate
-from comprehension_harness.python.declare import planned_test, titled
+from model_builder.domain.exceptions import ComputationMemoryLimitExceeded
+from comprehension_harness.python.declare import titled
 
 EDGE_ANSWER = (Path(__file__).parents[3] / "ai_sandbox/cases/_handwritten_04_ev_charging.json").read_text()
 
@@ -66,23 +68,43 @@ def test_bad_reference_is_rejected():
             {"name": "Step", "jobs": ["Missing"]}]}]}), "web")
 
 
-# @planned bug-fixes-2026-11#ask-again-once Rewrite this case to confirm two invalid answers exhaust the retry, preserving the refusal and excluding answer text from logs.
+def test_generate_refuses_after_two_invalid_answers(caplog):
+    complete = Mock(side_effect=[Completion("FIRST_ANSWER_SENTINEL"),
+                                 Completion('{"servers":"SECOND_ANSWER_SENTINEL"}')])
 
-def test_generate_does_not_retry_invalid_answer():
-    complete = Mock(return_value=Completion("invalid"))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
         generate("Description", "web", complete)
-    complete.assert_called_once()
+
+    assert complete.call_count == 2
+    assert "FIRST_ANSWER_SENTINEL" not in caplog.text
+    assert "SECOND_ANSWER_SENTINEL" not in caplog.text
 
 
-@planned_test("bug-fixes-2026-11#ask-again-once: a parse error reaches the correction request with the first raw answer")
+@titled("bug-fixes-2026-11#ask-again-once: a parse error reaches the correction request with the first raw answer")
 def test_the_retry_carries_the_parse_error():
-    pass
+    raw = '{"system_name":'
+    complete = Mock(side_effect=[Completion(raw), Completion('{"system_name":"Corrected"}')])
+
+    generated, _ = generate("Description", "web", complete)
+
+    assert generated.system.name == "Corrected"
+    assert complete.call_count == 2
+    correction = complete.call_args.args[1]
+    assert f"Your previous answer was:\n{raw}\n" in correction
+    assert "Expecting value: line 1 column 16 (char 15)" in correction
 
 
-@planned_test("bug-fixes-2026-11#ask-again-once: a memory limit during the build stops after one call")
-def test_a_build_memory_limit_is_not_retried():
-    pass
+@titled("bug-fixes-2026-11#ask-again-once: a memory limit during the build stops after one call")
+def test_a_build_memory_limit_is_not_retried(monkeypatch):
+    complete = Mock(return_value=Completion('{"system_name":"Example"}'))
+    memory_abort = ComputationMemoryLimitExceeded(working_set_bytes=2, limit_bytes=1, capacity_bytes=2)
+    monkeypatch.setattr(service, "build_system", Mock(side_effect=memory_abort))
+
+    with pytest.raises(ComputationMemoryLimitExceeded) as error:
+        generate("Description", "web", complete)
+
+    assert error.value is memory_abort
+    complete.assert_called_once()
 
 
 # The answers of the narrative cases state all three values; the derivation, kept for an answer that omits one, is the

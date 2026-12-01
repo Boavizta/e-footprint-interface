@@ -496,7 +496,6 @@ class _Shared:
 def _lookup(mapping: dict, name: str, kind: str):
     """Resolve a reference by its declared name before display labels are humanized."""
     if name not in mapping:
-        planned.evidence("bug-fixes-2026-11#ask-again-once", "The first answer names an undeclared object.", lambda: {"reference kind": kind, "declared": name in mapping})
         raise ValueError(f"Unknown {kind} '{name}' (known: {sorted(mapping)})")
     return mapping[name]
 

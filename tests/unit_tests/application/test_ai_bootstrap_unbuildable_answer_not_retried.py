@@ -12,7 +12,7 @@ import pytest
 
 from model_builder.application.ai_bootstrap.metrics import estimate_call
 from model_builder.application.ai_bootstrap.service import Completion, generate
-from comprehension_harness.python.declare import reproduces
+from comprehension_harness.python.declare import reproduces, titled
 
 DESCRIPTION = "An e-commerce site: 300,000 monthly users browse the catalog, then a nightly batch updates the stock."
 
@@ -50,8 +50,8 @@ def run(complete):
     return generated, completion, None
 
 
-@reproduces("bug-fixes-2026-11#ask-again-once: an unbuildable answer is asked again once with its error, and the "
-            "second answer is built")
+@titled("bug-fixes-2026-11#ask-again-once: an unbuildable answer is asked again once with its error, and the "
+        "second answer is built")
 def test_an_unbuildable_answer_is_asked_again_with_its_error():
     complete = Mock(side_effect=[FIRST, SECOND])
 

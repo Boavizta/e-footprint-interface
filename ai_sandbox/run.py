@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
-import re
 import time
 import traceback
 from datetime import datetime, timedelta, timezone
@@ -212,16 +211,6 @@ def load_cases(selectors: list[str] | None, scope: str | None = None) -> list[di
     return [c for c in cases if scope is None or c.get("scope", "web") == scope]
 
 
-RETRY_PROMPT = """{user_prompt}
-
----
-Your previous answer was:
-{previous_output}
-
-It failed with this error:
-{error}
-
-Return the corrected complete JSON object."""
 SUMMED_KEYS = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_tokens", "reasoning_tokens",
                "latency_s", "cost_usd")
 
@@ -231,7 +220,7 @@ def model_error(result: dict) -> str | None:
     for stage, key in (("json_ok", "json_error"), ("schema_ok", "schema_error"), ("build_ok", "build_error"),
                        ("compute_ok", "compute_error")):
         if not result.get(stage):
-            return re.sub(r"\n\s+For further information visit \S+", "", result.get(key) or f"{stage[:-3]} failed")
+            return service.clean_answer_error(result.get(key) or f"{stage[:-3]} failed")
     return None
 
 
@@ -265,7 +254,8 @@ def run_one(case: dict, model: str, rep: int, effort: str | None, retries: int, 
             if error is None:
                 break
             result["retry_error"] = error
-            prompt = RETRY_PROMPT.format(user_prompt=case["user_prompt"], previous_output=result["raw_output"], error=error)
+            prompt = service.RETRY_PROMPT.format(
+                user_prompt=case["user_prompt"], previous_output=result["raw_output"], error=error)
     except Exception as error:  # noqa: BLE001
         record["api_error"] = f"{type(error).__name__}: {error}"[:2000]
     if attempts:

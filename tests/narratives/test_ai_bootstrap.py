@@ -9,7 +9,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from django.conf import settings as django_settings
@@ -20,7 +20,7 @@ from model_builder.adapters.views import views_ai_bootstrap as views
 from model_builder.application.ai_bootstrap.service import Completion
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from model_builder.domain.services import is_empty_model
-from comprehension_harness.python.declare import narrative, planned_test, titled
+from comprehension_harness.python.declare import narrative, titled
 
 pytestmark = pytest.mark.django_db
 START = "/model_builder/start-ai-bootstrap/"
@@ -120,8 +120,8 @@ def generate_web_edge(client, provider, answer: str):
 
 @narrative("The user bootstraps a modeling from a description")
 class TestAiBootstrap:
-    """Starting with AI empties the active slot and opens a description panel. One provider request is then built
-    into a library system, prepared like an import, saved once, and summarized in the response alone."""
+    """Starting with AI empties the active slot and opens a description panel. The answer can be corrected once
+    before the library system is prepared like an import, saved once, and summarized in the response alone."""
 
     def test_a_description_becomes_a_saved_modeling_summarized_once(self, client, provider):
         started = client.post(START, HTTP_HX_REQUEST="true")
@@ -149,11 +149,20 @@ class TestAiBootstrap:
         assert "data-ai-scope-follows-edge-modeling" not in body  # the browser leaves the posted scope as it is
         assert is_empty_model(saved_modeling(client))
 
-    @planned_test("bug-fixes-2026-11#ask-again-once: a corrected answer is saved once after the first answer fails")
-    def test_a_corrected_answer_is_saved_once(self):
-        pass
+    @titled("bug-fixes-2026-11#ask-again-once: a corrected answer is saved once after the first answer fails")
+    def test_a_corrected_answer_is_saved_once(self, client, provider):
+        broken_answer = json.loads(ANSWER)
+        broken_answer["journeys"][0]["steps"][0]["jobs"] = ["Undeclared job"]
+        provider.side_effect = [Completion(json.dumps(broken_answer)), Completion(ANSWER)]
+        client.post(START)
 
-    # @planned bug-fixes-2026-11#ask-again-once Update the flow’s introduction and assert that this refusal follows two answers.
+        with patch.object(ModelWeb, "persist_to_cache", autospec=True, side_effect=ModelWeb.persist_to_cache) as save:
+            response = client.post(GENERATE, {"description": DESCRIPTION, "scope": "web"})
+
+        assert provider.call_count == 2
+        save.assert_called_once()
+        assert 'data-ai-bootstrap-panel="summary"' in response.content.decode()
+        assert library_system(client).name == broken_answer["system_name"]
 
     def test_an_answer_outside_the_schema_saves_nothing(self, client, provider):
         provider.return_value = Completion('{"servers": "not a list"}')
@@ -161,6 +170,7 @@ class TestAiBootstrap:
 
         refused = client.post(GENERATE, {"description": DESCRIPTION, "scope": "web"})
 
+        assert provider.call_count == 2
         assert 'data-ai-bootstrap-panel="input"' in refused.content.decode()
         assert is_empty_model(saved_modeling(client))
 
