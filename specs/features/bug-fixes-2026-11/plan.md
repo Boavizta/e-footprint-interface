@@ -10,7 +10,7 @@ Use the generated journey and bootstrap narrative as the reference for the descr
 
 The handwritten journey repeats those screens and their request sequence. Keep unique design decisions in their owning reference pages and retain any scenarios the generated journey cannot show.
 
-To confirm: **Replace the overlapping screens and request sequence in the handwritten AI bootstrap journey with links to the generated journey and narrative.** The alternative is to update the affected handwritten screens and sequence in place.
+Confirmed: **Replace the overlapping screens and request sequence in the handwritten AI bootstrap journey with links to the generated journey and narrative.**
 
 ## Bug: A zero job duration stops modeling generation
 
