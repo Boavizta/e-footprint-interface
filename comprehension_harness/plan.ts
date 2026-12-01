@@ -14,7 +14,9 @@
  *  - a comment that opens with the word `@planned` and the tag, where there is no runtime line — a type, the
  *    database's schema, a SQL file, a doc made stale (`scanPlannedComments`). The comment syntax is the file's own:
  *    `//` and block comments in TypeScript and CSS, `--` in SQL, an HTML comment in markdown and HTML, `#`
- *    elsewhere. A mention of the word in prose or in a string is not a comment and is not a site.
+ *    elsewhere. A mention of the word in prose or in a string is not a comment and is not a site. A comment
+ *    that announces code no shell can (a hook found by its name, an override) names its place as a call does,
+ *    `@planned <feature>#<slug>:<place>`, and is then held to its `built` call as a call's place is.
  *
  * Each fact has one home. A site says what changes at its place, in one clause. A test title says the behaviour
  * and its case. `specs/features/<feature>/plan.md` holds the rest: a title, a lead, then one `## #slug` section
@@ -101,6 +103,10 @@ export interface Crossing {
 
 /** A `@planned` comment: a site with no runtime line. */
 export interface StaticSite extends PlannedTag, At {
+  /** The place's id within its piece, where the comment announces code and its tag names one
+   *  (`<feature>#<slug>:<place>`): kept by the approval and carried by the `built` call, as a call's is
+   *  (`PlanSite.place`). A comment with none announces nothing a `built` call stands for. */
+  place?: string;
   /** What follows the tag, with the comment lines that continue it. */
   text: string;
   /** `@planned.remove`: what stands under the comment goes — an existing test a planned case now holds, a type.
@@ -266,11 +272,20 @@ export function markOf(piece: Pick<PlanPiece, 'marks' | 'ids'>, line: string): P
   return id === undefined ? undefined : piece.marks.find((mark) => mark.place === id);
 }
 
-/** What an approval keeps of a piece's place ids: those the planned places give themselves, as they stand, and
- *  those an earlier approval kept for the places that are code now. */
-export function idsToKeep(piece: Pick<PlanPiece, 'sites' | 'built' | 'ids'>): Record<string, string> {
-  const built = Object.entries(piece.ids).filter(([, line]) => piece.built.sites.includes(line));
-  const planned = piece.sites.flatMap((site) => (site.place === undefined ? [] : [[site.place, siteLineOf(site)] as const]));
+/** A planned place as the line the approval holds of it: a call's, or a comment's. */
+const placeLineOf = (x: PlanSite | StaticSite) => ('sentence' in x ? siteLineOf(x) : commentLineOf(x));
+
+/** The file of a comment, read off its line as approved: `changes <file> — <text>`. */
+const fileOfComment = (line: string) => /^\S+ (\S+) — /.exec(line)?.[1] ?? '';
+
+/** Whether a line the approval holds is code now: a call's, or a comment's. */
+const isBuilt = (piece: Pick<PlanPiece, 'built'>, line: string) => piece.built.sites.includes(line) || piece.built.comments.includes(line);
+
+/** What an approval keeps of a piece's place ids: those the planned places give themselves, calls and comments,
+ *  as they stand, and those an earlier approval kept for the places that are code now. */
+export function idsToKeep(piece: Pick<PlanPiece, 'sites' | 'statics' | 'built' | 'ids'>): Record<string, string> {
+  const built = Object.entries(piece.ids).filter(([, line]) => isBuilt(piece, line));
+  const planned = [...piece.sites, ...piece.statics].flatMap((x) => (x.place === undefined ? [] : [[x.place, placeLineOf(x)] as const]));
   return Object.fromEntries([...built, ...planned]);
 }
 
@@ -583,7 +598,7 @@ export interface PlanPiece {
   ids: Record<string, string>;
   /** The planned places whose line the approval holds and whose id it does not: an id written or changed
    *  since. Built before the next approval, such a place could not be told from its `built` call. */
-  unkept: PlanSite[];
+  unkept: Array<PlanSite | StaticSite>;
   /** The commits that deliver the piece, oldest first: those whose message names it (`PieceCommit`). */
   commits: PieceCommit[];
 }
@@ -978,6 +993,8 @@ export function approvalRefusal(plan: Plan): string | null {
 
 const KEBAB = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const PLANNED_TAG = new RegExp(`^(${KEBAB})#(${KEBAB})$`);
+/** A tag that names the place of its piece its site is: `<feature>#<slug>:<place>`. */
+const PLACE_TAG = new RegExp(`^(${KEBAB}#${KEBAB}):(${KEBAB})$`);
 
 /** `<feature>#<slug>` or a loud error naming where it was written. */
 export function parseTag(tag: string, where: string): PlannedTag {
@@ -1018,8 +1035,8 @@ function standUnder(markers: readonly Marker[], lines: string[], from: number, s
   return stands.find((s) => s.line === k + 1) ?? null;
 }
 
-/** Every `@planned <feature>#<slug> <text>` comment of one file, and every `@planned.remove` one. A malformed
- *  tag throws with the file and line. */
+/** Every `@planned <feature>#<slug> <text>` comment of one file, and every `@planned.remove` one. A tag may name
+ *  its place, `<feature>#<slug>:<place>`; a removal's may not. A malformed tag throws with the file and line. */
 export function scanPlannedComments(file: string, text: string, titles: TitleReader): StaticSite[] {
   return plannedComments(file, text, titles).map((c) => c.site);
 }
@@ -1042,7 +1059,9 @@ function plannedComments(file: string, text: string, titles: TitleReader): Array
     const cut = (s: string) => (closer && s.includes(closer) ? s.slice(0, s.indexOf(closer)) : s).trim();
     const rest = cut(m[4]);
     const token = /^\S*/.exec(rest)![0].replace(/[:.,;]+$/, '');
-    const tag = parseTag(token, `${file}:${i + 1}`);
+    const placed = PLACE_TAG.exec(token);
+    const tag = parseTag(placed ? placed[1] : token, `${file}:${i + 1}`);
+    if (placed && m[3] !== undefined) throw new Error(`comprehension-plan: ${file}:${i + 1} — "${token}" names a place, and what goes has none: a removal is tagged "${placed[1]}"`);
     const words = [rest.slice(/^\S*/.exec(rest)![0].length).replace(/^\s*[—–-]\s*/, '').trim()];
     // The comment lines that continue it: the same line comment, the rest of a block.
     const closedHere = closer !== undefined && m[4].includes(closer);
@@ -1065,7 +1084,7 @@ function plannedComments(file: string, text: string, titles: TitleReader): Array
       }
     }
     const stand = standUnder(allowed, lines, i + 1, read.stands);
-    out.push({ site: { ...tag, file, line: i + 1, column: raw.indexOf('@planned') + 1, text: words.filter(Boolean).join(' '), removes: m[3] !== undefined, on: stand?.label ?? null }, stand });
+    out.push({ site: { ...tag, ...(placed ? { place: placed[2] } : {}), file, line: i + 1, column: raw.indexOf('@planned') + 1, text: words.filter(Boolean).join(' '), removes: m[3] !== undefined, on: stand?.label ?? null }, stand });
   });
   return out;
 }
@@ -2025,7 +2044,8 @@ export function assemblePlans(input: PlanInput): Plan[] {
       const piece = bySlug.get(unit.name.slice(1));
       if (!piece) continue;
       piece.reproduced = (unit.facets[REPRODUCTIONS] ?? []).map(reproductionOfLine);
-      piece.unkept = piece.sites.filter((site) => site.place !== undefined && (unit.facets.sites ?? []).includes(siteLineOf(site)) && piece.ids[site.place] !== siteLineOf(site));
+      const held = [...(unit.facets.sites ?? []), ...(unit.facets.comments ?? [])];
+      piece.unkept = [...piece.sites, ...piece.statics].filter((x) => x.place !== undefined && held.includes(placeLineOf(x)) && piece.ids[x.place] !== placeLineOf(x));
     }
     if (implementing) {
       const heldBy = new Map<string, string>();
@@ -2291,19 +2311,22 @@ export function findings(plan: Plan, archive = false): { failures: string[]; inf
   // place is built: its `built` call is read by it.
   for (const piece of plan.pieces) {
     const tag = `${plan.feature}#${piece.slug}`;
-    const named = piece.sites.filter(takesAnId);
+    // A comment that announces code names its place the same way; one that names none announces none.
+    const named: Array<PlanSite | StaticSite> = [...piece.sites.filter(takesAnId), ...piece.statics.filter((x) => x.place !== undefined)];
     for (const site of named) {
       if (site.place === undefined) failures.push(`planned: ${at(site)} names no place — planned('${tag}:<place>', …): the id of the place within #${piece.slug}, which its \`built\` call carries once it is code`);
       else if (named.find((other) => other.place === site.place) !== site) failures.push(`planned: ${at(site)} is the second place of #${piece.slug} named "${site.place}" — a place has its own id`);
-      else if (piece.ids[site.place] !== undefined && piece.ids[site.place] !== siteLineOf(site) && piece.built.sites.includes(piece.ids[site.place])) failures.push(`planned: ${at(site)} takes the id "${site.place}", which a built place of #${piece.slug} holds — a place has its own id`);
+      else if (piece.ids[site.place] !== undefined && piece.ids[site.place] !== placeLineOf(site) && isBuilt(piece, piece.ids[site.place])) failures.push(`planned: ${at(site)} takes the id "${site.place}", which a built place of #${piece.slug} holds — a place has its own id`);
     }
     for (const site of piece.unkept) failures.push(`planned: ${at(site)} the id "${site.place}" is not in the approval (${plan.approved?.file}) — an id is kept by the approval: approve again before the place is built, or its \`built\` call names nothing`);
-    // A place that is code keeps a call: the commit that took its `planned` off wrote it.
+    // A place that is code keeps a call: the commit that took its `planned` off wrote it. So does the place a
+    // comment named: the commit that took the comment off wrote the call in the code it announced.
     for (const [place, line] of Object.entries(piece.ids)) {
-      if (!piece.built.sites.includes(line) || piece.marks.some((mark) => mark.place === place)) continue;
+      if (!isBuilt(piece, line) || piece.marks.some((mark) => mark.place === place)) continue;
       const read = builtPlaceOf(line);
-      if (read === null || read.change === 'removed') continue;
-      failures.push(`planned: #${piece.slug} — the place "${place}" (${read.file} in ${read.fn}) is code and no built('${plan.feature}#${piece.slug}:${place}') stands for it — the commit that takes a \`planned\` call off writes the \`built\` call of its place where the change is; a place that was not built is taken back by a "Changed:" (→ unbuilt …)`);
+      const where = read ? (read.change === 'removed' ? null : `${read.file} in ${read.fn}`) : piece.built.comments.includes(line) ? fileOfComment(line) : null;
+      if (where === null) continue;
+      failures.push(`planned: #${piece.slug} — the place "${place}" (${where}) is code and no built('${plan.feature}#${piece.slug}:${place}') stands for it — the commit that takes ${read ? 'a `planned` call' : 'the comment'} off writes the \`built\` call of its place where the change is; a place that was not built is taken back by a "Changed:" (→ unbuilt …)`);
     }
   }
   // A `built` call names a place the approval holds as built, and one call a place.
@@ -2312,7 +2335,7 @@ export function findings(plan: Plan, archive = false): { failures: string[]; inf
       const line = mark.place === undefined ? undefined : piece.ids[mark.place];
       const where = `planned: ${at(mark)} built('${plan.feature}#${piece.slug}:${mark.place}')`;
       if (line === undefined) failures.push(`${where} names a place the approval does not hold — the places of #${piece.slug} with an id: ${Object.keys(piece.ids).join(', ') || 'none'}`);
-      else if (!piece.built.sites.includes(line)) failures.push(`${where} stands for a place that is not built — its \`planned\` call is still there, or a "Changed:" took the place back`);
+      else if (!isBuilt(piece, line)) failures.push(`${where} stands for a place that is not built — its ${builtPlaceOf(line) ? '`planned` call' : 'comment'} is still there, or a "Changed:" took the place back`);
       else if (piece.marks.find((other) => other.place === mark.place) !== mark) failures.push(`${where} is the second call of that place — one call stands for a place`);
     }
   }

@@ -77,6 +77,15 @@ describe('scanPlannedComments', () => {
     expect(scanPlannedComments('tests/a.json', `{ "x": "// ${TAG} demo#cut" }`)).toEqual([]);
   });
 
+  it('reads the place a tag names, as a call\'s tag names one, and refuses one on what goes', () => {
+    const [hook, doc, typed] = scanPlannedComments('src/hooks.py', `# ${TAG} demo#cut:can-delete-hook a can_delete hook names the holders that block\n\n# ${TAG} demo#cut a line of a doc\n\n# ${TAG} demo#cut: joins the type`);
+    expect([hook.place, hook.slug, hook.text]).toEqual(['can-delete-hook', 'cut', 'a can_delete hook names the holders that block']);
+    // A tag that names none reads as it did, a colon after it included.
+    expect([doc.place, typed.place, typed.text]).toEqual([undefined, undefined, 'joins the type']);
+    expect(() => scanPlannedComments('src/hooks.py', `# ${TAG}.remove demo#cut:the-hook held elsewhere`)).toThrow(/src\/hooks\.py:1 — "demo#cut:the-hook" names a place, and what goes has none: a removal is tagged "demo#cut"/);
+    expect(() => scanPlannedComments('src/hooks.py', `# ${TAG} demo#cut:The_Hook a hook`)).toThrow(/src\/hooks\.py:1 — "demo#cut:The_Hook" is not <feature>#<slug>/);
+  });
+
   it('throws on a malformed tag with the file and the line', () => {
     expect(() => scanPlannedComments('src/a.ts', `const a = 1;\n// ${TAG} demo cut-to-cap`)).toThrow(/src\/a\.ts:2 — "demo" is not <feature>#<slug>/);
     expect(() => scanPlannedComments('x.sql', `-- ${TAG} Demo#Cut`)).toThrow(/x\.sql:1/);
@@ -693,7 +702,7 @@ describe('what a comment site stands on', () => {
 
 describe('the id of a place', () => {
   const unnamed = (slug: string, file: string, line: number, change: PlanSite['change'] = 'changed'): PlanSite => { const { place: _place, ...rest } = site(slug, file, line, [], change); return rest; };
-  const failuresOf = (sites: PlanSite[]) => findings(assemble({ sites, docs: docs(null, null) })[0]).failures;
+  const failuresOf = (sites: PlanSite[], statics: StaticSite[] = []) => findings(assemble({ sites, statics, docs: docs(null, null) })[0]).failures;
 
   it('is asked of a place that becomes code, and of no function that goes and no place a bug shows', () => {
     expect(failuresOf([unnamed('cut', 'src/a.ts', 1)])).toEqual(["planned: src/a.ts:1 names no place — planned('demo#cut:<place>', …): the id of the place within #cut, which its `built` call carries once it is code"]);
@@ -719,6 +728,25 @@ describe('the id of a place', () => {
     expect(findings(renamed).failures).toEqual(['planned: src/a.ts:1 the id "first-cut" is not in the approval (specs/features/demo/plan.approved.json) — an id is kept by the approval: approve again before the place is built, or its `built` call names nothing']);
     // Approved again, the new name is the one kept.
     expect(approvalOf(renamed).ids).toEqual({ cut: { 'first-cut': 'changed src/a.ts in fn — cut happens.' } });
+  });
+
+  it('is a comment\'s too where it announces code: asked of none, its own within the piece, and kept by the approval', () => {
+    const MD = '# P\n\n## #cut\n\nThe reader cuts.\n';
+    const note = comment('cut', 'src/hooks.py', 7);
+    const hook = { ...note, place: 'the-hook' };
+    // A comment that names no place announces no code: a line of a doc, a note on a test. Nothing is asked of it.
+    expect(failuresOf([], [note])).toEqual([]);
+    expect(failuresOf([{ ...site('cut', 'src/a.ts', 1), place: 'the-hook' }], [hook])).toEqual(['planned: src/hooks.py:7 is the second place of #cut named "the-hook" — a place has its own id']);
+    const approvedAs = (statics: StaticSite[]) => { const approved = assemble({ statics, docs: docs(MD, null) })[0]; return { feature: 'demo', base: 'abc12345', approvedOn: '2026-12-01', ...approvalOf(approved) }; };
+    const now = (statics: StaticSite[], baseline: PlanBaseline) => assemble({ statics, docs: (feature) => ({ ...docs(MD, null)(feature), approved: { file: 'specs/features/demo/plan.approved.json', baseline } }) })[0];
+    expect(approvedAs([hook]).ids).toEqual({ cut: { 'the-hook': 'changes src/hooks.py — cut in a comment' } });
+    expect(findings(now([hook], approvedAs([hook]))).failures).toEqual([]);
+    // An approval that holds the comment with no id reads as it did, and the id written since is approved again.
+    expect(approvedAs([note]).ids).toEqual({});
+    expect(findings(now([note], approvedAs([note]))).failures).toEqual([]);
+    const named = now([hook], approvedAs([note]));
+    expect(named.delta).toEqual([]);
+    expect(findings(named).failures).toEqual(['planned: src/hooks.py:7 the id "the-hook" is not in the approval (specs/features/demo/plan.approved.json) — an id is kept by the approval: approve again before the place is built, or its `built` call names nothing']);
   });
 });
 
@@ -1441,6 +1469,32 @@ describe('a plan being implemented', () => {
         ]);
         expect(findings(marked([mark('the-cut')], { 'the-cut': 'changed src/reader.ts in fn — another clause.' })).failures).toEqual([`${head}the-cut') stands for a place that is not built — its \`planned\` call is still there, or a "Changed:" took the place back`]);
         expect(findings(marked([mark('the-cut'), { ...mark('the-cut'), line: 170 }])).failures).toEqual(["planned: src/reader.ts:170 built('demo#cut:the-cut') is the second call of that place — one call stands for a place"]);
+      });
+
+      it('holds the place a comment named to its call the same way: the comment gone, the call stands in the code it announced', () => {
+        const hook: StaticSite = { ...comment('cut', 'src/hooks.py', 7), place: 'the-hook' };
+        const HOOK = 'changes src/hooks.py — cut in a comment';
+        const approval: PlanBaseline = { ...BASELINE, ...approvalOf(assemble({ ...planned, statics: [goes, hook], docs: docs(MD, null) })[0]) };
+        expect(approval.ids!.cut).toEqual({ 'at-151': LINE, 'the-hook': HOOK });
+        const read = (sites: PlanSite[], statics: StaticSite[] = [], md = MD) => assemble({
+          ...planned, ...built, sites: [save, cutCall, ...sites], statics,
+          docs: (feature) => ({ ...docs(md, null)(feature), approved: { file: 'specs/features/demo/plan.approved.json', baseline: approval }, commits: { list: [commit('1111111122', ['cut'])], baseKnown: true, history: [] } }),
+        })[0];
+        const hookCall: PlanSite = { ...site('cut', 'src/hooks.py', 9, [], 'built'), fn: 'Member.can_delete', place: 'the-hook', sentence: '' };
+        const plan = read([hookCall]);
+        expect(cutOf(plan).built.comments).toContain(HOOK);
+        expect(plan.delta).toEqual([]);
+        expect(findings(plan).failures).toEqual([]);
+        // The call is where the pages and the brief find the place: a comment's line holds no function.
+        expect(markOf(cutOf(plan), HOOK)).toMatchObject({ file: 'src/hooks.py', line: 9, fn: 'Member.can_delete' });
+        expect(idsToKeep(cutOf(plan))).toEqual({ 'at-151': LINE, 'the-hook': HOOK });
+        expect(findings(read([])).failures).toEqual(["planned: #cut — the place \"the-hook\" (src/hooks.py) is code and no built('demo#cut:the-hook') stands for it — the commit that takes the comment off writes the `built` call of its place where the change is; a place that was not built is taken back by a \"Changed:\" (→ unbuilt …)"]);
+        expect(findings(read([hookCall], [hook])).failures).toEqual(["planned: src/hooks.py:9 built('demo#cut:the-hook') stands for a place that is not built — its comment is still there, or a \"Changed:\" took the place back"]);
+        // Taken back, it asks for no call, and the next approval drops its id.
+        const undone = read([], [], MD.replace('The reader cuts.\n', 'The reader cuts.\n\nChanged: **No hook is written.** The generic check holds. → unbuilt src/hooks.py\n'));
+        expect(cutOf(undone).takenBack.comments).toEqual([HOOK]);
+        expect(findings(undone).failures).toEqual([]);
+        expect(idsToKeep(cutOf(undone))).toEqual({ 'at-151': LINE });
       });
 
       it('passes the archive gate with its call standing, for the strip, and keeps at an approval the ids of the places the plan still holds', () => {
