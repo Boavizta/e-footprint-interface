@@ -95,8 +95,6 @@ then a brief HTMX loading affordance on the drill-down/calculus-graph fetch is e
 
 ## Stable / not in flight
 
-- The library's [Astra/Sol shadow-review experiment](../../e-footprint/specs/features/workflow-improvements/shadow-review.md) ended early by user decision; Codex task and global reviews use GPT-6.1 Sol/high.
-
 - Clean Architecture domain/application/adapters layout.
 - HTMX-driven partial updates and the form-rendering pipeline.
 - Sankey diagrams, hourly emissions chart, source table, xlsx export.
