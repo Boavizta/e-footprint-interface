@@ -435,6 +435,13 @@ import, and a new function that a line written elsewhere names are left out. A f
 function, as a template, lists only what is certain: a change above its first place, since a tag
 stands above what it changes and nothing says how far down that goes.
 
+Each is listed with the piece its commits name: those that changed the function, or where git
+cannot tell which (a function that went, a file edited since its last commit, a template's
+lines), those that changed the file. Where they name several pieces, as a lot's closing commit
+does, it goes to the one that has a place in the file. Where several have one, or none has, it
+is listed once, under the first, and its line says which pieces its commits name: it is claimed
+for none. A function that no commit naming a piece changed is other work's, and is not listed.
+
 ## Implementing a piece
 
 - Each `planned` call becomes code, and each comment goes. **Where a place became code, a `built`

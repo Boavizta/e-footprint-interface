@@ -1697,21 +1697,34 @@ export function functionsNamed(pieces: PlanPiece[]): Map<string, Set<string>> {
 
 /**
  * What the commits made since the approval changed at no place of the plan, by piece: each file of the
- * product's code they touched and the plan names, read once (`away`, which `changedAway` answers from git), and
- * given to the first piece whose commit touched it. A file no place names is `unplannedLines`': it fails.
+ * product's code they touched and the plan names, read once (`away`, which `changedAway` answers from git).
+ *
+ * A line goes to the piece its commits name: the commits that changed the function it tells of (`changedBy`),
+ * and where git cannot tell which (a function that went, a file edited since its last commit, lines of a
+ * template), those that touched the file. Where they name several pieces, it goes to those of them that have a
+ * place in the file. Where that leaves several, it is listed once, under the first, and says which pieces its
+ * commits name: it is claimed for none of them. A function that no commit naming a piece changed is other
+ * work's, and is not listed. A file no place names is `unplannedLines`': it fails.
  */
-export function besideLines(commits: PieceCommit[], named: ReadonlySet<string>, layout: Layout, pieces: PlanPiece[], away: FeatureDocs['away']): Map<string, string[]> {
+export function besideLines(commits: PieceCommit[], named: ReadonlySet<string>, layout: Layout, pieces: PlanPiece[], away: FeatureDocs['away'], changedBy: FeatureDocs['changedBy'] = undefined): Map<string, string[]> {
   const out = new Map<string, string[]>();
   if (!away) return out;
   const fns = functionsNamed(pieces);
-  const read = new Set<string>();
-  for (const c of commits) {
-    if (!c.sinceApproval || c.pieces.length === 0) continue;
-    for (const f of c.files) {
-      if (read.has(f.file) || f.line === null || !layout.isProduct(f.file) || !named.has(f.file)) continue;
-      read.add(f.file);
-      const lines = away(f.file, fns.get(f.file) ?? new Set());
-      if (lines.length) out.set(c.pieces[0], [...(out.get(c.pieces[0]) ?? []), ...lines]);
+  const since = commits.filter((c) => c.sinceApproval && c.pieces.length > 0);
+  // The files each piece has a place in: a site or a comment, planned, built or taken back.
+  const placed = new Map(pieces.map((piece) => [piece.slug, new Set([...piece.sites.map(siteLineOf), ...piece.built.sites, ...piece.takenBack.sites, ...piece.statics.map(commentLineOf), ...piece.built.comments, ...piece.takenBack.comments].map((line) => line.split(' ')[1]))]));
+  for (const file of new Set(since.flatMap((c) => c.files.filter((f) => f.line !== null && layout.isProduct(f.file) && named.has(f.file)).map((f) => f.file)))) {
+    const touched = since.filter((c) => c.files.some((f) => f.file === file));
+    for (const line of away(file, fns.get(file) ?? new Set())) {
+      const fn = /^function \S+ in (\S+) — /.exec(line)?.[1];
+      const shas = fn === undefined ? null : changedBy?.(file, fn) ?? null;
+      const of = [...new Set((shas === null ? touched : since.filter((c) => shas.includes(c.sha))).flatMap((c) => c.pieces))];
+      const there = of.filter((slug) => placed.get(slug)?.has(file));
+      const home = there.length ? there : of;
+      if (home.length === 0) continue;
+      const names = home.map((slug) => `#${slug}`);
+      const several = home.length > 1 ? `; ${shas === null ? 'the commits of its file name' : 'its commits name'} ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : '';
+      out.set(home[0], [...(out.get(home[0]) ?? []), `${line}${several}`]);
     }
   }
   return out;
@@ -1977,6 +1990,10 @@ export interface FeatureDocs {
   /** What `file` changed at no place of the plan since the commit of the approval, as lines of `BESIDE`, given
    *  the functions the plan's places name in it (`changedAway`). */
   away?: (file: string, named: ReadonlySet<string>) => string[];
+  /** The commits that changed the function `fn` of `file` since the commit of the approval, by their hash; null
+   *  when the file holds no single function of that name, when it was edited since its last commit, and where
+   *  git cannot tell. What gives a line of `BESIDE` to a piece (`besideLines`). */
+  changedBy?: (file: string, fn: string) => string[] | null;
   /** How many lines the function `fn` of `file` holds that it did not hold at the commit of the approval, the
    *  lines that stand directly on it counted with it; null when no such function can be placed, or no such
    *  commit read. What tells a place built from a place skipped or undone (`unplannedLines`). */
@@ -2139,7 +2156,7 @@ export function assemblePlans(input: PlanInput): Plan[] {
         d.reason = explained('piece', name) ? 'given' : 'needed';
       }
       // What they changed at no place, in a file the plan names: listed with the piece, and asks nothing.
-      for (const [slug, lines] of besideLines(commits, new Set([...filesNamed(approved!.baseline), ...filesNamed(snapshot)]), input.layout, [...bySlug.values()], docs.away)) {
+      for (const [slug, lines] of besideLines(commits, new Set([...filesNamed(approved!.baseline), ...filesNamed(snapshot)]), input.layout, [...bySlug.values()], docs.away, docs.changedBy)) {
         if (!bySlug.has(slug)) continue;
         const name = `#${slug}`;
         let d = diffed.delta.find((x) => x.kind === 'piece' && x.name === name);

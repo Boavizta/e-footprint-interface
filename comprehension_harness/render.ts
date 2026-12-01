@@ -1216,6 +1216,15 @@ export function awaySince(since: HunkReader, feature: string, index: SourceIndex
   };
 }
 
+/** The commits that changed a function since the commit of an approval (`FeatureDocs.changedBy`): git's trace
+ *  of its lines as the code stands, what stands directly on it counted with it. */
+export function changedBySince(base: string, index: SourceIndex): NonNullable<FeatureDocs['changedBy']> {
+  return (file, fn) => {
+    const named = functionLines(file, index).filter((f) => f.fn === fn);
+    return named.length === 1 ? commitsOfLines(file, named[0].from, named[0].endLine, base, ROOT) : null;
+  };
+}
+
 /** What a feature folder holds beside its sites: `plan.md` and `spec.md`, parsed. */
 function featureDocs(feature: string): FeatureDocs {
   const dir = featureFolder(feature);
@@ -1437,7 +1446,7 @@ export function derivePlans(stories: Story[], narratives: Narrative[], index: So
       if (!base) return docs;
       // Made here, for this render: the working tree moves between two renders of the local app.
       const since = hunkReader(base, ROOT);
-      return { ...docs, gained: gainedSince(since, index), away: awaySince(since, feature, index, (file) => textAt(base, file, ROOT)) };
+      return { ...docs, gained: gainedSince(since, index), away: awaySince(since, feature, index, (file) => textAt(base, file, ROOT)), changedBy: changedBySince(base, index) };
     },
     layout,
   });

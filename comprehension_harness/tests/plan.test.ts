@@ -1661,6 +1661,32 @@ describe('a plan being implemented', () => {
     expect(namedIn([])).toEqual(['src/hooks.py []']);
   });
 
+  it('gives what a lot changed at no place to the piece its commits name, and claims it for none where they name several', () => {
+    const reader = { file: 'src/reader.ts', added: 6, removed: 1, line: 151 };
+    const away: FeatureDocs['away'] = (file) => [`function ${file} in helper — changed, and no place of the plan names it`];
+    const beside = (commits: PieceCommit[], changedBy: FeatureDocs['changedBy'], input: Partial<PlanInput> = built) => Object.fromEntries(assemble({
+      ...planned, ...input,
+      docs: (feature) => ({ ...docs(MD, null)(feature), approved: { file: 'specs/features/demo/plan.approved.json', baseline: BASELINE }, commits: { list: commits, baseKnown: true, history: [] }, away, changedBy }),
+    })[0].delta!.flatMap((d) => d.facets.filter((f) => f.facet === 'beside').map((f) => [d.name, f.added])));
+    const listed = 'function src/reader.ts in helper — changed, and no place of the plan names it';
+    // One commit closes the lot and names both pieces, the other first: the helper is of the piece that has a
+    // place in its file.
+    const both = commit('3333333344', ['save', 'cut'], { files: [reader] });
+    expect(beside([both], () => ['3333333344'])).toEqual({ '#cut': [listed] });
+    // The commits that changed the function tell, not those that changed its file.
+    const first = commit('1111111122', ['cut'], { files: [reader] });
+    const then = commit('2222222233', ['save'], { files: [reader] });
+    expect(beside([first, then], () => ['2222222233'])).toEqual({ '#save': [listed] });
+    // Where git cannot tell which, those of the file do: of the two pieces, one has a place there.
+    expect(beside([first, then], () => null)).toEqual({ '#cut': [listed] });
+    // Both have a place in the file: it is listed once, and says so.
+    const shared: Partial<PlanInput> = { ...built, sites: [...built.sites, site('save', 'src/reader.ts', 200)] };
+    expect(beside([both], () => ['3333333344'], shared)).toEqual({ '#save': [`${listed}; its commits name #save and #cut`] });
+    expect(beside([first, then], () => null, shared)).toEqual({ '#cut': [`${listed}; the commits of its file name #cut and #save`] });
+    // A function no commit of a piece changed is other work's.
+    expect(beside([first], () => ['9999999999'])).toEqual({});
+  });
+
   it('takes back a built place a "Changed:" names: the piece loses it, and so does the next approval', () => {
     const undone = MD.replace('The reader cuts.\n', 'The reader cuts.\n\nChanged: **The reader no longer cuts.** A page keeps its whole. → unbuilt src/reader.ts\n');
     const plan = now({ ...built, sites: [save] }, [commit('1111111122', ['cut'])], undone);
