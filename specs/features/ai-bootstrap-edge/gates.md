@@ -77,7 +77,7 @@
    4. Do not submit: with the dummy key the provider refuses at no cost, but the description
       would still be sent to it.
 
-   Verdict:
+   Verdict: Accepted by the user on 2026-12-01 based on normal use.
 2. **A Web + edge generation, by eye, on the test fake** (the development server has no fake
    switch): `poetry run pytest tests/e2e/test_ai_bootstrap.py -k "web_edge_generation or scope_choice" --headed --slowmo 400`
    (prefix `PWDEBUG=1` to step through). It starts its own server and answers with handwritten
@@ -88,9 +88,13 @@
    "Catalog substitutions"): a device written among sub-groups reads "… → device … (moved)", a
    device no deployment runs reads "… → left out of the footprint (no deployment runs it)".
 
-   Verdict:
+   Verdict: Accepted by the user on 2026-12-01 based on normal use.
 
 ## Post-run operations
+
+The library changelog records the server-call fix in 27.0.2. The interface production branch's
+recorded pin moved to 27.1.0 in `dbe81dbd`, which also provides the version bump for saved-state
+recomputation. The editable dependency on `dev` follows the normal release process.
 
 1. **Release the library before the interface's deployment commit.** The lot `library-server-calls`
    changed `efootprint` on `dev` (`../e-footprint`, range `afc60887..f9ad5688`): a server need's

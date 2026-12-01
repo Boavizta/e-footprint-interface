@@ -5,8 +5,8 @@ Local experiment runner for the AI-assistance exploration described in
 **from a complete user description, can an LLM produce a useful e-footprint model structure, at what cost?**
 
 `--scope` picks what is generated. `web` (the default) is the production bootstrap: usage journeys, servers, GenAI
-APIs, as if the interface's edge toggle were off. `web_edge` evaluates the Web + edge bootstrap of
-[`specs/features/ai-bootstrap-edge/`](../specs/features/ai-bootstrap-edge/): the production Web + edge instructions
+APIs, as if the interface's edge toggle were off. `web_edge` evaluates the
+[production Web + edge bootstrap](../specs/architecture/layers-and-wrappers.html#ai-bootstrap) with its instructions
 (`system_prompt_web_edge.md`), schema (`WebEdgeSpec`) and builder, which adds edge devices, optional device groups,
 edge functions and their server calls, edge journeys and edge deployments to the web sections. The sandbox measures
 what ships: it has no edge builder of its own.

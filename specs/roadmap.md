@@ -30,16 +30,10 @@ two bugs found on the way, four lots. Its edits and its one question wait for th
 delivery page, and its looks in `features/bug-fixes-2026-10/gates.md`. Tasks 12 and 2 are then ported, approved
 and fixed.
 
-### AI bootstrap for edge systems — shipped in V1.16.0, awaiting the answers on its delivery and the archive
+### AI assistance follow-ups
 
-[`features/ai-bootstrap-edge/spec.md`](features/ai-bootstrap-edge/spec.md): a Web only / Web + edge
-scope choice in the description panel, with instructions, guidance and review checklist per scope,
-and optional edge device groups. First step of the [AI assistance roadmap](features/ai-assistance/roadmap.md)'s
-follow-ups. Spec and plan approved on 2026-11-17; delivery in four lots (one in e-footprint) approved on 2026-11-17;
-the four lots built and reviewed on 2026-11-18. Open: the decisions to answer on the delivery page and
-the gates of [`features/ai-bootstrap-edge/gates.md`](features/ai-bootstrap-edge/gates.md). Then `feature-archive`.
-The AI assistance roadmap orders what follows: asynchronous AI provider I/O, Boavizta-owned API credentials
-and the provider contract, then stronger models for Web + edge descriptions.
+The [AI assistance roadmap](features/ai-assistance/roadmap.md) covers asynchronous provider I/O,
+Boavizta-owned API credentials and the provider contract, and evaluating stronger models for Web + edge descriptions.
 
 ### Public modeling sharing — specification reviewed, implementation pending
 

@@ -469,7 +469,7 @@
       correction says “The AI answer could not be built into a modeling. Review your description and try again.” An
       incomplete result says “The generated modeling is incomplete. Describe its usages and infrastructure, then try
       again.” An uncomputable result, memory-limit failure, or workspace-size failure also keeps the empty modeling.</li>
-    <li><b>Closing and reload:</b> closing the input panel loses the unsent description. The generated summary is shown once; neither it nor the description is saved in the session, modeling, or export.</li>
+    <li><b>Closing and reload:</b> closing the input panel loses the unsent description. The generated summary is shown once. The scope, description and summary are transient, so a fresh panel takes its default from Edge modeling.</li>
   </ul>
   <p>After closing the summary, the user continues in the <a href="build-a-model.html">build-a-model</a> editing
     loop.</p>
@@ -484,6 +484,7 @@
   <tr><td><b>Only a complete, computable modeling is installed; anything else is refused in the panel.</b></td><td>A half-built or uncomputable modeling would be a worse start than the empty canvas. An eligible answer error gets one correction request; if generation is refused, the description remains for the user to edit and submit again. The message names the kind of failure, never generated text.</td></tr>
   <tr><td><b>One generation locks the page, with at most one correction request.</b></td><td>The first request has an announced cost and impact; an eligible invalid answer may need one correction. Locking the page prevents duplicate submissions and changes to the active modeling during either request.</td></tr>
   <tr><td><b>Cost and impact are estimated before and after generation.</b></td><td>The panel gives indicative cost and impact before submission. The summary estimates those values for the provider calls used, consistent with the app's purpose of making digital impact visible, including its own.</td></tr>
+  <tr><td><b>Web + edge also covers fleets without web usage.</b></td><td>The same scope covers a deployed fleet, the servers it calls and any people who use its data. The review checklist directs users to verify device characteristics and counts, since generated estimates can vary substantially between answers.</td></tr>
   <tr><td><b>The summary is shown once and kept nowhere.</b></td><td>The description and the answer are not logged or stored, in the session, the saved modeling or an export. The panel tells the user to save the description if they want it, rather than the app keeping it for them.</td></tr>
   <tr><td><b>The result is an ordinary modeling, reviewed in the normal editor.</b></td><td>Why-not-a-special-review-mode: the editor already shows every value with its source and comment. The checklist points at the inputs most worth checking; comments on values say what came from the description.</td></tr>
   <tr><td><b>The entry is absent, not disabled, where the feature is not configured.</b></td><td>The app's disabled-with-a-reason rule guides the user toward an unblocking step. Here there is none — it depends on the instance, not on the modeling — so the entry is simply not offered.</td></tr>
