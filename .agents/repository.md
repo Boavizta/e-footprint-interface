@@ -2,28 +2,27 @@
 
 This file is this repository's own: no synchronization writes it. The skills under
 `.agents/skills/` and the roles under `.agents/roles/` are written for any project and read what
-is particular to this one here. `AGENTS.md` stays the entry point and wins where the two differ.
+is particular to this one here. `AGENTS.md` stays the entry point and wins where the two differ:
+its § "Read this first" and § "Where things live" say where the rules, the architecture, the
+mission, the features in flight and the parked work are, and none of it is repeated here.
 
-## Documents
+## Feature shaping
 
-- **Rules**: `specs/constitution.md` (§1 the engineering principles, §2 the quality gates, §3 the
-  agent-facing rules), `specs/conventions.md`, `specs/testing.md`. They are authoritative; no
-  skill weakens a gate.
-- **Architecture**: start at `specs/architecture/index.html`. Its relationship to narratives is
-  defined in `specs/workflow.md` § "Documentation ownership". Read the index, then only
-  the owning pages. Use its task router and the actual page names; never invent a documentation
-  path.
-- **Feature shaping**: apply
-  [the mission's eco-design and feature priorities](../specs/mission.md#eco-design-and-feature-choices)
-  before fixing scope. Prefer lean capabilities and negligible extra user effort over complex
-  convenience machinery; preserve saved-state correctness, and assess runtime and resource costs
-  separately.
-- **A feature folder** is `specs/features/<feature>/`. What is in flight: `specs/roadmap.md`
-  § "Active streams", which names each folder and its stage. Re-touch its entry at each stage.
-- **Parked work**: a topic folder under `specs/backlog/` (its `README.md` says what a topic
-  holds), or a horizon of `specs/roadmap.md`.
-- **Tooling**: `specs/agent-tooling.md` (the shared files and their synchronization, the roles'
-  adapters, the usage ledger).
+Apply
+[the mission's eco-design and feature priorities](../specs/mission.md#eco-design-and-feature-choices)
+before fixing scope. Prefer lean capabilities and negligible extra user effort over complex
+convenience machinery; preserve saved-state correctness, and assess runtime and resource costs
+separately.
+
+## Branches and checkouts
+
+- **The integration branch** is `dev`.
+- **A checkout of its own**, for a feature built beside another, is a worktree that stands next
+  to this checkout, so that `../e-footprint` resolves from it: the path dependency when `dev`
+  carries one, and `repositories` of `comprehension.config.json`. Every such worktree imports the
+  one library checkout, so library work that two features built side by side rely on is numbered
+  before both. Each has its own `db.sqlite3`, and its browser tests a port of their own
+  (`specs/testing.md` § "Running tests").
 
 ## The stack
 
@@ -140,7 +139,8 @@ For each interaction a plan follows, say which of these it touches:
 - **The library**: a change that needs one there is planned there, in `e-footprint`'s own plan
   of the feature, with its own baseline, commit range and approval. This plan points at it
   (`## Planned elsewhere`) and relies on it; test against the intended library checkout. No
-  guard here against what the library should fix.
+  guard here against what the library should fix. A whole library feature that this one waits
+  for is a line of `specs/current.md`, numbered before it and merged to the library's `dev`.
 - **A request with no response is out of scope.** It belongs to the parked
   `specs/backlog/network-interruption-message/problem.md`. Work scoped to HTTP responses adds no
   message specific to a timeout or an abort, no reload or retry per field, and no test that
@@ -274,9 +274,8 @@ fake), a force push, a branch deletion or a hard reset (constitution §3.3), a c
   narrative, listed by `specs/comprehension_harness/index.html`. They are generated and not
   committed: the link is written by the page's path.
 - **What the strip leaves outside the code** is settled before the folder goes: a link into the
-  folder from a reference doc, an entry of `specs/roadmap.md`.
-- **`CHANGELOG.md` and the roadmap stay accurate**: the feature leaves `specs/roadmap.md`
-  § "Active streams".
-- **Unfinished work** goes to a topic folder of `specs/backlog/` or to a horizon of the roadmap.
+  folder from a reference doc, the feature's line of `specs/current.md`.
+- **`CHANGELOG.md` and `specs/current.md` stay accurate**: the feature's line goes.
+- **Unfinished work** goes to a topic folder of `specs/backlog/`.
 - **Never retired with a feature**: a test of a Django migration or of a serialization upgrade.
 - A feature that changed both repositories is archived in each, its plan with its code.

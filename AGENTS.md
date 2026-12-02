@@ -24,7 +24,8 @@ This file orients agents and contributors. It is intentionally short. Substance 
 | Code style, performance preferences, agent behaviour rules | `specs/conventions.md` |
 | Testing patterns (unit / integration / E2E layers, fixtures) | `specs/testing.md` |
 | Tech stack and version bounds | `specs/tech_stack.md` |
-| What's planned and in flight | `specs/roadmap.md` |
+| What is in flight, and in what order | `specs/current.md` |
+| Parked work | `specs/backlog/` (start at `README.md`) |
 | The spec-driven workflow (specify → plan → tasks → implement → archive) and the forms of a feature's files | `specs/workflow.md`, `specs/workflow-formats.md` |
 | The comprehension tools (the narrative and plan pages, the map), how they are installed, and what this project gives them | [`comprehension_harness/README.md`](comprehension_harness/README.md), `comprehension.config.json`, `.agents/repository.md` § "The stack" |
 | Journeys drawn from a run of a browser test (how to write one, what it runs on, how its page is rendered) | `specs/testing.md` § "Journey tests", `.agents/repository.md` § "The stack" |
