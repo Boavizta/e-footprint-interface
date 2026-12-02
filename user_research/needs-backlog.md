@@ -19,7 +19,7 @@ sources that expressed it. Bump recurrence and link the source when a new source
 
 | Need | Recurrence | Sources | Status | Notes |
 |------|:---:|---------|--------|-------|
-| **Multicriteria impacts** — water, rare-earth metals, broader PEF set, beyond carbon. | 1 | [ecoscan](2026-05-19-ecoscan.md) | roadmap | Needs a new primitive carrying multiple impacts through the dependency graph; some adpe/pe/wue factors already plumbed (EcoLogits video, electricity mix) but parked. Tracked in e-footprint `specs/roadmap.md`. |
+| **Multicriteria impacts** — water, rare-earth metals, broader PEF set, beyond carbon. | 1 | [ecoscan](2026-05-19-ecoscan.md) | roadmap | Needs a new primitive carrying multiple impacts through the dependency graph; some adpe/pe/wue factors already plumbed (EcoLogits video, electricity mix) but parked. Tracked in e-footprint `specs/backlog/boavizta-api-multi-impact/README.md`. |
 
 ## Addressed by active work (kept for traceability)
 

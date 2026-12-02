@@ -30,7 +30,7 @@ Develop this as a small prerequisite, separately from publication mechanics. Ref
 - Current explicit exports include selected calculated results; an older save/load design incorrectly
   said all calculated values were omitted. That documentation is corrected in the sharing review batch.
 - Version matching checks the e-footprint version, not a full dependency/data fingerprint.
-- Existing library roadmap item: [Upgrade-time drift visualization](../../../../e-footprint/specs/roadmap.md).
+- Existing library backlog topic: [Upgrade-time drift visualization](../../../../e-footprint/specs/backlog/upgrade-time-drift-visualization/README.md).
   It suggests persisting a compact comparison summary if needed, not historical timeseries by default.
   The requested graph overlay may need a different retention choice; assess this during specification.
 
