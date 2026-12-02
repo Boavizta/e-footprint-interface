@@ -769,6 +769,8 @@ export interface Plan {
   /** What one piece lost and another gained, word for word, since the approval: the same thing is planned, by
    *  another piece and maybe in another lot. It asks no reason and no answer. */
   moves: PlanMove[];
+  /** Pending places with unchanged ids and behavior, now at different source locations. No approval is needed. */
+  relocations: PlanRelocation[];
   /** The reviewer's answers on file, by item key (`reviewItems`); an answer whose key names no item is of an
    *  earlier wording. */
   feedback: PlanFeedback;
@@ -828,6 +830,13 @@ export interface PlanMove {
   text: string;
   from: string;
   to: string;
+}
+
+export interface PlanRelocation {
+  piece: string;
+  place: string;
+  before: string;
+  after: string;
 }
 
 /** One line of a delta: `+` in the plan now and not approved, `−` approved and no longer in the plan. */
@@ -1034,12 +1043,12 @@ const CLOSER: Partial<Record<Marker, string>> = { '<!--': '-->', '/*': '*/' };
 /** Comment lines a tag's text may run over. */
 const MAX_TEXT_LINES = 6;
 
-/** What a comment site stands on: what the first line under it that is not a comment opens, as the stack's
- *  title reader has it. Two comments stacked on one test stand on that test, both of them. */
+/** Bind through blank/comment lines to a declaration, including inside its decorator header.
+ *  An intervening statement still stops the binding. */
 function standUnder(markers: readonly Marker[], lines: string[], from: number, stands: Stand[]): Stand | null {
   let k = from;
-  while (k < lines.length && markers.some((m) => lines[k].trimStart().startsWith(m))) k += 1;
-  return stands.find((s) => s.line === k + 1) ?? null;
+  while (k < lines.length && (lines[k].trim() === '' || markers.some((m) => lines[k].trimStart().startsWith(m)))) k += 1;
+  return stands.find((s) => s.line <= k + 1 && k + 1 <= (s.definitionLine ?? s.line)) ?? null;
 }
 
 /** Every `@planned <feature>#<slug> <text>` comment of one file, and every `@planned.remove` one. A tag may name
@@ -1783,7 +1792,8 @@ export function filesNamed(snapshot: PlanSnapshot): Set<string> {
  * What the commits made since the approval did beyond the plan, or did not do, as lines by piece:
  *
  *  - a test deleted with nothing planned on it, and a file of the product's code that no place of the plan
- *    names (`named`: the approved plan's and the plan's as it stands) — under the first piece the commit names;
+ *    names (`named`: the approved plan's and the plan's as it stands) — under the first piece the commit names.
+ *    A file is reported once, at its first commit, so later refreshes do not ask another piece to explain it;
  *  - a place the approval held and the code no longer holds, in a file the piece's commits touched, where
  *    nothing was written: its planned line was taken off and that is all. The approval holds the clause, git
  *    what was written: neither alone tells a place built from a place dropped. A place in a function is read
@@ -1801,6 +1811,7 @@ export function filesNamed(snapshot: PlanSnapshot): Set<string> {
  */
 export function unplannedLines(commits: PieceCommit[], named: ReadonlySet<string>, layout: Layout, pieces: PlanPiece[] = [], gained: FeatureDocs['gained'] = undefined): Map<string, string[]> {
   const out = new Map<string, string[]>();
+  const reportedFiles = new Set<string>();
   const add = (slug: string, line: string) => {
     const lines = out.get(slug) ?? [];
     if (!lines.includes(line)) out.set(slug, [...lines, line]);
@@ -1808,7 +1819,10 @@ export function unplannedLines(commits: PieceCommit[], named: ReadonlySet<string
   for (const c of commits) {
     if (!c.sinceApproval || c.pieces.length === 0) continue;
     for (const d of c.deleted) add(c.pieces[0], `test ${d.file} — deleted, and the plan removed no such test: ${d.title}`);
-    for (const f of c.files) if (layout.isProduct(f.file) && !named.has(f.file)) add(c.pieces[0], `file ${f.file} — ${f.line === null ? 'deleted' : 'changed'}, and no place of the plan names it`);
+    for (const f of c.files) if (layout.isProduct(f.file) && !named.has(f.file) && !reportedFiles.has(f.file)) {
+      reportedFiles.add(f.file);
+      add(c.pieces[0], `file ${f.file} — ${f.line === null ? 'deleted' : 'changed'}, and no place of the plan names it`);
+    }
   }
   for (const piece of pieces) {
     const since = piece.commits.filter((c) => c.sinceApproval);
@@ -2098,8 +2112,8 @@ export function assemblePlans(input: PlanInput): Plan[] {
     for (const t of input.todos.filter((x) => x.feature === feature).sort(byPlace)) pieceOf(t.slug).todos.push(t);
 
     // Once a delivery is approved the plan is being implemented: a site or a comment the approval held and that
-    // is gone became code, and the piece keeps its line as built — unless its place still holds a planned line
-    // (it was reworded) or another piece now holds the line (it moved). A piece all built is still a piece.
+    // is gone became code, and the piece keeps its line as built — unless its id still has a planned call
+    // (possibly relocated or reworded), its unnamed location is still planned, or another piece holds the line.
     const approved = docs.approved ?? null;
     const approvedPieces = (approved?.baseline.units ?? []).filter((u) => u.kind === 'piece');
     const implementing = approved !== null && approved.baseline.units.some((u) => u.kind === 'delivery');
@@ -2116,11 +2130,19 @@ export function assemblePlans(input: PlanInput): Plan[] {
       for (const piece of bySlug.values()) for (const line of [...piece.sites.map(siteLineOf), ...piece.statics.map(commentLineOf)]) heldBy.set(line, piece.slug);
       for (const unit of approvedPieces) {
         const piece = pieceOf(unit.name.slice(1));
-        const went = (facet: 'sites' | 'comments', held: string[]) => {
+        const went = (facet: 'sites' | 'comments', held: string[], before = unit.facets[facet] ?? []) => {
           const places = new Set(held.map((text) => placeOfLine({ facet, sign: '+', text })));
-          return linesOver(unit.facets[facet] ?? [], held).filter((text) => !places.has(placeOfLine({ facet, sign: '−', text })) && (heldBy.get(text) ?? piece.slug) === piece.slug);
+          return linesOver(before, held).filter((text) => !places.has(placeOfLine({ facet, sign: '−', text })) && (heldBy.get(text) ?? piece.slug) === piece.slug);
         };
-        piece.built = { sites: went('sites', piece.sites.map(siteLineOf)), comments: went('comments', piece.statics.map(commentLineOf)) };
+        // A pending id owns its approved place even when its location or clause has changed.
+        // Match ids first; only declarations without an approved id use location-based matching.
+        const pendingIds = new Set(piece.sites.map((s) => s.place));
+        const heldById = Object.entries(piece.ids).filter(([id]) => pendingIds.has(id)).map(([, line]) => line);
+        const unmatched = piece.sites.filter((s) => s.place === undefined || piece.ids[s.place] === undefined);
+        piece.built = {
+          sites: went('sites', unmatched.map(siteLineOf), linesOver(unit.facets.sites ?? [], heldById)),
+          comments: went('comments', piece.statics.map(commentLineOf)),
+        };
         piece.lands = builtLandings(piece, narratives);
       }
     }
@@ -2180,7 +2202,26 @@ export function assemblePlans(input: PlanInput): Plan[] {
       const bug = under ? doc?.sections.find((x) => x.bug && x.anchor === under) : undefined;
       return bug ? unitNameOf(bug) : null;
     };
-    const diffed = approved ? diffSnapshots(approved.baseline, snapshot, explained, bugOf, input.layout) : null;
+    const relocations: PlanRelocation[] = pieces.flatMap((piece) => piece.sites.flatMap((site) => {
+      const before = site.place === undefined ? undefined : piece.ids[site.place];
+      const after = siteLineOf(site);
+      const was = before === undefined ? null : builtPlaceOf(before);
+      const now = builtPlaceOf(after);
+      return before !== undefined && before !== after && was && now && was.change === now.change && was.clause === now.clause
+        ? [{ piece: `#${piece.slug}`, place: site.place!, before, after }] : [];
+    }));
+    // Keep current locations in the snapshot for the next approval; ignore only unchanged relocations
+    // while comparing it to the existing approval. The relocations are displayed separately.
+    const comparison = { units: snapshot.units.map((unit) => {
+      if (unit.kind !== 'piece') return unit;
+      const remaining = relocations.filter((r) => r.piece === unit.name);
+      const sites = (unit.facets.sites ?? []).map((line) => {
+        const at = remaining.findIndex((r) => r.after === line);
+        return at < 0 ? line : remaining.splice(at, 1)[0].before;
+      });
+      return { ...unit, facets: { ...unit.facets, sites } };
+    }) };
+    const diffed = approved ? diffSnapshots(approved.baseline, comparison, explained, bugOf, input.layout) : null;
     // What the commits made since the approval did beyond the plan joins the delta of the piece each names.
     if (diffed && implementing) {
       for (const [slug, lines] of unplannedLines(commits, new Set([...filesNamed(approved!.baseline), ...filesNamed(snapshot)]), input.layout, [...bySlug.values()], docs.gained)) {
@@ -2210,6 +2251,7 @@ export function assemblePlans(input: PlanInput): Plan[] {
       approved: approved ? { file: approved.file, base: approved.baseline.base, approvedOn: approved.baseline.approvedOn } : null,
       delta: diffed?.delta ?? null,
       moves: diffed?.moves ?? [],
+      relocations,
       feedback: docs.feedback ?? {},
       unknownLotPieces: doc ? doc.lots.flatMap((l) => l.pieces.filter((slug) => !known(slug)).map((slug) => ({ slug, lot: l.slug, line: l.line }))) : [],
       pointers,
@@ -2394,6 +2436,7 @@ export function findings(plan: Plan, archive = false): { failures: string[]; inf
     // A place that is code keeps a call: the commit that took its `planned` off wrote it. So does the place a
     // comment named: the commit that took the comment off wrote the call in the code it announced.
     for (const [place, line] of Object.entries(piece.ids)) {
+      if (piece.sites.some((site) => site.place === place)) continue;
       if (!isBuilt(piece, line) || piece.marks.some((mark) => mark.place === place)) continue;
       const read = builtPlaceOf(line);
       const where = read ? (read.change === 'removed' ? null : `${read.file} in ${read.fn}`) : piece.built.comments.includes(line) ? fileOfComment(line) : null;

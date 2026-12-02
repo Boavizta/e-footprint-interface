@@ -213,6 +213,10 @@ source by the test.
   should see a value of its own for, a list of names. It is the source's alone: a bug shows there
   where two crossings of a test saw the same values for them, which the tools tell from the
   watches, and no story holds it.
+  A pending place's identity is its feature, piece and place id. Moving it to another file or
+  enclosing function leaves it pending. When its change kind, sentence, expectations and distinct
+  keys are unchanged, the tools show a relocation without asking for a plan-change explanation.
+  The next approval records its current location; the existing approval is never rewritten.
 - An `arrival` site adds `"arrival"`, its name, and its sentence is a literal. A `step` site may
   add `"after": { "arrivals": ["<name>", …], "via": "…" }` (§ 1, "Arrivals").
 - A site of a template has `"fn": "(template)"`, in a story too, and its file lists nothing but
@@ -238,7 +242,7 @@ a commit. The answer:
 | Field | Holds |
 |---|---|
 | `tests` | Every test in file order: `{ title, line, column, planned }`. `planned` is a test declared with no body: `it.todo` in vitest, a function under a marker that carries the title in pytest. `reproduction: true` is added for a written test declared to fail today, for a bug to fix. `body` is optional: a short hash of a written test's own lines, its declaration left out, so that it is the same once a reproduction is declared a test like another. An approval holds it for each reproduction, and the check lists one edited since. `helpers` is optional too: what such a test rests on in its own file, `[{ name, hash }]`, a fixture it asks for, a function it calls or a constant it reads, each with a short hash of its lines. The approval holds them beside `body`, and the check lists a helper edited under a test whose own lines did not move |
-| `stands` | For each line that opens a test, a group of tests or a declaration: `{ line, label, test }`. A `@planned` comment right above that line stands on it. `label` is what the pages print; `test` is the title when the line opens one test |
+| `stands` | For each declaration that opens a test, a group of tests or another declaration: `{ line, label, test }`. `line` is its opening line; optional `definitionLine` ends its decorator header. A `@planned` comment binds across blank/comment lines and from within that header, stopping at intervening statements. `label` is what the pages print; `test` is the title when the declaration opens one test |
 | `journeyCases` | The cases a feature will add to a journey, declared in a journey test: `{ feature, journey, screen, title, line, column }` |
 
 A test of a plan carries its piece in its title, planned or written:

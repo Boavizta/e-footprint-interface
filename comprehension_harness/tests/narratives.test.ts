@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { config } from '../config';
 import { JsonSource, checkSourceIndex } from '../json-source';
 import { arrivalIssues, arrivalLinks, arrivalOrderIssues, deriveNarratives, derivePlans, renderNarrativePage } from '../render';
 import { SourceIndex } from '../source-index';
@@ -153,7 +154,7 @@ describe('step revisits', () => {
     const { index, canonical } = example(false);
     const event = canonical.hits.find((h) => h.kind === 'event' && h.phase === 'call')!;
     const charge = canonical.hits.find((h) => h.site.fn === 'charge' && h.phase === 'call')!;
-    const host = { file: 'model_builder/example.py', line: 12, column: 1, fn: 'submit' };
+    const host = { file: join(config.source.app[0], 'example.py'), line: 12, column: 1, fn: 'submit' };
     const saved = { ...host, line: 26, fn: 'save' };
     canonical.hits = [event, { ...charge, stack: [host] }, { ...charge, stack: [host] }, { ...event }, { ...charge, stack: [saved] }];
     const narratives = deriveNarratives([canonical], index);
