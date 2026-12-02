@@ -50,7 +50,8 @@ poetry run python manage.py migrate
 poetry run python manage.py runserver         # http://localhost:8000
 
 # Tests
-poetry run pytest --ignore=tests/e2e         # unit + integration, and the comprehension stack's own tests
+poetry run pytest --ignore=tests/e2e         # unit + integration
+poetry run pytest comprehension_harness/python/tests  # the comprehension stack's own tests, when it changes
 poetry run pytest tests/e2e -n 4             # E2E (requires running server)
 poetry run pytest tests/e2e/journeys         # the journeys, on their own server; then npm run journey:render
 npm run jest                                 # JS unit tests

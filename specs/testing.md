@@ -155,8 +155,8 @@ crosses no call costs nothing. `npx tsx comprehension_harness/render.ts --check`
 to its form: every step after a cause, every sentence within its budget, every symbol it names
 found. How each declaration is spelled: `.agents/repository.md` § "The stack".
 
-The stack's own tests are `comprehension_harness/python/tests/`, collected by a bare `pytest` run
-(`testpaths`) and by CI. They run its commands as the tools do, on small projects written to a
+The stack's own tests are `comprehension_harness/python/tests/`, run by CI and by hand when the
+stack or `model_builder/narrate.py` changes; a bare `pytest` run leaves them out (`testpaths`). They run its commands as the tools do, on small projects written to a
 temporary folder. Four of them hold what production relies on: the calls do nothing and never call
 a watch where no collector is installed; their module imports the standard library alone;
 `model_builder/narrate.py` is a copy of the reference these two are held on,

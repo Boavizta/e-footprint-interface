@@ -68,12 +68,12 @@ ported; a bug batch is planned in pieces too (`bug-fixes`, `bug-fixes-plan`).
 | The approval, on the reviewer's word only | `npx tsx comprehension_harness/render.ts --approve <feature>` |
 | The archive gate | `npx tsx comprehension_harness/render.ts --check --archive <feature>` |
 | The strip of an archive, once the gate passes | `npx tsx comprehension_harness/render.ts --strip <feature>`, with `--dry-run` to list what it would take off and write nothing. It edits files under the product folders and `tests/`, and § "Gates" says what runs after it |
-| The Python tests that need no browser | `poetry run pytest --ignore=tests/e2e` (`tests/` and the stack's own tests, by `testpaths`) |
+| The Python tests that need no browser | `poetry run pytest --ignore=tests/e2e` (`tests/`, by `testpaths`) |
 | The tests of what changed | `poetry run pytest <test files>` |
 | The browser tests | `poetry run pytest tests/e2e -n 4`, against `poetry run python manage.py runserver` on `http://localhost:8000`, or on the address `--base-url` names: `specs/testing.md` § "Running tests" says how a run uses another port, and how an agent checks that this application answers there before it runs the suite. `tests/e2e/test_ai_bootstrap.py` starts its own server and runs before the rest (`specs/testing.md` § "AI bootstrap browser harness"); the journeys under `tests/e2e/journeys/` are skipped by a parallel run |
 | The JavaScript tests | `npm run jest`; `npm run build:js:dev` first after an edit under `theme/static/scripts/` |
 | The comprehension tools' own tests | `npx vitest run comprehension_harness` |
-| The Python stack's tests | `poetry run pytest comprehension_harness/python/tests` |
+| The Python stack's tests, when the stack or `model_builder/narrate.py` changes | `poetry run pytest comprehension_harness/python/tests` |
 | The narrative tests | `poetry run pytest tests/narratives` |
 | The comments-only check | `python3 scripts/check_comments_only.py`, with `--from <commit>` for another commit than `HEAD` and file names for those alone (§ "Narratives") |
 | The journeys, then their pages and the spec pages | `poetry run pytest tests/e2e/journeys`, in one process and with no server started apart, then `npm run journey:render`: `specs/design/journeys-generated/<journey>.html` and `specs/features/<feature>/spec.html` |

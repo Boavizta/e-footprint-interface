@@ -220,8 +220,8 @@ What the project writes to use it, the same in every project:
   `template_call` of its copy of the calls, with the template's file and the tag's line. The source
   index reads the tags `narrate`, `event`, `planned`, `evidence` and `built` in the `.html` files of the source
   folders. For Django it is some forty lines: `model_builder/templatetags/narrate.py` of the reference.
-- `comprehension_harness/python/tests` among the paths its pytest run collects. A run that collects from
-  the root takes them without a word, and leaves the tools' fixtures alone.
+- Its pytest run leaves `comprehension_harness/python/tests` out (`testpaths`): the stack's tests run
+  apart, when it changes. A run of `comprehension_harness` leaves the tools' fixtures alone.
 
 What a project writes to draw journeys, on top of that:
 
