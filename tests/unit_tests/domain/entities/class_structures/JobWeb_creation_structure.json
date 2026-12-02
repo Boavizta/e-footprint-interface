@@ -50,12 +50,12 @@
                         "value": "GPUJob"
                     },
                     {
-                        "label": "Video streaming job",
-                        "value": "VideoStreamingJob"
-                    },
-                    {
                         "label": "Gen AI video Job",
                         "value": "EcoLogitsVideoGenExternalAPIJob"
+                    },
+                    {
+                        "label": "Video streaming job",
+                        "value": "VideoStreamingJob"
                     }
                 ]
             }
@@ -475,183 +475,6 @@
         ]
     },
     {
-        "category": "VideoStreamingJob",
-        "header": "Video streaming job creation",
-        "fields": [
-            {
-                "web_id": "VideoStreamingJob_name",
-                "attr_name": "name",
-                "label": "name",
-                "tooltip": null,
-                "input_type": "str",
-                "default": "Video streaming job 1",
-                "simplified_eligible": false
-            },
-            {
-                "web_id": "VideoStreamingJob_resolution",
-                "attr_name": "resolution",
-                "label": "resolution",
-                "tooltip": "Display resolution as a label like \"1080p (1920 x 1080)\". The pixel count is parsed from the label and used to estimate the dynamic bitrate.",
-                "metadata": {
-                    "confidence": null,
-                    "comment": null,
-                    "source": {
-                        "id": "hypothesis",
-                        "name": "e-footprint hypothesis",
-                        "link": null
-                    },
-                    "available_sources": []
-                },
-                "default": "1080p (1920 x 1080)",
-                "input_type": "select_str_input",
-                "selected": "1080p (1920 x 1080)",
-                "options": [
-                    {
-                        "label": "480p (640 x 480)",
-                        "value": "480p (640 x 480)"
-                    },
-                    {
-                        "label": "720p (1280 x 720)",
-                        "value": "720p (1280 x 720)"
-                    },
-                    {
-                        "label": "1080p (1920 x 1080)",
-                        "value": "1080p (1920 x 1080)"
-                    },
-                    {
-                        "label": "1440p (2560 x 1440)",
-                        "value": "1440p (2560 x 1440)"
-                    },
-                    {
-                        "label": "2K (2048 x 1080)",
-                        "value": "2K (2048 x 1080)"
-                    },
-                    {
-                        "label": "4K (3840 x 2160)",
-                        "value": "4K (3840 x 2160)"
-                    },
-                    {
-                        "label": "8K (7680 x 4320)",
-                        "value": "8K (7680 x 4320)"
-                    }
-                ],
-                "simplified_eligible": true,
-                "bookmark": {
-                    "dom_id": "bookmark-new-VideoStreamingJob_resolution",
-                    "input_id": "VideoStreamingJob_resolution",
-                    "provisional_owner": "object",
-                    "attribute": "resolution",
-                    "setting": {
-                        "included": false,
-                        "help": ""
-                    },
-                    "required_by": null
-                }
-            },
-            {
-                "web_id": "VideoStreamingJob_video_duration",
-                "attr_name": "video_duration",
-                "label": "video duration",
-                "tooltip": "Duration of one streaming session, used as the request duration. Must be strictly positive.",
-                "metadata": {
-                    "confidence": null,
-                    "comment": null,
-                    "source": {
-                        "id": "hypothesis",
-                        "name": "e-footprint hypothesis",
-                        "link": null
-                    },
-                    "available_sources": []
-                },
-                "input_type": "explainable_quantity",
-                "unit": "h",
-                "default": "1",
-                "can_be_negative": false,
-                "step": "0.1",
-                "simplified_eligible": true,
-                "bookmark": {
-                    "dom_id": "bookmark-new-VideoStreamingJob_video_duration",
-                    "input_id": "VideoStreamingJob_video_duration",
-                    "provisional_owner": "object",
-                    "attribute": "video_duration",
-                    "setting": {
-                        "included": false,
-                        "help": ""
-                    },
-                    "required_by": null
-                }
-            },
-            {
-                "web_id": "VideoStreamingJob_data_stored",
-                "attr_name": "data_stored",
-                "label": "data stored",
-                "tooltip": "Net change in stored data per session. Usually 0 for streamed video.",
-                "metadata": {
-                    "confidence": null,
-                    "comment": null,
-                    "source": {
-                        "id": "hypothesis",
-                        "name": "e-footprint hypothesis",
-                        "link": null
-                    },
-                    "available_sources": []
-                },
-                "input_type": "explainable_quantity",
-                "unit": "MB_stored",
-                "default": "0",
-                "can_be_negative": false,
-                "step": "1",
-                "simplified_eligible": true,
-                "bookmark": {
-                    "dom_id": "bookmark-new-VideoStreamingJob_data_stored",
-                    "input_id": "VideoStreamingJob_data_stored",
-                    "provisional_owner": "object",
-                    "attribute": "data_stored",
-                    "setting": {
-                        "included": false,
-                        "help": ""
-                    },
-                    "required_by": null
-                }
-            }
-        ],
-        "advanced_fields": [
-            {
-                "web_id": "VideoStreamingJob_refresh_rate",
-                "attr_name": "refresh_rate",
-                "label": "refresh rate",
-                "tooltip": "Frames-per-second rate of the stream. Higher refresh rates increase the bitrate proportionally.",
-                "metadata": {
-                    "confidence": null,
-                    "comment": null,
-                    "source": {
-                        "id": "hypothesis",
-                        "name": "e-footprint hypothesis",
-                        "link": null
-                    },
-                    "available_sources": []
-                },
-                "input_type": "explainable_quantity",
-                "unit": "1/s",
-                "default": "30",
-                "can_be_negative": false,
-                "step": "0.1",
-                "simplified_eligible": true,
-                "bookmark": {
-                    "dom_id": "bookmark-new-VideoStreamingJob_refresh_rate",
-                    "input_id": "VideoStreamingJob_refresh_rate",
-                    "provisional_owner": "object",
-                    "attribute": "refresh_rate",
-                    "setting": {
-                        "included": false,
-                        "help": ""
-                    },
-                    "required_by": null
-                }
-            }
-        ]
-    },
-    {
         "category": "EcoLogitsVideoGenExternalAPIJob",
         "header": "Gen AI video Job creation",
         "fields": [
@@ -750,5 +573,182 @@
             }
         ],
         "advanced_fields": []
+    },
+    {
+        "category": "VideoStreamingJob",
+        "header": "Video streaming job creation",
+        "fields": [
+            {
+                "web_id": "VideoStreamingJob_name",
+                "attr_name": "name",
+                "label": "name",
+                "tooltip": null,
+                "input_type": "str",
+                "default": "Video streaming job 1",
+                "simplified_eligible": false
+            },
+            {
+                "web_id": "VideoStreamingJob_resolution",
+                "attr_name": "resolution",
+                "label": "resolution",
+                "tooltip": "Display resolution as a label like \"1080p (1920 x 1080)\". The pixel count is parsed from the label and used to estimate the dynamic bitrate.",
+                "metadata": {
+                    "confidence": null,
+                    "comment": null,
+                    "source": {
+                        "id": "hypothesis",
+                        "name": "e-footprint hypothesis",
+                        "link": null
+                    },
+                    "available_sources": []
+                },
+                "default": "1080p (1920 x 1080)",
+                "input_type": "select_str_input",
+                "selected": "1080p (1920 x 1080)",
+                "options": [
+                    {
+                        "label": "480p (640 x 480)",
+                        "value": "480p (640 x 480)"
+                    },
+                    {
+                        "label": "720p (1280 x 720)",
+                        "value": "720p (1280 x 720)"
+                    },
+                    {
+                        "label": "1080p (1920 x 1080)",
+                        "value": "1080p (1920 x 1080)"
+                    },
+                    {
+                        "label": "1440p (2560 x 1440)",
+                        "value": "1440p (2560 x 1440)"
+                    },
+                    {
+                        "label": "2K (2048 x 1080)",
+                        "value": "2K (2048 x 1080)"
+                    },
+                    {
+                        "label": "4K (3840 x 2160)",
+                        "value": "4K (3840 x 2160)"
+                    },
+                    {
+                        "label": "8K (7680 x 4320)",
+                        "value": "8K (7680 x 4320)"
+                    }
+                ],
+                "simplified_eligible": true,
+                "bookmark": {
+                    "dom_id": "bookmark-new-VideoStreamingJob_resolution",
+                    "input_id": "VideoStreamingJob_resolution",
+                    "provisional_owner": "object",
+                    "attribute": "resolution",
+                    "setting": {
+                        "included": false,
+                        "help": ""
+                    },
+                    "required_by": null
+                }
+            },
+            {
+                "web_id": "VideoStreamingJob_video_duration",
+                "attr_name": "video_duration",
+                "label": "video duration",
+                "tooltip": "Duration of one streaming session, used as the request duration. Must be strictly positive.",
+                "metadata": {
+                    "confidence": null,
+                    "comment": null,
+                    "source": {
+                        "id": "hypothesis",
+                        "name": "e-footprint hypothesis",
+                        "link": null
+                    },
+                    "available_sources": []
+                },
+                "input_type": "explainable_quantity",
+                "unit": "h",
+                "default": "1",
+                "can_be_negative": false,
+                "step": "0.01",
+                "simplified_eligible": true,
+                "bookmark": {
+                    "dom_id": "bookmark-new-VideoStreamingJob_video_duration",
+                    "input_id": "VideoStreamingJob_video_duration",
+                    "provisional_owner": "object",
+                    "attribute": "video_duration",
+                    "setting": {
+                        "included": false,
+                        "help": ""
+                    },
+                    "required_by": null
+                }
+            },
+            {
+                "web_id": "VideoStreamingJob_data_stored",
+                "attr_name": "data_stored",
+                "label": "data stored",
+                "tooltip": "Net change in stored data per session. Usually 0 for streamed video.",
+                "metadata": {
+                    "confidence": null,
+                    "comment": null,
+                    "source": {
+                        "id": "hypothesis",
+                        "name": "e-footprint hypothesis",
+                        "link": null
+                    },
+                    "available_sources": []
+                },
+                "input_type": "explainable_quantity",
+                "unit": "MB_stored",
+                "default": "0",
+                "can_be_negative": false,
+                "step": "1",
+                "simplified_eligible": true,
+                "bookmark": {
+                    "dom_id": "bookmark-new-VideoStreamingJob_data_stored",
+                    "input_id": "VideoStreamingJob_data_stored",
+                    "provisional_owner": "object",
+                    "attribute": "data_stored",
+                    "setting": {
+                        "included": false,
+                        "help": ""
+                    },
+                    "required_by": null
+                }
+            }
+        ],
+        "advanced_fields": [
+            {
+                "web_id": "VideoStreamingJob_refresh_rate",
+                "attr_name": "refresh_rate",
+                "label": "refresh rate",
+                "tooltip": "Frames-per-second rate of the stream. Higher refresh rates increase the bitrate proportionally.",
+                "metadata": {
+                    "confidence": null,
+                    "comment": null,
+                    "source": {
+                        "id": "hypothesis",
+                        "name": "e-footprint hypothesis",
+                        "link": null
+                    },
+                    "available_sources": []
+                },
+                "input_type": "explainable_quantity",
+                "unit": "1/s",
+                "default": "30",
+                "can_be_negative": false,
+                "step": "0.1",
+                "simplified_eligible": true,
+                "bookmark": {
+                    "dom_id": "bookmark-new-VideoStreamingJob_refresh_rate",
+                    "input_id": "VideoStreamingJob_refresh_rate",
+                    "provisional_owner": "object",
+                    "attribute": "refresh_rate",
+                    "setting": {
+                        "included": false,
+                        "help": ""
+                    },
+                    "required_by": null
+                }
+            }
+        ]
     }
 ]
