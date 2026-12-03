@@ -61,6 +61,7 @@
       "comprehension_harness/tests/json-titles.test.ts",
       "comprehension_harness/tests/layout.ts",
       "comprehension_harness/tests/plan.test.ts",
+      "comprehension_harness/tests/python-annotations.test.ts",
       "comprehension_harness/tests/review-answers.test.ts",
       "comprehension_harness/tests/serve.test.ts",
       "comprehension_harness/tests/titles.ts",
