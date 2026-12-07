@@ -44,7 +44,12 @@ class TestStartModelingFromHome:
         builder.start_modeling_from_home()
         expect(journey_card).to_be_visible()
         expect(builder.example_picker).to_have_count(0)
-        screen(page, "returning-canvas", why="Start modeling leads straight back to the populated canvas today.")
+        screen(page, "returning-canvas", why="Start modeling leads straight back to the populated canvas today.",
+               planned={
+                   "feature": "library-owned-examples",
+                   "mockup": "specs/features/library-owned-examples/mockups/returning-canvas.html",
+                   "what": "Start modeling opens the picker over the active model. Closing it reveals that model.",
+               })
 
     @planned_case("library-owned-examples", "example-picker",
                   "Scratch, file and prompt when available appear ahead of the examples")
@@ -56,7 +61,7 @@ class TestStartModelingFromHome:
     def test_library_examples_and_guides_are_visible(self):
         pass
 
-    @planned_case("library-owned-examples", "example-picker",
+    @planned_case("library-owned-examples", "returning-canvas",
                   "Start modeling reopens the picker and closing it reveals the existing model")
     def test_returning_home_reopens_picker_over_existing_model(self):
         pass
