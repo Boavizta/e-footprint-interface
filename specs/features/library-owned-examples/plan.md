@@ -30,11 +30,11 @@ Use the normal builder view so expired slots are reconciled and recovery still w
 
 Kind: refactoring
 
-Keep catalogue ownership and entry-point responsibilities on the onboarding architecture page and link the existing home-page journey for the screen flow.
+Replace the onboarding walkthrough with a short architecture reference.
 
-The journey already records entering the builder, loading an example, and returning from the home page. The architecture page owns the boundary between the library catalogue, the presenter, and session loading.
+Keep library catalogue ownership, the shared scenario ID behind multiple guides, and why the documentation deep link can replace the active model on a GET. Keep a brief pointer to the server-owned tour copy and the rules for automatic start and manual replay.
 
-To confirm: **Use the recorded journey for the home-page picker flow.** The alternative is to edit the walkthrough on the architecture page by hand.
+Confirmed: **Link [Start modeling from home](../../design/journeys-generated/start-modeling-from-home.html) for the picker walkthrough.**
 
 ## Library dependency
 

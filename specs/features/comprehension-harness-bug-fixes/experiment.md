@@ -111,6 +111,15 @@ fixed as the second round is, in one run.
 The order follows what each bug probes and can change after any of them. Task 10 depends on
 Task 9; Task 13 follows Task 16.
 
+## Introductory journey after JavaScript support
+
+Once browser journeys can link to JavaScript source steps, extend
+[Start modeling from home](../../design/journeys-generated/start-modeling-from-home.html)
+from the example picker through the loaded model, the first-run guided tour, and the canvas ready
+to explore. Capture a couple of useful tour moments. Link the JavaScript steps that wait for the
+picker to close and start the tour once per browser. Keep returning to an existing model as a
+separate case.
+
 ## The primitives
 
 Built on Task 9, and stated for a reader in `specs/workflow-formats.md` § "A bug":
