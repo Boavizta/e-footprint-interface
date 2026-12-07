@@ -256,21 +256,6 @@
   .herocards { display: flex; gap: .4rem; margin-top: .7rem; }
   .herocard { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: .4rem; font-size: .5rem; color: var(--muted); text-align: left; }
   .herocard b { display: block; color: var(--ink); font-size: .55rem; margin-bottom: .12rem; }
-  /* example picker overlay */
-  .picker { position: absolute; inset: 0; background: rgba(17,25,40,.35); display: flex; align-items: flex-start; justify-content: center; padding: .6rem; overflow: auto; }
-  .pwrap { background: #fff; border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.25); width: 100%; padding: .7rem .75rem; }
-  .pwrap .ph { display: flex; align-items: center; gap: .4rem; }
-  .pwrap .ph b { font-size: .82rem; color: var(--ink); } .pwrap .ph .x { margin-left: auto; color: var(--faint); }
-  .pwrap .psub { font-size: .58rem; color: var(--faint); margin: .12rem 0 .5rem; }
-  .pgh { font-size: .54rem; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); font-weight: 700; margin: .45rem 0 .25rem; }
-  .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
-  .pcardx { border: 1px solid var(--g300); border-radius: 9px; padding: .42rem .48rem; background: #fff; }
-  .pcardx.dash { border-style: dashed; }
-  .pcardx .pn { font-size: .62rem; font-weight: 600; color: var(--ink); }
-  .pcardx .pd { font-size: .5rem; color: var(--muted); margin: .12rem 0 .22rem; line-height: 1.4; }
-  .pchips { display: flex; flex-wrap: wrap; gap: .2rem; }
-  .pchip { font-size: .46rem; border: 1px solid var(--g200); border-radius: 999px; padding: .03rem .32rem; color: var(--faint); }
-  .pguide { font-size: .48rem; color: var(--primary); margin-top: .25rem; }
   /* guided tour coachmark */
   .tourpop { position: absolute; background: #fff; border-radius: 9px; box-shadow: 0 12px 30px rgba(0,0,0,.3); padding: .45rem .55rem; width: 13.5rem; z-index: 7; border: 1px solid var(--g200); }
   .tourpop .tt { font-size: .62rem; font-weight: 700; color: var(--ink); }
@@ -300,10 +285,9 @@
   help one click away at every step. Success isn't "they reached the builder" — it's <b>knowing where to begin</b>: the tour says
   <em>start in the middle, with a usage journey</em>, the canvas steers them there by <b>disabling what isn't ready yet</b>, and
   every concept has a help drawer behind a <b>?</b>.</p>
-<p class="note">Faithful to the deployed app. Draws from <code>home.html</code>, the first-run <b>example picker</b>
+<p class="note">Draws from <code>home.html</code>, the first-run <b>example picker</b>
   (<code>onboarding/template_picker.html</code>), the canvas, the driver.js <b>guided tour</b> (<code>tour_steps.py</code> +
-  <code>tour.js</code>) and the <b>help drawer</b>. Note: "how-to guides" are <b>not</b> a separate picker category — they attach to
-  example cards. Code-level pointers are collected for agents in <a href="#pointers">Implementation pointers</a> at the foot.</p>
+  <code>tour.js</code>) and the <b>help drawer</b>. See <a href="#pointers">Implementation pointers</a> for code references.</p>
 
 <!-- ============ PHASE A — HOME → A STARTING POINT ============ -->
 <div class="phase">
@@ -345,40 +329,16 @@
 <!-- screen 2 — example picker -->
 <div class="screen">
   <div class="mock-col">
-    <div class="win">
-      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="url">e-footprint.boavizta.org/model_builder/</span></div>
-      <div class="stage" style="min-height:330px">
-        <div class="canvas dim" style="min-height:330px"><div class="col"></div><div class="col"></div><div class="col"></div></div>
-        <div class="picker">
-          <div class="pwrap">
-            <div class="ph"><b>Welcome to e-footprint</b><span class="x">×</span></div>
-            <div class="psub">Pick a starting point. You can change everything once it loads.</div>
-            <div class="pgh">Examples</div>
-            <div class="pgrid">
-              <div class="pcardx"><div class="pn">🛒 Classical e-commerce</div><div class="pd">A shopping journey served by a web app server calling a database server.</div><div class="pchips"><span class="pchip">Web service</span><span class="pchip">Cloud server</span><span class="pchip">Database</span></div><div class="pguide">How to model a database ↗</div></div>
-              <div class="pcardx"><div class="pn">🤖 AI chatbot</div><div class="pd">A chatbot routing simple and complex prompts to small and large LLM APIs.</div><div class="pchips"><span class="pchip">Web service</span><span class="pchip">LLM inference</span><span class="pchip">ExternalAPI</span></div></div>
-              <div class="pcardx"><div class="pn">📟 Industrial IoT</div><div class="pd">Factory sensors send readings to a server; analysts review it on a dashboard.</div><div class="pchips"><span class="pchip">Connected sensors</span><span class="pchip">Sensor uploads</span><span class="pchip">Analysis dashboard</span></div></div>
-              <div class="pcardx"><div class="pn">Machine learning workflow</div><div class="pd">Training on a GPUServer plus recurrent inference jobs.</div><div class="pguide">How to model a machine learning workflow ↗</div></div>
-            </div>
-            <div class="pgh">Or</div>
-            <div class="pgrid">
-              <div class="pcardx dash"><div class="pn">＋ Start from scratch</div><div class="pd">An empty modeling. We'll show you where to begin.</div></div>
-              <div class="pcardx dash"><div class="pn">↥ Load a json file</div><div class="pd">Open an existing modeling exported as .e-f.json.</div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="mock-help"><span class="lbl">On this screen</span><b>Start modeling</b> opens the <b>example picker</b> over the builder: <b>Welcome to e-footprint</b> · <em>"Pick a starting point. You can change everything once it loads."</em> Two groups — <b>Examples</b> (each with concept chips and how-to links) and <b>Or</b> (<b>Start from scratch</b> / <b>Load a json file</b>, both dashed).</div>
+    <div class="mock-help"><span class="lbl">Recorded screen</span><a href="../journeys-generated/start-modeling-from-home.html">Start modeling from home</a> shows the picker at the top, after scrolling, and over an existing model.</div>
   </div>
   <div class="info-col">
     <div class="step"><span class="n">2</span><h3>Pick a starting point</h3></div>
     <p><b>Start modeling</b> opens the picker over the active model. Closing with <b>×</b> reveals that model.
        An <b>example</b> opens a working model to learn from. <b>Start from scratch</b> opens an empty model, and
-       <b>Load a json file</b> opens the import panel.</p>
+       <b>Load a json file</b> opens the import panel. <b>Start from prompt</b> opens the AI bootstrap when it is available.</p>
     <div class="states">
       <div class="state"><span class="k">Direct builder entry</span><span class="v">Opening the builder URL directly shows the picker for an empty model. A populated model opens straight to its canvas.</span></div>
-      <div class="state"><span class="k">Two groups</span><span class="v"><b>Examples</b> (e-commerce, AI chatbot, Industrial IoT, ML workflow) and <b>Or</b> (scratch / upload). How-to guides aren't a third group — they ride on example cards as <em>"… ↗"</em> links.</span></div>
+      <div class="state"><span class="k">Two groups</span><span class="v"><b>Start your own model</b> appears above <b>Examples</b>. Each example links to the tutorials and how-tos that use its scenario.</span></div>
       <div class="state"><span class="k">Replace guard</span><span class="v">Choosing an example or starting from scratch over a populated model prompts <em>"This will replace your current modeling. Continue?"</em></span></div>
       <div class="state"><span class="k">Upload card</span><span class="v"><b>Load a json file</b> opens the <em>"Open a file"</em> side panel and dismisses the picker — see <a href="save-and-load.html">save-and-load</a>.</span></div>
     </div>
@@ -519,7 +479,7 @@
   <tr><th>Decision</th><th>Why / why-not-X</th></tr>
   <tr><td><b>Start modeling explicitly opens the picker. Direct builder entry uses the server-side emptiness check.</b></td><td>Returning users can discover the examples from home and continue their work by opening the builder directly or closing the picker.</td></tr>
   <tr><td><b>The picker is an overlay rendered into the canvas, not a separate page or a Bootstrap modal.</b></td><td>Picking re-renders the whole builder in place, so the modeling and chrome stay intact; closing just reveals the canvas. A separate page would add a navigation and a reload to the very first step.</td></tr>
-  <tr><td><b>How-to guides attach to example cards as links — they're not a third picker category.</b></td><td>A guide isn't a starting modeling; several guides can describe one scenario. Keeping them as per-card <em>"… ↗"</em> links avoids duplicating cards and keeps the picker to two clean groups.</td></tr>
+  <tr><td><b>Tutorials and how-tos appear as links on example cards.</b></td><td>Several guides can use the same scenario. Each scenario has one card.</td></tr>
   <tr><td><b>The tour auto-runs once, deferred until the picker is gone, and is non-blocking.</b></td><td>It must orient on a real canvas (never the bare picker), must never nag on return, and must not trap the user — overlay-click closes it and help stays reachable for its whole duration.</td></tr>
   <tr><td><b>Tour copy lives server-side, resolved through the one description provider.</b></td><td>Concept prose has a single source of truth shared with the help drawer and tooltips; nothing about a domain concept is duplicated in JavaScript to drift out of date.</td></tr>
   <tr><td><b>"Add usage journey" is never gated; "Add usage pattern" is gated until a journey exists.</b></td><td>The canvas itself teaches the recommended starting point — the tour's "start in the middle" — through disabled-instead-of-error, instead of relying on the user to read instructions.</td></tr>
@@ -535,7 +495,7 @@
       <dt>Home → entry (Phase A)</dt>
       <dd><code>e_footprint_interface/views.py::home</code> → <code>home.html</code>. <strong>Start modeling</strong> requests the builder with <code>show_picker=1</code> and pushes <code>/model_builder/</code> into browser history. The documentation deep link <code>/example/&lt;id&gt;/</code> loads the scenario and redirects to the builder.</dd>
       <dt>Picker (Phase A/B)</dt>
-      <dd><code>model_builder_main</code> seeds the scratch baseline for a new session and opens the picker for an empty model or the home-page action. Closing it reveals the active model. <code>render_model_builder</code> adds <code>example_picker_groups=build_picker_groups()</code> (<code>adapters/presenters/example_picker_presenter.py</code> over <code>domain/services/example_catalog_service.py</code>; <code>SCRATCH_ID</code> / <code>UPLOAD_ID</code>; intro registry <code>domain/reference_data/modeling_examples/introductory/registry.py</code>; how-to from library <code>list_how_to_examples()</code>). Template <code>onboarding/template_picker.html</code>; cards <code>hx-post load-example/&lt;id&gt;</code> → <code>#main-content-block</code> with <code>data-confirm-when-model-not-empty="This will replace your current model. Continue?"</code>; routes <code>load-example/</code>, <code>open-example-picker/</code>, <code>reset-model/</code> in <code>views_onboarding.py</code> / <code>views.py</code>.</dd>
+      <dd>See the <a href="../../architecture/onboarding.html#modeling-examples">library catalogue and loading routes</a> and the <a href="../journeys-generated/start-modeling-from-home.html">recorded picker journey</a>.</dd>
       <dt>Landing canvas (Phase B)</dt>
       <dd><code>components/model_canvas_content.html</code> (columns + <code>data-tour-target</code> on the active canvas), gating via <code>creation_constraints</code> + <code>constraint_messages.py</code>; toolbar <code>upload_download_reboot_model_tooltips.html</code>; scratch baseline name <em>My system</em> in <code>default_system_data.json</code>.</dd>
       <dt>Guided tour (Phase C)</dt>
@@ -543,13 +503,13 @@
       <dt>Help drawer (Phase D)</dt>
       <dd>Route <code>open-help-drawer/&lt;class&gt;/</code> → <code>views_help.open_help_drawer</code> → <code>help_drawer/{help_drawer_structure,class_help}.html</code> (sections "When to use" / "Common pitfalls" / "Interactions" + docs link; header "About {label}"). Content from <code>EFOOTPRINT_DESCRIPTION_PROVIDER</code> / <code>canvas_help_info.py</code>; the "?" in <code>components/add_object_button.html</code>; JS <code>help_drawer_utils.js</code> (<code>#helpDrawer</code> overlay, <code>data-action</code> dispatch). Help menu: <code>components/help_menu.html</code> (Replay tour / Open examples / Documentation).</dd>
       <dt>Scope clarifications</dt>
-      <dd>The picker has <b>two</b> groups (Examples, Or), not three — how-to guides are card links, not a category. The only "coachmarks" are the driver.js tour. The picker <b>×</b> reveals the active canvas. Mobile degrades the help tour step and falls back chrome anchors to the burger.</dd>
+      <dd>The picker’s <b>×</b> reveals the active canvas. On mobile the help tour step uses the menu in the toolbar.</dd>
     </dl>
   </div>
 </details>
 
 <footer>
-  Journey · onboarding (first run) · home → a canvas you can start on · faithful to the deployed app. Shares the canonical
+  Journey · onboarding (first run) · home → a canvas you can start on. Shares the canonical
   <code>&lt;style&gt;</code> toolkit from <a href="build-a-model.html">build-a-model</a> (see <a href="../journey-authoring.md">journey-authoring.md</a>).
   Hub: <a href="../index.html">design/index.html</a>.
 </footer>
