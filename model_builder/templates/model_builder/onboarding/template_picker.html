@@ -62,7 +62,11 @@ baseline. Closing the overlay just reveals the canvas behind it.
                             <div class="card-footer bg-transparent border-0 pt-0 px-3 pb-3 d-flex flex-column gap-1">
                                 {% for guide in entry.guides %}
                                 <a href="{{ guide.doc_url }}" target="_blank" rel="noopener noreferrer"
-                                   class="small text-decoration-none">{{ guide.name }} ↗</a>
+                                   class="small text-decoration-none">
+                                    {{ guide.name }}{% if guide.name == 'Tutorial' %}
+                                    <span class="visually-hidden"> for {{ entry.name }}</span>{% endif %}
+                                    <span aria-hidden="true">↗</span>
+                                </a>
                                 {% endfor %}
                             </div>
                             {% endif %}

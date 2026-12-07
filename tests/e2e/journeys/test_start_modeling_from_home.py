@@ -79,13 +79,17 @@ class TestStartModelingFromHome:
         builder.start_modeling_from_home()
 
         examples = builder.example_picker.locator("section").filter(has=page.get_by_role("heading", name="Examples"))
-        library_examples = list_introductory_examples() + list_how_to_examples()
+        introductory_examples = list_introductory_examples()
+        library_examples = introductory_examples + list_how_to_examples()
         expect(examples.locator("[data-example-id]")).to_have_count(len(library_examples))
         for example in library_examples:
             button = examples.locator(f'[data-example-id="{example.id}"]')
             expect(button).to_have_count(1)
             expect(button).to_contain_text(example.name)
             expect(button.locator("..").get_by_role("link").first).to_have_attribute("href", re.compile(r"^https?://"))
+        for example in introductory_examples:
+            if example.doc_path:
+                expect(examples.get_by_role("link", name=f"Tutorial for {example.name}", exact=True)).to_have_count(1)
         screen(page, "example-picker", why="Every example has a link to documentation for its scenario.")
 
     @titled("The last example can scroll into view while Close stays visible")
