@@ -10,7 +10,7 @@ A team keeps its reference servers and edge devices in an object library, built 
 
 - **Modeling actions** gains **Object library**, which opens a panel on the model's library.
 - The panel loads a library file. It lists the library's servers and edge devices by name and kind. An entry unfolds to its values, the storage or the components it comes with, and their sources, all read-only.
-- **Add to model** puts a copy of the entry on the canvas under its name, with its storage or its components. From there it is edited and deleted like an object created in a form.
+- **Add to model** puts a copy of the entry on the canvas under its name, with its storage or its components. From there it is edited and deleted like an object created in a form. The panel stays open, so that another entry can be added.
 - The library belongs to the model. Each model of a comparison has its own, and a new model starts with none.
 - Loading another library file replaces the model's library. What was added to the model stays.
 

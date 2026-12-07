@@ -23,5 +23,6 @@ the core, and starts from it.
 - Loading a library replaces the model's own. Once entries are edited in the interface, does a load still replace,
   and what warns the user about edits it discards?
 - Is adding a canvas object to the library enough for a first step, without an entry editor?
-- The session holds the model's file, library included, and each request reads it back
-  ([Runtime and recovery](../../architecture/runtime-and-recovery.html)). What does a large library cost there?
+- What does a large library cost in the session store, in memory and in what a request reads back
+  ([Runtime and recovery](../../architecture/runtime-and-recovery.html))? It depends on where
+  `object-library-picking` keeps the library: with the model's saved state, or apart from it.
