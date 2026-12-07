@@ -6,7 +6,7 @@ specify → plan → tasks → implement → archive stages in its own repositor
 
 | # | Spec | Repository | Status | Depends on |
 |---|------|-----------|--------|------------|
-| 1 | [Library modeling](../../../../e-footprint/specs/features/edge-networks/spec.html) · [draft plan](../../../../e-footprint/specs/features/edge-networks/plan.html) | `e-footprint` | Spec under review · 2026-11-02 | — |
+| 1 | [Library modeling](../../../../e-footprint/specs/backlog/edge-networks/spec.html) · [draft plan](../../../../e-footprint/specs/backlog/edge-networks/plan.html) | `e-footprint` | Spec under review · 2026-11-02 | — |
 | 2 | [Interface](spec.html) | `e-footprint-interface` | Spec under review · 2026-11-02 | Spec 1 shipped and published to PyPI; interface dependency bumped |
 
 ## Why two specs
@@ -20,14 +20,14 @@ rather than assumptions about it.
 
 ## Sequence
 
-1. **Library** (`e-footprint/specs/features/edge-networks/`): review `spec.html`, refine the draft `plan.html` in a
+1. **Library** (`e-footprint/specs/backlog/edge-networks/`): review `spec.html`, refine the draft `plan.html` in a
    fresh `spec-plan` session, then tasks and implementation. The draft plan suggests delivery runs A (technology
    table, interface component, messaging need, operator rows), B (lift the shared hardware-unit parent out of
    `EdgeDevice`), C (gateway, link guard, Sankey atoms), D (registration, docs, changelog).
 2. **Publish** the library to PyPI and bump the interface's `efootprint` dependency (constitution gate: PyPI
    dependency, not an editable path, before any commit reaches `main`). During co-development, shadow the local
    checkout as described in `INSTALL.md`.
-3. **Interface** (`specs/features/edge-networks/`): review `spec.html`, then `spec-plan` → `spec-tasks` →
+3. **Interface** (`specs/backlog/edge-networks/`): review `spec.html`, then `spec-plan` → `spec-tasks` →
    `feature-implement` → `feature-archive`.
 
 ## Source documents (kept until both specs archive)

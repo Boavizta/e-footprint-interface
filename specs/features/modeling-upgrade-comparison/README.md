@@ -10,7 +10,7 @@ footprint diverges from the saved historical result**. Clicking an object should
 and recalculated footprints together on the same graph. Opening an old JSON and opening an old shared
 publication should behave consistently.
 
-This was identified while reviewing [public modeling sharing](../public-model-sharing/spec.html).
+This was identified while reviewing [public modeling sharing](../../backlog/public-model-sharing/spec.html).
 Develop this as a small prerequisite, separately from publication mechanics. Refine it with
 `spec-specify` in another session; do not treat this kickoff as a finished specification.
 

@@ -73,5 +73,5 @@ When implementing, update the owning workspace/persistence architecture, mission
 Data & privacy copy, account/save-load journeys and `specs/current.md`. Add a short AGENTS.md pointer if the
 new per-slot read-only/publication association warrants it; do not describe planned behavior as shipped.
 
-The separate [modeling upgrade comparison draft](../modeling-upgrade-comparison/README.md) must be
+The separate [modeling upgrade comparison draft](../../features/modeling-upgrade-comparison/README.md) must be
 refined before sharing implementation relies on a historical-result contract.
