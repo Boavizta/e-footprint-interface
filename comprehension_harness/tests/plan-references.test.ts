@@ -82,6 +82,30 @@ describe('optional behavioral requirements', () => {
   });
 });
 
+it('shows a planned extension and its note as one changed test on the plan page', () => {
+  const { index, plan } = example();
+  const piece = plan.pieces[0];
+  const test: PlanTodo = {
+    feature: plan.feature, slug: piece.slug, file: 'tests/test_checkout.py', line: 12, column: 1,
+    title: 'Deduct exactly the available balance', rule: 'deduct-balance',
+    tier: 'unit', written: false, body: null, reproduction: false, run: null,
+  };
+  const note = 'Extend the checkout test above (no case is added).';
+  piece.todos.push(test);
+  piece.statics.push({
+    feature: test.feature, slug: test.slug, file: test.file, line: 11, column: 1,
+    text: note, removes: false, on: `test "${test.feature}#${test.slug}: ${test.title} [${test.rule}]"`,
+  });
+  plan.rules.push({ slug: test.rule!, text: 'Deduct the available balance.', line: 5, owners: [test], waiver: null });
+  const html = renderPlanPage(plan, [], [], index);
+  const rows = [...html.matchAll(/<div class="pline"[^>]*>[^]*?<\/div>/g)].map((match) => match[0]);
+  const testRows = rows.filter((row) => row.includes(test.title) || row.includes(note));
+  expect(testRows).toHaveLength(1);
+  expect(testRows[0]).toContain('<span class="mark changed">changed</span>');
+  expect(testRows[0]).toContain(note);
+  expect(testRows[0]).toContain('href="#rule-deduct-balance"');
+});
+
 describe('the approval of a delivery', () => {
   it('is offered for a delivery that edits nothing of the approved plan, until it is given', () => {
     const { plan: source, index } = example();

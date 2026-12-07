@@ -92,7 +92,7 @@ def test_every_card_resolves_to_a_loadable_example():
         assert "System" in get_example_system_data(example_id)
 
 
-# @planned library-owned-examples#packaged-scenarios Retitle and extend the case above in place.
+# @planned library-owned-examples#packaged-scenarios Extend `test_every_card_resolves_to_a_loadable_example` (no case is added).
 @planned_test("library-owned-examples#packaged-scenarios: Every example resolves to the library JSON its documentation uses [canonical-scenario]")
 def test_every_card_resolves_to_its_documented_library_scenario():
     pass

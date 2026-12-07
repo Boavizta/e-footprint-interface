@@ -1884,16 +1884,36 @@ function staticLine(site: StaticSite, plan: Plan): string {
   return `<div class="pline"${changeRow(site)}>${mark}<span class="where">${placeLink(site.file, site.line)}${site.on ? ` on <code>${esc(site.on)}</code>` : ''}${placeId(site.place)}</span><span class="clause">${site.text ? planInline(site.text, plan) : '<small class="flag">no text after the tag</small>'}</span></div>`;
 }
 
-function todoLine(todo: PlanTodo, plan: Plan, fixed = false): string {
+/** A comment on a planned test belongs with its title on both review pages. */
+function plannedTestNotes(todos: PlanTodo[], sites: StaticSite[]) {
+  const fullTitle = (t: PlanTodo) => `${t.feature}#${t.slug}: ${t.title}${t.rule ? ` [${t.rule}]` : ''}`;
+  const notes = new Map<PlanTodo, StaticSite[]>();
+  const attached = new Set<StaticSite>();
+  for (const site of sites) {
+    if (site.removes || !layout.isTest(site.file)) continue;
+    const stoodOn = /^(?:it|test) "(.*)"$/.exec(site.on ?? '')?.[1];
+    const test = stoodOn === undefined ? undefined : todos.find((t) => fullTitle(t) === stoodOn);
+    if (!test) continue;
+    notes.set(test, [...(notes.get(test) ?? []), site]);
+    attached.add(site);
+  }
+  return { notes, attached };
+}
+
+const extendsTest = (notes: StaticSite[]) => notes.some((site) => /\bno case is added\b/.test(site.text));
+
+function todoLine(todo: PlanTodo, plan: Plan, fixed: boolean, notes: StaticSite[]): string {
   const rule = todo.rule === null ? ''
     : plan.rules.some((r) => r.slug === todo.rule) ? ` <a class="rule" href="#rule-${todo.rule}" title="owns this rule of spec.md">${todo.rule}</a>`
       : ` <span class="flag">[${esc(todo.rule)}] is no rule of spec.md</span>`;
   const unnamed = todo.tier === 'unit' && layout.isServerTest(todo.file) ? ' <small>a db or edge test no server step names as its truth</small>' : '';
-  // A planned test is a test added: its tier says where it stands.
   if (todo.reproduction) return `<div class="pline"><span class="mark failing">fails today</span><span class="where">${placeLink(todo.file, todo.line, todo.column)} <small>${todo.tier} · reproduction</small></span><span class="clause">${clauseInline(todo.title)}${rule}</span></div>`;
   // A reproduction that passes is a test like another: it says what it was approved as.
   if (fixed) return `<div class="pline"><span class="mark done">passes</span><span class="where">${placeLink(todo.file, todo.line, todo.column)} <small>${todo.tier} · was the reproduction</small></span><span class="clause">${clauseInline(todo.title)}${rule}</span></div>`;
-  return `<div class="pline"><span class="mark added">added</span><span class="where">${placeLink(todo.file, todo.line, todo.column)} <small>${todo.tier}${todo.written ? ' · written' : ''}</small></span><span class="clause">${clauseInline(todo.title)}${rule}${unnamed}</span></div>`;
+  const mark = extendsTest(notes) ? 'changed' : 'added';
+  const detail = notes.map((site) =>
+    `<br><small${changeRow(site)}>${planInline(site.text, plan)} ${placeLink(site.file, site.line, site.column)}</small>`).join('');
+  return `<div class="pline"><span class="mark ${mark}">${mark}</span><span class="where">${placeLink(todo.file, todo.line, todo.column)} <small>${todo.tier}${todo.written ? ' · written' : ''}</small></span><span class="clause">${clauseInline(todo.title)}${rule}${unnamed}${detail}</span></div>`;
 }
 
 /** The spec's journey cases still to write, under their journey. They carry no piece: a case on screen usually
@@ -2095,8 +2115,10 @@ function planPieceHtml(piece: PlanPiece, ctx: PlanContext): string {
   const bug = bugHtml(piece, ctx);
   const ofABug = bug.html !== '';
   const uncrossed = piece.sites.filter((s) => !bug.shown.has(s));
-  const places = [...uncrossed.map((s) => siteLine(s, ctx, ofABug)), ...piece.statics.map((s) => staticLine(s, plan)), builtLinesHtml(piece, plan, ctx.index)].filter(Boolean);
-  const tests = piece.todos.filter((t) => !t.reproduction).map((t) => todoLine(t, plan, piece.reproduced.includes(reproductionKeyOf(t))));
+  const todos = piece.todos.filter((t) => !t.reproduction);
+  const { notes, attached } = plannedTestNotes(todos, piece.statics);
+  const places = [...uncrossed.map((s) => siteLine(s, ctx, ofABug)), ...piece.statics.filter((s) => !attached.has(s)).map((s) => staticLine(s, plan)), builtLinesHtml(piece, plan, ctx.index)].filter(Boolean);
+  const tests = todos.map((t) => todoLine(t, plan, piece.reproduced.includes(reproductionKeyOf(t)), notes.get(t) ?? []));
   const placesHead = ofABug && uncrossed.length ? `<p class="also">${plural(uncrossed.length, 'place')} of the piece no reproduction crosses:</p>` : '';
   const noPlace = '<div class="pline"><span class="mark"></span><span class="where"></span><span class="clause"><small>no place in the code: planned tests only</small></span></div>';
   const reach = piece.sites.filter((s) => s.reachedBy.length);
@@ -2652,20 +2674,9 @@ function ledgerHtml(plan: Plan, lot: PlanLot | null, pieces: PlanPiece[], index:
   const todos = pieces.flatMap((piece) => piece.todos.map((t) => ({ piece, t })));
   const inTests = pieces.flatMap((piece) => piece.statics.filter((x) => layout.isTest(x.file)).map((x) => ({ piece, x })));
   const going = inTests.filter(({ x }) => x.removes);
-  // A comment that stands on a planned test is a note on that test, not one more test that changes: how it is to
-  // be written, or that it is an existing case extended and retitled (its note ends "no case is added"), which
-  // is then a test that changes and no test to write. Each test is listed once.
-  const fullTitle = (t: PlanTodo) => `${t.feature}#${t.slug}: ${t.title}${t.rule ? ` [${t.rule}]` : ''}`;
-  const notes = new Map<PlanTodo, StaticSite[]>();
-  const changing = inTests.filter(({ x }) => {
-    if (x.removes) return false;
-    const stoodOn = /^(?:it|test) "(.*)"$/.exec(x.on ?? '')?.[1];
-    const target = stoodOn === undefined ? undefined : todos.find(({ t }) => fullTitle(t) === stoodOn);
-    if (!target) return true;
-    notes.set(target.t, [...(notes.get(target.t) ?? []), x]);
-    return false;
-  });
-  const extends_ = (t: PlanTodo) => (notes.get(t) ?? []).some((x) => /\bno case is added\b/.test(x.text));
+  const { notes, attached } = plannedTestNotes(todos.map(({ t }) => t), inTests.map(({ x }) => x));
+  const changing = inTests.filter(({ x }) => !x.removes && !attached.has(x));
+  const extends_ = (t: PlanTodo) => extendsTest(notes.get(t) ?? []);
   const notesHtml = (piece: PlanPiece, t: PlanTodo, lead: string) => (notes.get(t) ?? []).map((x) => `<br><small>${lead}${inline(piece, x.text)}</small>`).join('');
   const cases = lot ? plan.journeyCases.filter((c) => lot.screens.includes(c.screen)) : [];
   const block = (head: string, rows: string[]) => {
