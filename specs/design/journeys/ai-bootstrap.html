@@ -289,21 +289,6 @@
   .pdl dd { margin: 0 0 .22rem; font-size: .52rem; color: var(--muted); line-height: 1.4; }
   .pdisc { font-size: .54rem; color: var(--primary); border-top: 1px solid var(--g100); padding-top: .25rem; margin: .3rem 0; }
   .pdisc::before { content: '▸ '; }
-  /* example picker overlay (same shape as onboarding's) */
-  .picker { position: absolute; inset: 0; background: rgba(17,25,40,.35); display: flex; align-items: flex-start; justify-content: center; padding: .6rem; overflow: auto; }
-  .pwrap { background: #fff; border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.25); width: 100%; padding: .7rem .75rem; }
-  .pwrap .ph { display: flex; align-items: center; gap: .4rem; }
-  .pwrap .ph b { font-size: .82rem; color: var(--ink); } .pwrap .ph .x { margin-left: auto; color: var(--faint); }
-  .pwrap .psub { font-size: .58rem; color: var(--faint); margin: .12rem 0 .5rem; }
-  .pgh { font-size: .54rem; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); font-weight: 700; margin: .45rem 0 .25rem; }
-  .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
-  .pcardx { border: 1px solid var(--g300); border-radius: 9px; padding: .42rem .48rem; background: #fff; }
-  .pcardx.dash { border-style: dashed; }
-  .pcardx .pn { font-size: .62rem; font-weight: 600; color: var(--ink); }
-  .pcardx .pd { font-size: .5rem; color: var(--muted); margin: .12rem 0 .22rem; line-height: 1.4; }
-  .pchips { display: flex; flex-wrap: wrap; gap: .2rem; }
-  .pchip { font-size: .46rem; border: 1px solid var(--g200); border-radius: 999px; padding: .03rem .32rem; color: var(--faint); }
-  .pguide { font-size: .48rem; color: var(--primary); margin-top: .25rem; }
 </style>
 </head>
 <body>
@@ -372,35 +357,16 @@
   <div class="fold-body">
     <div class="screen">
       <div class="mock-col">
-        <div class="win">
-          <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="url">e-footprint.boavizta.org/model_builder/</span></div>
-          <div class="stage" style="min-height:300px">
-            <div class="canvas dim" style="min-height:300px"><div class="col"></div><div class="col"></div><div class="col"></div></div>
-            <div class="picker">
-              <div class="pwrap">
-                <div class="ph"><b>Welcome to e-footprint</b><span class="x">×</span></div>
-                <div class="psub">Pick a starting point. You can change everything once it loads.</div>
-                <div class="pgh">Examples</div>
-                <div class="pgrid">
-                  <div class="pcardx"><div class="pn">🛒 Classical e-commerce</div><div class="pd">A shopping journey served by a web app server calling a database server.</div></div>
-                  <div class="pcardx"><div class="pn">🤖 AI chatbot</div><div class="pd">A chatbot routing simple and complex prompts to small and large LLM APIs.</div></div>
-                </div>
-                <div class="pgh">Or</div>
-                <div class="pgrid">
-                  <div class="pcardx dash"><div class="pn">+ Start from scratch</div><div class="pd">An empty model. We'll show you where to begin.</div></div>
-                  <div class="pcardx dash"><div class="pn">↥ Load a json file</div><div class="pd">Open an existing model exported as .e-f.json.</div></div>
-                  <div class="pcardx dash" style="border-color:var(--primary)"><div class="pn">✦ Start from prompt (Beta)</div><div class="pd">Describe your system and review an AI-generated starting modeling.</div></div>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="mock-help"><span class="lbl">Recorded screen</span>
+          The <a href="../journeys-generated/start-a-modeling-with-ai.html#example-picker">recorded Examples picker</a>
+          shows <b>Start from prompt (Beta)</b> in <b>Start your own model</b>, beside <b>Start from scratch</b> and
+          <b>Load a json file</b>.
         </div>
-        <div class="mock-help"><span class="lbl">On this screen</span>Where the bootstrap is enabled, the picker's <b>Or</b> group gains a third dashed card, <b>✦ Start from prompt (Beta)</b> — <em>"Describe your system and review an AI-generated starting modeling."</em> — beside <b>Start from scratch</b> and <b>Load a json file</b>.</div>
       </div>
       <div class="info-col">
-        <p>The picker card runs exactly the same start as the menu entry and closes the picker. On a first visit the picker
-           opens over an empty modeling, so nothing is asked; reopened later from <b>Help ▸ Open examples</b> over existing
-           work, the card asks the same replacement question as the menu (screen 2).</p>
+        <p>The picker card runs the same start as the menu entry and closes the picker. It opens the description panel
+           directly over an empty model. When <b>Start modeling</b> on the home page or <b>Help ▸ Open examples</b>
+           opens the picker over existing work, the card asks the same replacement question as the menu (screen 2).</p>
         <div class="states">
           <div class="state"><span class="k">Different label</span><span class="v">The card reads <em>"Start from prompt (Beta)"</em>; the menu entry and the panel header read <em>"Start with AI"</em>. Both lead to the same panel.</span></div>
           <div class="state"><span class="k">No first-run tour</span><span class="v">Starting this way counts as the first run: the guided tour does not open over either AI panel, and is not offered later on its own. It stays available from <b>Help</b>.</span></div>
