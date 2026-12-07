@@ -37,6 +37,7 @@ class ModelBuilderPage:
         # one is the visible (non-d-none) #model-canva-{slot}. A single-model session has just slot 0.
         self.canvas = page.locator("[data-model-canvas]:not(.d-none)")
         self.example_picker = page.locator("#example-picker")
+        self.start_modeling_button = page.get_by_role("button", name="Start modeling")
 
     def edit_first_relationship_count(self, value):
         count = self.canvas.locator("input.count-inline-edit").first
@@ -91,10 +92,14 @@ class ModelBuilderPage:
     def goto_home_and_start(self):
         """Navigate to home page and click 'Start modeling' button."""
         self.page.goto("/")
-        self.page.locator("#btn-start-modeling-my-service").click()
-        self.canvas.wait_for(state="visible")
+        self.start_modeling_from_home()
         self.dismiss_example_picker_if_present()
         return self
+
+    def start_modeling_from_home(self):
+        """Enter the builder from the home page and leave any picker open."""
+        click_and_wait_for_htmx(self.page, self.start_modeling_button)
+        self.canvas.wait_for(state="visible")
 
     def dismiss_example_picker_if_present(self):
         """Close the first-run picker (revealing the empty canvas behind it).
