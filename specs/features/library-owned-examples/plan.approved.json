@@ -1,6 +1,6 @@
 {
   "feature": "library-owned-examples",
-  "base": "95951f098283d1db9a12463643f70a7fe95c6a86",
+  "base": "e419722f6cb0092a3c802fed4424152f4c0c4f93",
   "approvedOn": "2026-12-07",
   "units": [
     {
@@ -18,7 +18,9 @@
           "changed theme/templates/home.html in (template) — Request the picker through the builder view while pushing the regular builder URL."
         ],
         "comments": [],
-        "tests": [],
+        "tests": [
+          "unit tests/integration/test_workspace_views.py — Start modeling requests the picker, keeps the builder URL, and preserves the active model"
+        ],
         "reproductions": [],
         "helpers": [],
         "question": [],
@@ -33,7 +35,7 @@
           "Use the library registries for card membership, copy, order, and model data. Display each example without an icon or concept chips."
         ],
         "reason": [
-          "The first-run catalogue and the docs' load links share the scenario IDs and JSON files. The library's title and description introduce each example, and the links explain what it teaches. Retire the introductory registry and its local snapshots, authoring scripts, and tests for those derived files. Remove the generator step from [the release process](../../../RELEASE_PROCESS.md)."
+          "The first-run catalogue and the docs' load links share the scenario IDs and JSON files. The library's title and description introduce each example, and the links explain what it teaches. Retire the introductory registry, its local snapshots and authoring scripts. Remove the generator step from [the release process](../../../RELEASE_PROCESS.md)."
         ],
         "sites": [
           "removed model_builder/adapters/presenters/example_picker_presenter.py in _resolve_chip — Remove picker chip resolution with the local concept registry.",
@@ -43,11 +45,17 @@
           "changed model_builder/templates/model_builder/onboarding/template_picker.html in (template) — Remove example decorations and keep the starting action icons."
         ],
         "comments": [
+          "removes model_builder/domain/reference_data/modeling_examples/__init__.py — Remove the outer package's introductory registry re-exports.",
+          "removes model_builder/domain/reference_data/modeling_examples/introductory/__init__.py — Remove the introductory package's registry re-exports.",
           "removes model_builder/domain/reference_data/modeling_examples/introductory/registry.py — Retire this registry, its snapshots and authoring scripts in favor of the library catalogue.",
           "changes model_builder/domain/services/example_catalog_service.py — Drop concept tokens and reserve icon metadata for starting actions.",
-          "changes tests/integration/test_example_catalog_service.py — Extend `test_every_card_resolves_to_a_loadable_example` (no case is added)."
+          "changes tests/integration/test_example_catalog_service.py — Extend `test_examples_group_lists_introductory_then_how_to_examples` (no case is added).",
+          "changes tests/integration/test_example_catalog_service.py — Extend `test_every_card_resolves_to_a_loadable_example` (no case is added).",
+          "changes tests/integration/test_intro_examples_load_and_compute.py — Run interface import and footprint computation offline for every packaged card through the real catalogue resolver.",
+          "changes tests/integration/test_workspace_integration.py — Use the e-commerce example by ID through the catalogue service and retain all slot identity assertions."
         ],
         "tests": [
+          "unit tests/integration/test_example_catalog_service.py — Cards match library IDs, titles and descriptions in introductory then how-to order, with each ID appearing once",
           "unit tests/integration/test_example_catalog_service.py — Every example resolves to the library JSON its documentation uses [canonical-scenario]"
         ],
         "reproductions": [],
@@ -69,8 +77,14 @@
         "sites": [
           "changed model_builder/domain/services/example_catalog_service.py in build_example_catalog — Prepend a Tutorial link when present and attach the how-tos registered for the example ID."
         ],
-        "comments": [],
-        "tests": [],
+        "comments": [
+          "changes tests/integration/test_example_catalog_service.py — Extend `test_ecommerce_card_references_the_database_and_server_to_server_guides` (no case is added).",
+          "changes tests/unit_tests/adapters/presenters/test_example_picker_presenter.py — Extend `test_build_picker_groups_resolves_chips_and_guide_urls` (no case is added)."
+        ],
+        "tests": [
+          "unit tests/integration/test_example_catalog_service.py — E-commerce lists its Tutorial first, followed by both how-tos in guide registry order",
+          "unit tests/unit_tests/adapters/presenters/test_example_picker_presenter.py — Every example has links under the configured docs base, and Industrial IoT links only to its registered tutorial"
+        ],
         "reproductions": [],
         "helpers": [],
         "question": [],
@@ -91,8 +105,13 @@
           "changed model_builder/domain/services/example_catalog_service.py in build_example_catalog — Return Start your own model before the examples.",
           "changed model_builder/templates/model_builder/onboarding/template_picker.html in (template) — Bound the panel to the available canvas height and scroll the body below its fixed header."
         ],
-        "comments": [],
-        "tests": [],
+        "comments": [
+          "changes tests/integration/test_example_catalog_service.py — Extend `test_catalog_has_a_merged_examples_group_then_scratch` (no case is added).",
+          "changes tests/unit_tests/adapters/presenters/test_example_picker_presenter.py — Assert the scratch, file and available prompt cards are the first group in the presented picker."
+        ],
+        "tests": [
+          "unit tests/integration/test_example_catalog_service.py — The Start your own model group precedes the examples"
+        ],
         "reproductions": [],
         "helpers": [],
         "question": [],
@@ -125,12 +144,63 @@
       }
     },
     {
+      "kind": "piece",
+      "name": "#retire-local-example-tests",
+      "facets": {
+        "kind": [
+          "refactoring"
+        ],
+        "statement": [
+          "Remove checks for the local registry, concept chips and snapshot generator before the catalogue switch."
+        ],
+        "reason": [
+          "The library tests its packaged inputs and authoring output, and the interface tests still exercise example import and computation. Checks whose only subject is the retired registry, chips or local generator can leave before the product change."
+        ],
+        "sites": [],
+        "comments": [
+          "removes tests/integration/test_example_catalog_service.py — The planned catalogue metadata test holds category and the library contract drops chips and example icons.",
+          "removes tests/integration/test_example_catalog_service.py — The planned presenter test checks Industrial IoT's tutorial URL. `test_machine_learning_card_references_its_single_guide` covers the single how-to case.",
+          "removes tests/integration/test_intro_examples_load_and_compute.py — `test_iot_example_lands_with_edge_toggle_latched_on` holds the edge behavior through the picker.",
+          "removes tests/integration/test_intro_examples_load_and_compute.py — The library's `test_example_runs_preserve_packaged_model_inputs` covers both packaged registries.",
+          "removes tests/integration/test_intro_examples_load_and_compute.py — The library's `test_example_runs_preserve_packaged_model_inputs` compares every packaged baseline with its source.",
+          "removes tests/unit_tests/adapters/presenters/test_example_picker_presenter.py — The approved catalogue drops concept chip labels and help targets.",
+          "removes tests/unit_tests/adapters/presenters/test_example_picker_presenter.py — The approved catalogue drops concept chip labels, including their fallback.",
+          "removes tests/unit_tests/adapters/presenters/test_example_picker_presenter.py — The approved catalogue drops the local concept chips and their help targets.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The planned catalogue metadata test follows the library registries, which own scenario membership.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The library's packaged JSON loading tests cover the files and the planned catalogue identity test opens them through the interface.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The library's introductory and how-to input timeseries tests hold editability for every packaged example.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The planned catalogue metadata test holds the library titles and categories. Example icons are retired.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The approved catalogue retires concept chips and their metadata.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The planned catalogue metadata test holds uniqueness across both library registries.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The planned catalogue identity test compares the resolved e-commerce payload to its packaged JSON.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The approved catalogue retires the local concept token resolver.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The approved catalogue retires the local concept token resolver.",
+          "removes tests/unit_tests/domain/test_intro_example_registry.py — The approved catalogue retires the local concept labels and help targets."
+        ],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
       "kind": "decision",
       "name": "Library dependency",
       "facets": {
         "text": [
           "For #packaged-scenarios and #documentation-links, develop on `dev` against editable `../e-footprint`, keeping the `viz` and `boaviztapi` extras. Restore the published pin through the release process once a release includes the seven scenarios.",
           "The [library release gate](../../../../e-footprint/specs/backlog/interface-example-catalogue/README.md) supplies the seven packaged scenarios, including the 15-site IoT fleet and the 40-building example. This plan uses the library's copy and ordering and drops the example icons and chips by the user's decision."
+        ]
+      }
+    },
+    {
+      "kind": "delivery",
+      "name": "Delivery",
+      "facets": {
+        "lots": [
+          "home-entry #home-entry @returning-canvas — The home button works with the pinned library. Update the journey's returning canvas capture to show the picker over the existing model, then reveal that model by closing it.",
+          "examples-picker #retire-local-example-tests #picker-layout #packaged-scenarios #documentation-links #onboarding-reference @example-picker — Prepare scrolling before adding rows. Land catalogue and links together with the sibling library so every card opens its documentation. The recorded catalogue and scrolled states use the complete picker. Refresh both onboarding journeys."
         ]
       }
     },

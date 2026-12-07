@@ -8,10 +8,6 @@ Use the library registries for card membership, copy, order, and model data. Dis
 
 The first-run catalogue and the docs' load links share the scenario IDs and JSON files. The library's title and description introduce each example, and the links explain what it teaches. Retire the introductory registry, its local snapshots and authoring scripts. Remove the generator step from [the release process](../../../RELEASE_PROCESS.md).
 
-Changed: **Name both local registry import paths for removal.** The approved plan retired the registry. Remove the two package files that re-export it in the same commit, so importing either package cannot fail on the deleted module → code "registry re-exports"; affects #packaged-scenarios "Remove the outer package's introductory registry re-exports"; affects #packaged-scenarios "Remove the introductory package's registry re-exports"
-
-Changed: **Give the local test retirement its own commit.** The approved plan included retiring the tests for derived files in this piece. Remove those checks under #retire-local-example-tests before switching the catalogue, while keeping coverage that exercises the interface's own loading path → reason "Retire the introductory registry"
-
 ## #documentation-links
 
 Give each card its tutorial and every how-to that uses the same scenario.
@@ -47,8 +43,6 @@ Kind: refactoring
 Remove checks for the local registry, concept chips and snapshot generator before the catalogue switch.
 
 The library tests its packaged inputs and authoring output, and the interface tests still exercise example import and computation. Checks whose only subject is the retired registry, chips or local generator can leave before the product change.
-
-Changed: **Retire the tests tied to the local catalogue in a separate commit.** The approved catalogue switch included retiring tests for derived files. The cleanup removes the local metadata and generation checks before that switch and keeps the interface import test with the switch → split-from #packaged-scenarios
 
 ## Library dependency
 
