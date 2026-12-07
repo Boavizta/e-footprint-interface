@@ -1,14 +1,7 @@
-"""Unit tests for the example-picker presenter.
-
-The presenter is the only place that turns raw catalog entries into picker view
-models: it resolves ``showcased_concepts`` tokens to display chips (``{class:X}``
-via ``CLASS_UI_CONFIG``, ``CONCEPTS`` keys via their label) and builds mkdocs
-deep-link URLs from each entry's how-to ``related_guides``. The e2e render only
-smoke-tests that this doesn't crash; these tests pin the actual label/URL mapping
-so a wrong chip label or malformed doc link fails here.
-"""
+"""Unit tests for documentation URLs and starting actions in the example picker."""
 from django.test import override_settings
-from comprehension_harness.python.declare import planned_test
+from comprehension_harness.python.declare import titled
+from efootprint.modeling_examples import get_introductory_example
 
 from model_builder.adapters.presenters.example_picker_presenter import (
     _doc_url, build_picker_groups)
@@ -25,35 +18,30 @@ def test_doc_url_handles_base_without_trailing_slash():
         "https://docs.example.org/server_to_server_interaction/"
 
 
-# @planned library-owned-examples#documentation-links Extend `test_build_picker_groups_resolves_chips_and_guide_urls` (no case is added).
-@planned_test(
+@titled(
     "library-owned-examples#documentation-links: Every example has links under the configured docs base, "
     "and Industrial IoT links only to its registered tutorial"
 )
+@override_settings(MKDOCS_BASE_URL="https://docs.example.org/modeling")
 def test_picker_links_use_the_configured_documentation_base():
-    pass
+    examples = next(group["entries"] for group in build_picker_groups() if group["id"] == "examples")
+    docs_base = "https://docs.example.org/modeling/"
+    for example in examples:
+        assert example["guides"]
+        assert all(guide["doc_url"].startswith(docs_base) for guide in example["guides"])
+        assert example["icon"] is None
+        assert "chips" not in example
 
-
-@override_settings(MKDOCS_BASE_URL="https://docs.example.org")
-def test_build_picker_groups_resolves_chips_and_guide_urls():
-    entries = {entry["id"]: entry
-               for group in build_picker_groups()
-               for entry in group["entries"]}
-
-    # Introductory examples carry showcased-concept chips.
-    ecommerce = entries["ecommerce"]
-    assert ecommerce["chips"] and all(chip["label"] for chip in ecommerce["chips"])
-
-    # The e-commerce card surfaces both how-to guides as resolved mkdocs deep links.
-    guide_urls = [g["doc_url"] for g in ecommerce["guides"]]
-    assert guide_urls == [
-        "https://docs.example.org/database_modeling/",
-        "https://docs.example.org/server_to_server_interaction/",
+    entries = {entry["id"]: entry for entry in examples}
+    tutorial_path = get_introductory_example("iot_industrial").doc_path.removesuffix(".md")
+    assert entries["iot_industrial"]["guides"] == [
+        {"name": "Tutorial", "doc_url": f"{docs_base}{tutorial_path}/"},
     ]
-    assert all(g["name"] for g in ecommerce["guides"])
-
-    # An example with no how-to page surfaces no guide link.
-    assert entries["ai_chatbot"]["guides"] == []
+    assert [g["doc_url"] for g in entries["ecommerce"]["guides"]] == [
+        f"{docs_base}tutorial/",
+        f"{docs_base}database_modeling/",
+        f"{docs_base}server_to_server_interaction/",
+    ]
 
 
 @override_settings(AI_BOOTSTRAP_ENABLED=True, MISTRAL_API_KEY="offline-test-key")

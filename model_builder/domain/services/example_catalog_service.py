@@ -1,30 +1,17 @@
-"""Example-catalog domain service for the first-run picker.
-
-Merges the interface-owned introductory registry with the library's how-to
-examples (consumed at runtime via ``efootprint.modeling_examples``) and the
-first-class "Start from scratch" option into ordered picker groups. Resolving a
-``example_id`` to a raw serialized ``System`` dict also lives here so the load
-endpoint stays a thin adapter.
-
-The picker is keyed by *loadable example*, but the how-to documentation is keyed
-by *guide* — and several guides can share one scenario (the database and
-server-to-server guides both read the ``ecommerce`` example). So each card
-carries the how-to guides that walk through it, which keeps every how-to page
-referenced without duplicating the scenario across cards.
-
-Pure domain: imports only the library and the interface registry, no Django.
-``showcased_concepts`` tokens carried on introductory entries are resolved to
-display chips in the presentation layer (which alone owns ``CLASS_UI_CONFIG``).
-"""
+"""Build picker groups and resolve scenario JSON from the e-footprint catalogue."""
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
 from efootprint.modeling_examples import (
-    get_example as get_how_to_example, list_how_to_guides, list_how_to_examples)
+    get_example as get_how_to_example,
+    get_introductory_example,
+    list_how_to_examples,
+    list_how_to_guides,
+    list_introductory_examples,
+)
 
-from model_builder.domain.reference_data.modeling_examples import INTRO_EXAMPLES
-from model_builder.narrate import built, planned
+from model_builder.narrate import built
 
 SCRATCH_ID = "scratch"
 UPLOAD_ID = "upload"
@@ -35,21 +22,19 @@ DEFAULT_SYSTEM_DATA_PATH = Path(__file__).resolve().parents[1] / "reference_data
 
 @dataclass(frozen=True)
 class CatalogGuide:
-    """A how-to documentation page that walks through an example's scenario."""
+    """A tutorial or how-to that walks through an example's scenario."""
     name: str
     doc_path: str  # e.g. "database_modeling.md"; resolved to an mkdocs URL in the presenter
 
 
 @dataclass(frozen=True)
-# @planned library-owned-examples#packaged-scenarios Drop concept tokens and reserve icon metadata for starting actions.
 class CatalogEntry:
     id: str
     name: str
     description: str
-    category: str                       # "introductory" | "how_to" | "scratch"
-    icon: str | None = None             # introductory + scratch only (library how-to has none)
-    showcased_concepts: tuple[str, ...] = ()   # introductory only
-    related_guides: tuple[CatalogGuide, ...] = ()   # how-to pages walking through this example
+    category: str
+    icon: str | None = None  # Starting actions only.
+    related_guides: tuple[CatalogGuide, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -63,27 +48,25 @@ def _guides_by_example_id() -> dict[str, tuple[CatalogGuide, ...]]:
     """Group the library's how-to guides by the example id each one walks through."""
     guides: dict[str, tuple[CatalogGuide, ...]] = {}
     for guide in list_how_to_guides():
-        guides[guide.example_id] = guides.get(guide.example_id, ()) + (
-            CatalogGuide(guide.name, guide.doc_path),)
+        if guide.example_id is not None:
+            guides[guide.example_id] = guides.get(guide.example_id, ()) + (
+                CatalogGuide(guide.name, guide.doc_path),)
     return guides
 
 
 def build_example_catalog() -> tuple[CatalogGroup, ...]:
     """Ordered picker groups: starting actions, then one merged examples group.
 
-    Introductory examples come first, then the library's deeper how-to examples;
-    each card carries the how-to guides that document its scenario.
+    Each example card carries the documentation that uses its scenario.
     """
     guides = _guides_by_example_id()
-    planned("library-owned-examples#packaged-scenarios:registry-order",
-            "Build cards from library introductory examples followed by library how-to examples in registry order.")
-    planned("library-owned-examples#documentation-links:attach-links",
-            "Prepend a Tutorial link when present and attach the how-tos registered for the example ID.")
+    built("library-owned-examples#packaged-scenarios:registry-order")
+    built("library-owned-examples#documentation-links:attach-links")
     introductory = tuple(
-        CatalogEntry(t.id, t.name, t.description, t.category, icon=t.icon,
-                     showcased_concepts=t.showcased_concepts,
-                     related_guides=guides.get(t.id, ()))
-        for t in INTRO_EXAMPLES
+        CatalogEntry(example.id, example.name, example.description, example.category,
+                     related_guides=((CatalogGuide("Tutorial", example.doc_path),) if example.doc_path else ())
+                     + guides.get(example.id, ()))
+        for example in list_introductory_examples()
     )
     how_to = tuple(
         CatalogEntry(t.id, t.name, t.description, t.category, related_guides=guides.get(t.id, ()))
@@ -110,10 +93,12 @@ def get_example_system_data(example_id: str) -> dict:
     if example_id == SCRATCH_ID:
         json_path = DEFAULT_SYSTEM_DATA_PATH
     else:
-        planned("library-owned-examples#packaged-scenarios:resolve-data",
-                "Resolve the example ID through the library's introductory and how-to lookups.")
-        intro = next((t for t in INTRO_EXAMPLES if t.id == example_id), None)
-        json_path = intro.json_path if intro is not None else get_how_to_example(example_id).json_path
+        built("library-owned-examples#packaged-scenarios:resolve-data")
+        try:
+            example = get_introductory_example(example_id)
+        except KeyError:
+            example = get_how_to_example(example_id)
+        json_path = example.json_path
 
     with open(json_path, "r") as file:
         return json.load(file)

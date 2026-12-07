@@ -52,18 +52,11 @@ baseline. Closing the overlay just reveals the canvas behind it.
                                     hx-disabled-elt="button:not(:disabled)"
                                     data-confirm-when-model-not-empty="This will replace your current modeling. Continue?"
                                     {% endif %}>
-                                {% planned "library-owned-examples#packaged-scenarios:render-card" "Remove example decorations and keep the starting action icons." %}
+                                {% built "library-owned-examples#packaged-scenarios:render-card" %}
                                 <span class="fw-semibold">
                                     {% if entry.icon %}{{ entry.icon }} {% endif %}{{ entry.name }}
                                 </span>
                                 <span class="small text-muted">{{ entry.description }}</span>
-                                {% if entry.chips %}
-                                <span class="mt-1">
-                                    {% for chip in entry.chips %}
-                                    <span class="badge rounded-pill text-bg-light border me-1 mb-1">{{ chip.label }}</span>
-                                    {% endfor %}
-                                </span>
-                                {% endif %}
                             </button>
                             {% if entry.guides %}
                             <div class="card-footer bg-transparent border-0 pt-0 px-3 pb-3 d-flex flex-column gap-1">
