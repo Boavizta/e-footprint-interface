@@ -63,7 +63,7 @@ ported; a bug batch is planned in pieces too (`bug-fixes`, `bug-fixes-plan`).
 |---|---|
 | The map | `npm run map -- <verb> …` (the `code-map` skill) |
 | The pages, once; the check | `npm run comprehension:render`; `npx tsx comprehension_harness/render.ts --check`. Both first run the test files that hold a plan's reproduction, those under `tests/e2e/` left out, by `commands.tests` of `comprehension.config.json`: `poetry run pytest` with pytest's limits on an assertion's message raised, so that a page shows the whole of how a reproduction fails |
-| The pages served, with the answer buttons | `npm run comprehension` |
+| The pages served, with the answer buttons | `npm run comprehension`. It also keeps the journey pages and the spec pages drawn from the captures on disk, and its list of pages names a feature whose spec page waits for a journey run, with a button that makes the run |
 | The approval, on the reviewer's word only | `npx tsx comprehension_harness/render.ts --approve <feature>` |
 | The archive gate | `npx tsx comprehension_harness/render.ts --check --archive <feature>` |
 | The strip of an archive, once the gate passes | `npx tsx comprehension_harness/render.ts --strip <feature>`, with `--dry-run` to list what it would take off and write nothing. It edits files under the product folders and `tests/`, and § "Gates" says what runs after it |
@@ -75,7 +75,7 @@ ported; a bug batch is planned in pieces too (`bug-fixes`, `bug-fixes-plan`).
 | The Python stack's tests, when the stack or `model_builder/narrate.py` changes | `poetry run pytest comprehension_harness/python/tests` |
 | The narrative tests | `poetry run pytest tests/narratives` |
 | The comments-only check | `python3 scripts/check_comments_only.py`, with `--from <commit>` for another commit than `HEAD` and file names for those alone (§ "Narratives") |
-| The journeys, then their pages and the spec pages | `poetry run pytest tests/e2e/journeys`, in one process and with no server started apart, then `npm run journey:render`: `specs/design/journeys-generated/<journey>.html` and `specs/features/<feature>/spec.html` |
+| The journeys, then their pages and the spec pages | `poetry run pytest tests/e2e/journeys`, in one process and with no server started apart, then `npm run journey:render`: `specs/design/journeys-generated/<journey>.html` and `specs/features/<feature>/spec.html`. The captures are not committed, so a fresh checkout has no spec page until the journeys ran there; a running `npm run comprehension` draws the pages itself after a run |
 | The review-link extension's routes | `node --test tools/vscode-plan-review-links/extension.test.js` |
 | The links of a `plan.html` | `python3 .agents/skills/feature-implement/scripts/vscode_review_links.py <plan.html> --in-place` |
 | The ledger | `python3 ai-usage/usage.py collect`, then `python3 ai-usage/usage.py report --owner e-footprint-interface --feature <feature> [--run <x>]` |

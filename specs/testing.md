@@ -37,6 +37,7 @@ poetry run pytest comprehension_harness/python/tests
 poetry run pytest tests/narratives
 
 # The journeys drawn from a run (their own server, one process), then their pages
+# (a running `npm run comprehension` draws the pages itself after a run)
 poetry run pytest tests/e2e/journeys
 npm run journey:render
 
