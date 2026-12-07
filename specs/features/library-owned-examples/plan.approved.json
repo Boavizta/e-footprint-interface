@@ -1,0 +1,206 @@
+{
+  "feature": "library-owned-examples",
+  "base": "95951f098283d1db9a12463643f70a7fe95c6a86",
+  "approvedOn": "2026-12-07",
+  "units": [
+    {
+      "kind": "piece",
+      "name": "#home-entry",
+      "facets": {
+        "statement": [
+          "Open the picker when the home page's **Start modeling** button enters the builder. Closing the picker reveals the active model."
+        ],
+        "reason": [
+          "Use the normal builder view so expired slots are reconciled and recovery still works. The home button requests the picker and keeps the normal builder URL in history. Existing card actions use the current replacement confirmation and swap targets."
+        ],
+        "sites": [
+          "changed model_builder/adapters/views/views.py in model_builder_main — Also show the picker when the home action requests it through the builder query string.",
+          "changed theme/templates/home.html in (template) — Request the picker through the builder view while pushing the regular builder URL."
+        ],
+        "comments": [],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#packaged-scenarios",
+      "facets": {
+        "statement": [
+          "Use the library registries for card membership, copy, order, and model data. Display each example without an icon or concept chips."
+        ],
+        "reason": [
+          "The first-run catalogue and the docs' load links share the scenario IDs and JSON files. The library's title and description introduce each example, and the links explain what it teaches. Retire the introductory registry and its local snapshots, authoring scripts, and tests for those derived files. Remove the generator step from [the release process](../../../RELEASE_PROCESS.md)."
+        ],
+        "sites": [
+          "removed model_builder/adapters/presenters/example_picker_presenter.py in _resolve_chip — Remove picker chip resolution with the local concept registry.",
+          "changed model_builder/adapters/presenters/example_picker_presenter.py in build_picker_groups — Present the scenario title and description without chip metadata.",
+          "changed model_builder/domain/services/example_catalog_service.py in build_example_catalog — Build cards from library introductory examples followed by library how-to examples in registry order.",
+          "changed model_builder/domain/services/example_catalog_service.py in get_example_system_data — Resolve the example ID through the library's introductory and how-to lookups.",
+          "changed model_builder/templates/model_builder/onboarding/template_picker.html in (template) — Remove example decorations and keep the starting action icons."
+        ],
+        "comments": [
+          "removes model_builder/domain/reference_data/modeling_examples/introductory/registry.py — Retire this registry, its snapshots and authoring scripts in favor of the library catalogue.",
+          "changes model_builder/domain/services/example_catalog_service.py — Drop concept tokens and reserve icon metadata for starting actions.",
+          "changes tests/integration/test_example_catalog_service.py — Extend `test_every_card_resolves_to_a_loadable_example` (no case is added)."
+        ],
+        "tests": [
+          "unit tests/integration/test_example_catalog_service.py — Every example resolves to the library JSON its documentation uses [canonical-scenario]"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#documentation-links",
+      "facets": {
+        "statement": [
+          "Give each card its tutorial and every how-to that uses the same scenario."
+        ],
+        "reason": [
+          "The tutorial path belongs to the introductory example. How-tos join by example ID so e-commerce can carry its tutorial and both how-tos on one card. The presenter uses the configured documentation base URL for all three."
+        ],
+        "sites": [
+          "changed model_builder/domain/services/example_catalog_service.py in build_example_catalog — Prepend a Tutorial link when present and attach the how-tos registered for the example ID."
+        ],
+        "comments": [],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#picker-layout",
+      "facets": {
+        "statement": [
+          "Put scratch, file, and the available prompt action first. Keep the 60 rem maximum width and scroll the picker body beneath the heading and Close button."
+        ],
+        "reason": [
+          "More examples add rows inside the picker. A single scrollable body keeps Close visible and gives the starting actions room to wrap on narrow screens."
+        ],
+        "sites": [
+          "changed model_builder/domain/services/example_catalog_service.py in build_example_catalog — Return Start your own model before the examples.",
+          "changed model_builder/templates/model_builder/onboarding/template_picker.html in (template) — Bound the panel to the available canvas height and scroll the body below its fixed header."
+        ],
+        "comments": [],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#onboarding-reference",
+      "facets": {
+        "kind": [
+          "refactoring"
+        ],
+        "statement": [
+          "Replace the onboarding walkthrough with a short architecture reference."
+        ],
+        "reason": [
+          "Keep library catalogue ownership, the shared scenario ID behind multiple guides, and why the documentation deep link can replace the active model on a GET. Keep a brief pointer to the server-owned tour copy and the rules for automatic start and manual replay.",
+          "Link [Start modeling from home](../../design/journeys-generated/start-modeling-from-home.html) for the picker walkthrough."
+        ],
+        "sites": [],
+        "comments": [
+          "changes specs/architecture/onboarding.html — Condense the page around the catalogue, documentation deep link and tour, and link the recorded journey."
+        ],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "decision",
+      "name": "Library dependency",
+      "facets": {
+        "text": [
+          "For #packaged-scenarios and #documentation-links, develop on `dev` against editable `../e-footprint`, keeping the `viz` and `boaviztapi` extras. Restore the published pin through the release process once a release includes the seven scenarios.",
+          "The [library release gate](../../../../e-footprint/specs/backlog/interface-example-catalogue/README.md) supplies the seven packaged scenarios, including the 15-site IoT fleet and the 40-building example. This plan uses the library's copy and ordering and drops the example icons and chips by the user's decision."
+        ]
+      }
+    },
+    {
+      "kind": "journey",
+      "name": "Journey cases",
+      "facets": {
+        "cases": [
+          "Start modeling from home · example-picker — Scratch, file and prompt when available appear ahead of the examples",
+          "Start modeling from home · example-picker — Library examples appear once each with at least one tutorial or how-to link",
+          "Start modeling from home · example-picker — The last example can scroll into view while Close stays visible",
+          "Start modeling from home · returning-canvas — Start modeling reopens the picker and closing it reveals the existing model"
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "name": "The user bootstraps a modeling from a description",
+      "facets": {
+        "steps": [
+          "start_ai_bootstrap#2 — The active slot **restarts from an empty modeling**, loaded by `load_system_into_session` like any other, its interface settings dropped. The other slot keeps its own.",
+          "start_ai_bootstrap#3 — The builder comes back with **the description panel open and empty on Web only**, marked so that the browser's Edge modeling toggle, when on, selects Web + edge once, and no example picker.",
+          "generate_ai_bootstrap#2 — A generation **never overwrites work**: it goes on only while `is_empty_model` still reads the active slot's saved modeling as empty, and with a description to send and the scope it is asked in.",
+          "generate#1 — The first request carries the scope's `system_prompt` and the description to the provider.",
+          "_build_answer — The answer is read as JSON and **held to the schema of its scope** by `validate_tolerating_extras`: a noisy key with one matching field is renamed; remaining unknown fields are dropped. The summary lists both changes. Other schema errors refuse the answer.",
+          "build_system#1 — **One period for people and devices**: deployments run to their end date, else the web year's end, keeping at most the editor's 10 years, those nearest the web year. Web usage runs from the earliest start after those cuts, or its own, no earlier than 2018-01-03, until the last device retires, within 10 years.",
+          "build_system#2 — A fresh library system is built **in dependency order**: servers and external APIs, the jobs that run on them, the journeys made of those jobs, the usage patterns. Each name the answer gives a catalog is snapped to an entry the library knows, and each snap kept as a `Resolution`.",
+          "generate_ai_bootstrap#3 — The graph is serialized without its computed state and **prepared as any imported modeling is**, by `prepare_system_for_session`: upgraded, recomputed, its id kept distinct from the other slot's.",
+          "generate_ai_bootstrap#4 — `SystemValidationService` says whether the modeling **is complete enough to compute**. An incomplete one is refused, and nothing is saved.",
+          "generate_ai_bootstrap#5 — `ModelWeb` **saves the modeling once**, through the normal persistence boundary. Until this line the slot still held the empty one.",
+          "generate_ai_bootstrap#6 — The generation's cost and impact are estimated by `estimate_call` **after the save**. A failed estimate leaves the modeling saved.",
+          "generate_ai_bootstrap#7 — The response alone carries the description, the scope and the summary panel, whose checklist follows the scope: **nothing of the generation is stored**, in the session or in the saved modeling."
+        ]
+      }
+    }
+  ],
+  "landings": {
+    "home-entry": [
+      {
+        "line": "changed model_builder/adapters/views/views.py in model_builder_main — Also show the picker when the home action requests it through the builder query string.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "generate_ai_bootstrap#7",
+              "sentence": "The response alone carries the description, the scope and the summary panel, whose checklist follows the scope: **nothing of the generation is stored**, in the session or in the saved modeling.",
+              "how": "after"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "ids": {
+    "home-entry": {
+      "show-picker": "changed model_builder/adapters/views/views.py in model_builder_main — Also show the picker when the home action requests it through the builder query string.",
+      "request-picker": "changed theme/templates/home.html in (template) — Request the picker through the builder view while pushing the regular builder URL."
+    },
+    "packaged-scenarios": {
+      "card-metadata": "changed model_builder/adapters/presenters/example_picker_presenter.py in build_picker_groups — Present the scenario title and description without chip metadata.",
+      "registry-order": "changed model_builder/domain/services/example_catalog_service.py in build_example_catalog — Build cards from library introductory examples followed by library how-to examples in registry order.",
+      "resolve-data": "changed model_builder/domain/services/example_catalog_service.py in get_example_system_data — Resolve the example ID through the library's introductory and how-to lookups.",
+      "render-card": "changed model_builder/templates/model_builder/onboarding/template_picker.html in (template) — Remove example decorations and keep the starting action icons."
+    },
+    "documentation-links": {
+      "attach-links": "changed model_builder/domain/services/example_catalog_service.py in build_example_catalog — Prepend a Tutorial link when present and attach the how-tos registered for the example ID."
+    },
+    "picker-layout": {
+      "start-first": "changed model_builder/domain/services/example_catalog_service.py in build_example_catalog — Return Start your own model before the examples.",
+      "scroll-body": "changed model_builder/templates/model_builder/onboarding/template_picker.html in (template) — Bound the panel to the available canvas height and scroll the body below its fixed header."
+    }
+  }
+}
