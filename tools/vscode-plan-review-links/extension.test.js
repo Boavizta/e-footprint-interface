@@ -135,6 +135,48 @@ test("new file is compared with empty content", async () => {
   } finally { await fs.rm(directory, { recursive: true }); }
 });
 
+test("a commit link naming a file opens that file alone, as the commit changed it, at the line", async () => {
+  const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), "review-links-commit-"));
+  const run = (...args) => promisify(childProcess.execFile)("git", ["-C", repoRoot, "-c", "user.name=t", "-c", "user.email=t@t", ...args]);
+  const folders = vscode.workspace.workspaceFolders;
+  try {
+    await run("init", "-q");
+    await fs.writeFile(path.join(repoRoot, "a.txt"), "one\n");
+    await run("add", ".");
+    await run("commit", "-qm", "first");
+    await fs.writeFile(path.join(repoRoot, "a.txt"), "one\ntwo\n");
+    await fs.writeFile(path.join(repoRoot, "b.txt"), "new\n");
+    await run("add", ".");
+    await run("commit", "-qm", "second");
+    const sha = (await run("rev-parse", "HEAD")).stdout.trim();
+    vscode.workspace.workspaceFolders = [{ uri: fileUri(repoRoot) }];
+    const open = async (query) => { calls.length = 0; errors.length = 0; await handler.handleUri({ path: "/commit", query }); };
+
+    await open(`sha=${sha}&file=a.txt&line=2`);
+    assert.deepEqual(errors, []);
+    const [command, left, right, title, options] = calls[0];
+    assert.equal(command, "vscode.diff");
+    assert.equal(await contentProvider.provideTextDocumentContent(left), "one\n");
+    assert.equal(await contentProvider.provideTextDocumentContent(right), "one\ntwo\n");
+    assert.equal(title, `a.txt · ${sha.slice(0, 8)}`);
+    assert.equal(options.selection.startLine, 1);
+
+    await open(`sha=${sha}&file=b.txt`);
+    assert.equal(await contentProvider.provideTextDocumentContent(calls[0][1]), "");
+    assert.equal(calls[0][4], undefined);
+
+    await open(`sha=${sha}&file=c.txt`);
+    assert.deepEqual(errors, [`Plan review links: The commit ${sha} did not change c.txt.`]);
+
+    await open(`sha=${sha}`);
+    assert.equal(calls[0][0], "vscode.changes");
+    assert.equal(calls[0][2].length, 2);
+  } finally {
+    vscode.workspace.workspaceFolders = folders;
+    await fs.rm(repoRoot, { recursive: true });
+  }
+});
+
 test("paths outside the open workspace are rejected", async () => {
   // A repository of its own, outside the workspace and not one of the two sibling checkouts.
   const directory = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "review-links-test-")));
