@@ -82,6 +82,27 @@ describe('optional behavioral requirements', () => {
   });
 });
 
+describe('the approval of a delivery', () => {
+  it('is offered for a delivery that edits nothing of the approved plan, until it is given', () => {
+    const { plan: source, index } = example();
+    const md = (delivery: string) => `# Gift cards\n\n## #deduct-the-card\n\nDeduct the balance.\n\n## #refund-to-card\n\nReturn the amount.\n${delivery}`;
+    const build = (text: string, baseline?: ReturnType<typeof assemblePlans>[number]) => assemblePlans({
+      sites: source.pieces.flatMap((p) => p.sites), statics: [], todos: [], narratives: [], layout: LAYOUT,
+      docs: () => ({ folderExists: true, spec: null, plan: { file: 'specs/features/gift-cards/plan.md', intent: parseIntent(text, 'plan.md') },
+        ...(baseline ? { approved: { file: 'specs/features/gift-cards/plan.approved.json', baseline: { feature: 'gift-cards', base: 'abc12345', approvedOn: '2026-01-01', ...baseline.snapshot, ids: Object.fromEntries(baseline.pieces.map((p) => [p.slug, idsToKeep(p)])) } } } : {}),
+      }),
+    })[0];
+    const delivery = '\n## Delivery\n\n- **cards** #deduct-the-card #refund-to-card — one lot\n';
+    const awaiting = build(md(delivery), build(md('')));
+    expect(awaiting.delta).toEqual([]);
+    for (const html of [renderPlanPage(awaiting, [], [], index), renderDeliveryPage(awaiting, [], index)]) expect(html).toContain('>Approve the delivery</button>');
+    expect(renderDeliveryPage(awaiting, [], index)).toContain('--approve gift-cards</code>');
+    const approved = renderDeliveryPage(build(md(delivery), awaiting), [], index);
+    expect(approved).not.toContain('id="approve-plan"');
+    expect(approved).not.toContain('Approve from the terminal');
+  });
+});
+
 describe('affected work on review pages', () => {
   it('shows an unchanged pending relocation without a plan-change card or approval buttons', () => {
     const { plan: source, index } = example();
