@@ -8,6 +8,10 @@ Use the library registries for card membership, copy, order, and model data. Dis
 
 The first-run catalogue and the docs' load links share the scenario IDs and JSON files. The library's title and description introduce each example, and the links explain what it teaches. Retire the introductory registry, its local snapshots and authoring scripts. Remove the generator step from [the release process](../../../RELEASE_PROCESS.md).
 
+Changed: **Refresh the empty model's library version for the editable dependency.** The sibling checkout moved to 27.3.0 during delivery. Set the empty model's `efootprint_version` to match, as required by the existing reference-version test → code "default_system_data.json"; commit 98dd3e8a
+
+Changed: **Name the three local snapshots removed with the registry.** The approved retirement includes the interface's copies of AI chatbot, GenAI marketing video, and Industrial IoT. Delete each file once its card loads the packaged scenario → code "ai_chatbot.json"; code "genai_video.json"; code "iot_industrial.json"; commit 98dd3e8a
+
 ## #documentation-links
 
 Give each card its tutorial and every how-to that uses the same scenario.

@@ -13,3 +13,5 @@
 
 - Home entry and picker layout share the [Start modeling journey](../../../tests/e2e/journeys/test_start_modeling_from_home.py), the [onboarding walkthrough](../../design/journeys/onboarding.html), and the [architecture reference](../../architecture/onboarding.html).
 - Check that the [changelog](../../../CHANGELOG.md) presents the home entry and the catalogue together.
+- The picker POST and `/example/<id>/` share the [catalogue resolver](../../../model_builder/domain/services/example_catalog_service.py). The lot review exercised both routes for each of the seven scenario IDs.
+- The [editable dependency](../../../pyproject.toml) and the [release process](../../../RELEASE_PROCESS.md) must agree on swapping back to a published pin and retiring the local generator.
