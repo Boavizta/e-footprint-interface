@@ -56,12 +56,12 @@ def test_build_picker_groups_resolves_chips_and_guide_urls():
     assert entries["ai_chatbot"]["guides"] == []
 
 
-# @planned library-owned-examples#picker-layout Assert the scratch, file and available prompt cards are the first group in the presented picker.
 @override_settings(AI_BOOTSTRAP_ENABLED=True, MISTRAL_API_KEY="offline-test-key")
 def test_ai_card_is_presentational_and_in_scratch_group():
     from model_builder.domain.services import build_example_catalog
 
-    group = next(group for group in build_picker_groups() if group["id"] == "scratch")
+    group = build_picker_groups()[0]
+    assert group["id"] == "scratch"
     assert [entry["category"] for entry in group["entries"]] == ["scratch", "upload", "ai"]
     assert all(entry.category != "ai" for group in build_example_catalog() for entry in group.entries)
 

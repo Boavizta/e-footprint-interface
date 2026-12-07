@@ -7,7 +7,7 @@ serialized-System resolution that backs the load endpoint. Runs pure domain — 
 Django scaffolding.
 """
 import pytest
-from comprehension_harness.python.declare import planned_test
+from comprehension_harness.python.declare import planned_test, titled
 from efootprint.api_utils.json_to_system import load_system_document
 from efootprint.modeling_examples import list_how_to_examples
 
@@ -29,15 +29,12 @@ def _catalog_entries() -> dict:
             if entry.category not in ("scratch", "upload")}
 
 
-# @planned library-owned-examples#picker-layout Extend `test_catalog_has_a_merged_examples_group_then_scratch` (no case is added).
-@planned_test("library-owned-examples#picker-layout: The Start your own model group precedes the examples")
+@titled("library-owned-examples#picker-layout: The Start your own model group precedes the examples")
 def test_picker_places_starting_actions_first():
-    pass
-
-
-def test_catalog_has_a_merged_examples_group_then_scratch():
-    groups = {group.id: group for group in build_example_catalog()}
-    assert list(groups) == ["examples", "scratch"]
+    assert [(group.id, group.title) for group in build_example_catalog()] == [
+        ("scratch", "Start your own model"),
+        ("examples", "Examples"),
+    ]
 
 
 # @planned library-owned-examples#packaged-scenarios Extend `test_examples_group_lists_introductory_then_how_to_examples` (no case is added).

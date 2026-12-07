@@ -24,7 +24,7 @@ from efootprint.modeling_examples import (
     get_example as get_how_to_example, list_how_to_guides, list_how_to_examples)
 
 from model_builder.domain.reference_data.modeling_examples import INTRO_EXAMPLES
-from model_builder.narrate import planned
+from model_builder.narrate import built, planned
 
 SCRATCH_ID = "scratch"
 UPLOAD_ID = "upload"
@@ -69,7 +69,7 @@ def _guides_by_example_id() -> dict[str, tuple[CatalogGuide, ...]]:
 
 
 def build_example_catalog() -> tuple[CatalogGroup, ...]:
-    """Ordered picker groups: one merged examples group, then the scratch baseline.
+    """Ordered picker groups: starting actions, then one merged examples group.
 
     Introductory examples come first, then the library's deeper how-to examples;
     each card carries the how-to guides that document its scenario.
@@ -95,11 +95,10 @@ def build_example_catalog() -> tuple[CatalogGroup, ...]:
         CatalogEntry(UPLOAD_ID, "Load a json file",
                      "Open an existing model exported as .e-f.json.", "upload", icon="↥"),
     )
-    planned("library-owned-examples#picker-layout:start-first",
-            "Return Start your own model before the examples.")
+    built("library-owned-examples#picker-layout:start-first")
     return (
+        CatalogGroup("scratch", "Start your own model", scratch),
         CatalogGroup("examples", "Examples", introductory + how_to),
-        CatalogGroup("scratch", "Or", scratch),
     )
 
 
