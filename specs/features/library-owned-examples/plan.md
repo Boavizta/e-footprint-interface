@@ -16,9 +16,9 @@ The tutorial path belongs to the introductory example. How-tos join by example I
 
 ## #picker-layout
 
-Put scratch, file, and the available prompt action first. Widen the existing picker to 72 rem.
+Put scratch, file, and the available prompt action first. Keep the 60 rem maximum width and scroll the picker body beneath the heading and Close button.
 
-Placing the starting actions together keeps them within reach as the catalogue grows. The example links stay next to the scenario they explain.
+More examples add rows inside the picker. A single scrollable body keeps Close visible and gives the starting actions room to wrap on narrow screens.
 
 ## #home-entry
 

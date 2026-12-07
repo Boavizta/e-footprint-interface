@@ -28,9 +28,9 @@ class TestStartModelingFromHome:
                planned={
                    "feature": "library-owned-examples",
                    "mockup": "specs/features/library-owned-examples/mockups/example-picker.html",
-                   "what": "The first row offers scratch, file and prompt when available. The larger picker shows "
-                           "the library examples in registry order. Each example card contains only its name, description and "
-                           "tutorial or how-to links.",
+                   "what": "The first row offers scratch, file and prompt when available. Example cards show their "
+                           "library name, description and documentation links in registry order. The picker body scrolls "
+                           "when space runs out, with Close visible above it.",
                })
 
         builder.pick_example("ecommerce")
@@ -60,6 +60,11 @@ class TestStartModelingFromHome:
     @planned_case("library-owned-examples", "example-picker",
                   "Library examples appear once each with at least one tutorial or how-to link")
     def test_library_examples_and_guides_are_visible(self):
+        pass
+
+    @planned_case("library-owned-examples", "example-picker",
+                  "The last example can scroll into view while Close stays visible")
+    def test_scrolling_the_picker_body_keeps_close_visible(self):
         pass
 
     @planned_case("library-owned-examples", "returning-canvas",
