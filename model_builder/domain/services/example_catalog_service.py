@@ -24,6 +24,7 @@ from efootprint.modeling_examples import (
     get_example as get_how_to_example, list_how_to_guides, list_how_to_examples)
 
 from model_builder.domain.reference_data.modeling_examples import INTRO_EXAMPLES
+from model_builder.narrate import planned
 
 SCRATCH_ID = "scratch"
 UPLOAD_ID = "upload"
@@ -40,6 +41,7 @@ class CatalogGuide:
 
 
 @dataclass(frozen=True)
+# @planned library-owned-examples#packaged-scenarios Drop concept tokens and reserve icon metadata for starting actions.
 class CatalogEntry:
     id: str
     name: str
@@ -73,6 +75,10 @@ def build_example_catalog() -> tuple[CatalogGroup, ...]:
     each card carries the how-to guides that document its scenario.
     """
     guides = _guides_by_example_id()
+    planned("library-owned-examples#packaged-scenarios:registry-order",
+            "Build cards from library introductory examples followed by library how-to examples in registry order.")
+    planned("library-owned-examples#documentation-links:attach-links",
+            "Prepend a Tutorial link when present and attach the how-tos registered for the example ID.")
     introductory = tuple(
         CatalogEntry(t.id, t.name, t.description, t.category, icon=t.icon,
                      showcased_concepts=t.showcased_concepts,
@@ -89,6 +95,8 @@ def build_example_catalog() -> tuple[CatalogGroup, ...]:
         CatalogEntry(UPLOAD_ID, "Load a json file",
                      "Open an existing model exported as .e-f.json.", "upload", icon="↥"),
     )
+    planned("library-owned-examples#picker-layout:start-first",
+            "Return Start your own model before the examples.")
     return (
         CatalogGroup("examples", "Examples", introductory + how_to),
         CatalogGroup("scratch", "Or", scratch),
@@ -103,6 +111,8 @@ def get_example_system_data(example_id: str) -> dict:
     if example_id == SCRATCH_ID:
         json_path = DEFAULT_SYSTEM_DATA_PATH
     else:
+        planned("library-owned-examples#packaged-scenarios:resolve-data",
+                "Resolve the example ID through the library's introductory and how-to lookups.")
         intro = next((t for t in INTRO_EXAMPLES if t.id == example_id), None)
         json_path = intro.json_path if intro is not None else get_how_to_example(example_id).json_path
 

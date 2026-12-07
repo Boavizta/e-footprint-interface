@@ -7,6 +7,7 @@ serialized-System resolution that backs the load endpoint. Runs pure domain — 
 Django scaffolding.
 """
 import pytest
+from comprehension_harness.python.declare import planned_test
 from efootprint.api_utils.json_to_system import load_system_document
 from efootprint.modeling_examples import list_how_to_examples
 
@@ -89,6 +90,12 @@ def test_every_card_resolves_to_a_loadable_example():
     """No card can offer a scenario the load endpoint would 404 on."""
     for example_id in _catalog_entries():
         assert "System" in get_example_system_data(example_id)
+
+
+# @planned library-owned-examples#packaged-scenarios Extend the case above to compare each resolved document with its library JSON and retitle it without adding a case.
+@planned_test("library-owned-examples#packaged-scenarios: Every example resolves to the library JSON its documentation uses [canonical-scenario]")
+def test_every_card_resolves_to_its_documented_library_scenario():
+    pass
 
 
 def test_machine_learning_example_survives_interface_persistence_round_trip():

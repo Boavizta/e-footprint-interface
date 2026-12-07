@@ -14,6 +14,7 @@ from model_builder.adapters.ai_provider import is_available
 from model_builder.adapters.ui_config import CLASS_UI_CONFIG
 from model_builder.domain.reference_data.modeling_examples import CONCEPTS
 from model_builder.domain.services import build_example_catalog
+from model_builder.narrate import planned
 
 _CLASS_TOKEN_PREFIX = "{class:"
 _CLASS_TOKEN_SUFFIX = "}"
@@ -31,6 +32,7 @@ def _resolve_chip(token: str) -> dict:
     their own label and optional help target. The registry's ``resolve_concept_token``
     has already validated every token, so lookups here are safe.
     """
+    planned.remove("library-owned-examples#packaged-scenarios", "Remove picker chip resolution with the local concept registry.")
     if token.startswith(_CLASS_TOKEN_PREFIX) and token.endswith(_CLASS_TOKEN_SUFFIX):
         class_name = token[len(_CLASS_TOKEN_PREFIX):-len(_CLASS_TOKEN_SUFFIX)]
         label = CLASS_UI_CONFIG.get(class_name, {}).get("label", class_name)
@@ -50,6 +52,8 @@ def build_picker_groups() -> list[dict]:
     for group in build_example_catalog():
         entries = []
         for entry in group.entries:
+            planned("library-owned-examples#packaged-scenarios:card-metadata",
+                    "Present the scenario title and description without chip metadata.")
             entries.append({
                 "id": entry.id,
                 "name": entry.name,

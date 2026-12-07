@@ -78,6 +78,7 @@ def resolve_concept_token(token: str) -> str:
     return concept.label
 
 
+# @planned.remove library-owned-examples#packaged-scenarios Retire this registry, its snapshots and authoring scripts in favor of the library catalogue.
 INTRO_EXAMPLES: tuple[IntroExample, ...] = (
     IntroExample(
         id="ecommerce",

@@ -29,7 +29,8 @@ class TestStartModelingFromHome:
                    "feature": "library-owned-examples",
                    "mockup": "specs/features/library-owned-examples/mockups/example-picker.html",
                    "what": "The first row offers scratch, file and prompt when available. The larger picker shows "
-                           "the library examples below, with the tutorial and how-to links on their cards.",
+                           "the library examples in registry order. Each example card contains only its name, description and "
+                           "tutorial or how-to links.",
                })
 
         builder.pick_example("ecommerce")
@@ -57,7 +58,7 @@ class TestStartModelingFromHome:
         pass
 
     @planned_case("library-owned-examples", "example-picker",
-                  "Seven examples appear once each with their tutorial and how-to links")
+                  "Library examples appear once each with at least one tutorial or how-to link")
     def test_library_examples_and_guides_are_visible(self):
         pass
 

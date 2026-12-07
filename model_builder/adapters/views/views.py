@@ -208,6 +208,8 @@ def model_builder_main(request):
 
     # An empty model (fresh session, reset, or a returning user who never built anything) is met with
     # the example picker overlaid on the canvas; once there is content, entry goes straight to the model.
+    planned("library-owned-examples#home-entry:show-picker",
+            "Also show the picker when the home action requests it through the builder query string.")
     return render_model_builder(
         request, model_web, show_example_picker=is_empty_model(model_web.system_data), workspace=workspace)
 
