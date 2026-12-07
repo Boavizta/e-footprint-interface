@@ -3,7 +3,7 @@ import pytest
 from playwright.sync_api import expect
 
 from comprehension_harness.python.declare import titled
-from comprehension_harness.python.journey import journey, screen, seeded
+from comprehension_harness.python.journey import journey, planned_case, screen, seeded
 from tests.e2e.pages import card_id_selector
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True), pytest.mark.usefixtures("isolated_bootstrap")]
@@ -26,7 +26,14 @@ class TestAddAServerFromTheLibrary:
         builder.open_modeling_actions()
         expect(page.get_by_role("button", name="Open a file")).to_be_visible()
         screen(page, "library", why="The modeling's actions open a model's file or reset the model: nothing holds "
-                                    "reference hardware.")
+                                    "reference hardware.",
+               planned={
+                   "feature": "object-library-picking",
+                   "mockup": "specs/features/object-library-picking/mockups/library.html",
+                   "what": "Modeling actions offers Object library. Its panel lists the loaded library's servers "
+                           "and edge devices by name and kind, each folded, above the input that loads another "
+                           "library file.",
+               })
         page.keyboard.press("Escape")
 
         side_panel = builder.click_add_server()
@@ -34,8 +41,44 @@ class TestAddAServerFromTheLibrary:
         side_panel.select_object_type("Server")
         side_panel.fill_field("Server_name", "Team database server")
         screen(page, "library-entry", why="The team's server is described by hand: its type, then each of its "
-                                          "values and its storage.")
+                                          "values and its storage.",
+               planned={
+                   "feature": "object-library-picking",
+                   "mockup": "specs/features/object-library-picking/mockups/library-entry.html",
+                   "what": "The entry unfolds to Add to model, then its values, its storage and their source, "
+                           "read-only. Nothing is typed.",
+               })
 
         side_panel.submit_and_wait_for_close()
         builder.object_should_exist("Server", "Team database server")
         screen(page, "server-added", why="The server is on the canvas, ready to run jobs.")
+
+    @planned_case("object-library-picking", "library",
+                  "With no library loaded, the panel says so and offers to load a file")
+    def test_empty_library_offers_to_load_a_file(self):
+        pass
+
+    @planned_case("object-library-picking", "library",
+                  "Loading another library file leaves only its entries in the panel")
+    def test_loading_another_library_replaces_the_entries(self):
+        pass
+
+    @planned_case("object-library-picking", "library-entry",
+                  "An unfolded edge device shows its components")
+    def test_unfolded_edge_device_shows_its_components(self):
+        pass
+
+    @planned_case("object-library-picking", "server-added",
+                  "A server added from the library is on the canvas under its entry's name")
+    def test_added_server_is_on_the_canvas_under_its_entry_name(self):
+        pass
+
+    @planned_case("object-library-picking", "server-added",
+                  "An entry added twice gives two servers on the canvas")
+    def test_entry_added_twice_gives_two_servers(self):
+        pass
+
+    @planned_case("object-library-picking", "server-added",
+                  "Adding an edge device switches Edge modeling on and shows its card")
+    def test_adding_an_edge_device_switches_edge_modeling_on(self):
+        pass
