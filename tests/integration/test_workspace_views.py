@@ -12,6 +12,7 @@ from collections import Counter
 from html.parser import HTMLParser
 
 import pytest
+from comprehension_harness.python.declare import planned_test
 from efootprint.api_utils.system_to_json import system_to_json
 
 from model_builder.adapters.repositories import SessionSystemRepository, SessionWorkspaceRepository
@@ -295,6 +296,11 @@ def test_per_model_export_round_trips_into_a_target_slot(client, minimal_system)
                               else exported.content)
     assert "System" in exported_doc and "efootprint_version" in exported_doc
     assert "interface_config" not in exported_doc or isinstance(exported_doc["interface_config"], dict)
+
+
+@planned_test("library-owned-examples#home-entry: Start modeling requests the picker, keeps the builder URL, and preserves the active model")
+def test_home_action_opens_picker_over_the_existing_model():
+    pass
 
 
 @pytest.mark.django_db

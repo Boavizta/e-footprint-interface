@@ -29,9 +29,21 @@ def _catalog_entries() -> dict:
             if entry.category not in ("scratch", "upload")}
 
 
+# @planned library-owned-examples#picker-layout Extend `test_catalog_has_a_merged_examples_group_then_scratch` (no case is added).
+@planned_test("library-owned-examples#picker-layout: The Start your own model group precedes the examples")
+def test_picker_places_starting_actions_first():
+    pass
+
+
 def test_catalog_has_a_merged_examples_group_then_scratch():
     groups = {group.id: group for group in build_example_catalog()}
     assert list(groups) == ["examples", "scratch"]
+
+
+# @planned library-owned-examples#packaged-scenarios Extend `test_examples_group_lists_introductory_then_how_to_examples` (no case is added).
+@planned_test("library-owned-examples#packaged-scenarios: Cards match library IDs, titles and descriptions in introductory then how-to order, with each ID appearing once")
+def test_cards_match_library_catalogue_metadata():
+    pass
 
 
 def test_examples_group_lists_introductory_then_how_to_examples():
@@ -41,12 +53,19 @@ def test_examples_group_lists_introductory_then_how_to_examples():
     assert [e.id for e in entries] == expected
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The planned catalogue metadata test holds category and the library contract drops chips and example icons.
 def test_introductory_entries_carry_their_picker_chips():
     entries = _catalog_entries()
     for t in INTRO_EXAMPLES:
         entry = entries[t.id]
         assert entry.category == "introductory"
         assert entry.icon and entry.showcased_concepts  # carried through for the picker chips
+
+
+# @planned library-owned-examples#documentation-links Extend `test_ecommerce_card_references_the_database_and_server_to_server_guides` (no case is added).
+@planned_test("library-owned-examples#documentation-links: E-commerce lists its Tutorial first, followed by both how-tos in guide registry order")
+def test_ecommerce_lists_tutorial_then_both_how_tos():
+    pass
 
 
 def test_ecommerce_card_references_the_database_and_server_to_server_guides():
@@ -62,6 +81,7 @@ def test_machine_learning_card_references_its_single_guide():
     assert [g.doc_path for g in ml.related_guides] == ["machine_learning_workflow.md"]
 
 
+# @planned library-owned-examples#documentation-links Check that Industrial IoT carries just its tutorial and AI chatbot carries its how-to.
 def test_examples_without_a_how_to_page_carry_no_guides():
     entries = _catalog_entries()
     assert entries["ai_chatbot"].related_guides == ()

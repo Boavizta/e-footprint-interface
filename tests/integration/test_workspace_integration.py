@@ -49,6 +49,7 @@ def test_removing_the_only_slot_is_rejected(minimal_system_data):
     assert ws.list_slots() == [0]  # the rejected removal left the workspace intact
 
 
+# @planned library-owned-examples#packaged-scenarios Use the e-commerce example by ID through the catalogue service and retain all slot identity assertions.
 def test_importing_same_example_into_both_slots_gets_distinct_system_ids():
     raw = json.loads(open(INTRO_EXAMPLES[0].json_path).read())
 

@@ -44,6 +44,7 @@ def _load_raw(tpl):
         return json.load(f)
 
 
+# @planned library-owned-examples#packaged-scenarios Run interface import and footprint computation offline for every packaged card through the real catalogue resolver.
 @_params
 def test_example_imports_and_computes_through_interface_path(tpl):
     imported = SystemImportService(max_payload_size_mb=MAX_PAYLOAD_SIZE_MB).import_system(_load_raw(tpl))
@@ -54,6 +55,7 @@ def test_example_imports_and_computes_through_interface_path(tpl):
         f"Example {tpl.id} produced an empty total_footprint")
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests `test_iot_example_lands_with_edge_toggle_latched_on` holds the edge behavior through the picker.
 def test_iot_example_contains_edge_objects():
     """The IoT example must serialize edge objects so the Step 5 edge toggle latches on load."""
     iot = next(tpl for tpl in INTRO_EXAMPLES if tpl.id == "iot_industrial")
@@ -62,6 +64,7 @@ def test_iot_example_contains_edge_objects():
         "IoT example JSON must contain edge objects (EdgeUsagePattern + EdgeComputer)")
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The library's `test_example_runs_preserve_packaged_model_inputs` covers both packaged registries.
 def test_freshness_covers_interface_owned_examples_only():
     # A misfiring filter would make the parametrized round-trip test pass vacuously.
     local_ids = {tpl.id for tpl in _LOCAL_INTRO_EXAMPLES}
@@ -69,6 +72,7 @@ def test_freshness_covers_interface_owned_examples_only():
     assert "ecommerce" not in local_ids, "ecommerce is library-owned and round-trip-tested in efootprint, not here."
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The library's `test_example_runs_preserve_packaged_model_inputs` compares every packaged baseline with its source.
 @_local_params
 def test_scenario_constructor_round_trips_to_committed_json(tpl):
     """The committed JSON must equal what ``scripts/build_intro_examples`` produces.

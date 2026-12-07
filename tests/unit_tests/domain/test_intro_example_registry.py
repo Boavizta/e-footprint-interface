@@ -29,17 +29,20 @@ from model_builder.domain.reference_data.modeling_examples.introductory.registry
 _params = pytest.mark.parametrize("tpl", INTRO_EXAMPLES, ids=lambda t: t.id)
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The planned catalogue metadata test follows the library registries, which own scenario membership.
 def test_at_least_three_introductory_examples():
     # The spec ships e-commerce, AI chatbot and industrial IoT.
     assert {tpl.id for tpl in INTRO_EXAMPLES} >= {"ecommerce", "ai_chatbot", "iot_industrial"}
 
 
 @_params
+# @planned.remove library-owned-examples#retire-local-example-tests The library's packaged JSON loading tests cover the files and the planned catalogue identity test opens them through the interface.
 def test_json_path_exists(tpl):
     assert tpl.json_path.is_file(), f"{tpl.json_path} does not exist"
 
 
 @_params
+# @planned.remove library-owned-examples#retire-local-example-tests The library's introductory and how-to input timeseries tests hold editability for every packaged example.
 def test_example_input_timeseries_are_editable_builders(tpl):
     with open(tpl.json_path) as f:
         class_obj_dict, _, _ = load_system_document(json.load(f))
@@ -67,6 +70,7 @@ def test_example_input_timeseries_are_editable_builders(tpl):
 
 
 @_params
+# @planned.remove library-owned-examples#retire-local-example-tests The planned catalogue metadata test holds the library titles and categories. Example icons are retired.
 def test_metadata_fields_present(tpl):
     for field_name in ("id", "name", "description", "icon"):
         value = getattr(tpl, field_name)
@@ -75,6 +79,7 @@ def test_metadata_fields_present(tpl):
 
 
 @_params
+# @planned.remove library-owned-examples#retire-local-example-tests The approved catalogue retires concept chips and their metadata.
 def test_showcased_concepts_resolve(tpl):
     assert tpl.showcased_concepts, f"{tpl.id} must showcase at least one concept"
     for token in tpl.showcased_concepts:
@@ -82,26 +87,31 @@ def test_showcased_concepts_resolve(tpl):
         assert resolve_concept_token(token)
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The planned catalogue metadata test holds uniqueness across both library registries.
 def test_example_ids_unique():
     ids = [tpl.id for tpl in INTRO_EXAMPLES]
     assert len(ids) == len(set(ids)), f"Duplicate introductory example ids: {ids}"
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The planned catalogue identity test compares the resolved e-commerce payload to its packaged JSON.
 def test_ecommerce_uses_library_owned_example_json():
     ecommerce = next(tpl for tpl in INTRO_EXAMPLES if tpl.id == "ecommerce")
     assert ecommerce.json_path == get_introductory_example("ecommerce").json_path
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The approved catalogue retires the local concept token resolver.
 def test_resolve_concept_token_rejects_unknown_class():
     with pytest.raises(ValueError):
         resolve_concept_token("{class:NotARealEfootprintClass}")
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The approved catalogue retires the local concept token resolver.
 def test_resolve_concept_token_rejects_unknown_concept():
     with pytest.raises(ValueError):
         resolve_concept_token("definitely_not_a_concept")
 
 
+# @planned.remove library-owned-examples#retire-local-example-tests The approved catalogue retires the local concept labels and help targets.
 def test_concepts_have_labels_and_valid_help_classes():
     for token, concept in CONCEPTS.items():
         assert concept.label.strip(), f"Concept {token!r} must have a non-empty label"

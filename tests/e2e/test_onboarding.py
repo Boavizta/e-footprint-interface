@@ -7,6 +7,7 @@ menu re-opens the picker; the guided tour auto-runs once, replays from the help 
 the help drawer non-blockingly, and the IoT example lands with the edge toggle latched on.
 """
 import pytest
+from comprehension_harness.python.declare import planned_test
 from playwright.sync_api import expect
 
 from tests.e2e.pages import ModelBuilderPage, card_id_selector
@@ -16,6 +17,10 @@ from tests.e2e.utils import click_and_wait_for_htmx
 @pytest.mark.e2e
 @pytest.mark.onboarding_first_run
 class TestOnboardingPicker:
+    @planned_test("library-owned-examples#picker-layout: In a short narrow window, the picker scrolls to the last example with Close still usable")
+    def test_short_narrow_picker_scrolls_with_close_in_view(self):
+        pass
+
     def test_empty_model_shows_picker_and_loading_an_example_swaps_the_canvas(
             self, model_builder_page: ModelBuilderPage):
         page = model_builder_page.page
