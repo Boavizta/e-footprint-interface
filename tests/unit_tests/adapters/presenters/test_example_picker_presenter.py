@@ -48,7 +48,10 @@ def test_doc_url_handles_base_without_trailing_slash():
 
 
 # @planned library-owned-examples#documentation-links Extend `test_build_picker_groups_resolves_chips_and_guide_urls` (no case is added).
-@planned_test("library-owned-examples#documentation-links: Every example has documentation, and every tutorial and how-to URL uses the configured documentation base")
+@planned_test(
+    "library-owned-examples#documentation-links: Every example has links under the configured docs base, "
+    "and Industrial IoT links only to its registered tutorial"
+)
 def test_picker_links_use_the_configured_documentation_base():
     pass
 

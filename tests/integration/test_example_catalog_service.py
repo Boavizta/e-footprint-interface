@@ -81,7 +81,8 @@ def test_machine_learning_card_references_its_single_guide():
     assert [g.doc_path for g in ml.related_guides] == ["machine_learning_workflow.md"]
 
 
-# @planned library-owned-examples#documentation-links Check that Industrial IoT carries just its tutorial and AI chatbot carries its how-to.
+# @planned.remove library-owned-examples#retire-local-example-tests The planned presenter test checks Industrial IoT's tutorial URL.
+# `test_machine_learning_card_references_its_single_guide` covers the single how-to case.
 def test_examples_without_a_how_to_page_carry_no_guides():
     entries = _catalog_entries()
     assert entries["ai_chatbot"].related_guides == ()
