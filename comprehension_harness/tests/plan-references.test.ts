@@ -370,7 +370,7 @@ describe('a piece that is new since the approval', () => {
   }
 
   const card = (html: string) => /<section[^>]*id="piece-refund-to-card"[\s\S]*?<\/section>/.exec(html)![0];
-  const rows = (html: string) => [...html.matchAll(/<div class="dl \w+"><span class="sign">[^<]*<\/span><span class="facet">([^<]*)<\/span>/g)].map((m) => m[1]);
+  const rows = (html: string) => [...html.matchAll(/<div class="dl \w+"><span class="sign">[^<]*<\/span><span class="facet"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
 
   it('prints no second copy of its card on the plan page', () => {
     const { plan, index } = joined();
@@ -464,7 +464,7 @@ describe('a reproduction whose fixture was edited since the approval', () => {
     const plan = build('b2', '\nChanged: **The basket holds a second book.** No test held two.\n', build('b1', ''));
     const html = renderDeliveryPage(plan, [], index);
     const edit = /<section[^>]*id="piece-refund-to-card"[\s\S]*?<\/section>/.exec(html)![0].split('class="edit"')[1];
-    const rows = [...edit.matchAll(/<div class="dl \w+"><span class="sign">([^<]*)<\/span><span class="facet">([^<]*)<\/span><span>([\s\S]*?)<\/span><\/div>/g)].map((m) => `${m[1]} ${m[2]} ${m[3].replace(/<[^>]+>/g, '')}`);
+    const rows = [...edit.matchAll(/<div class="dl \w+"><span class="sign">([^<]*)<\/span><span class="facet"[^>]*>([^<]*)<\/span><span>([\s\S]*?)<\/span><\/div>/g)].map((m) => `${m[1]} ${m[2]} ${m[3].replace(/<[^>]+>/g, '')}`);
     expect(rows).toEqual([
       'was reproduction test_checkout.py:4 — a refund reaches the card basket, which it rests on, as approved: b1',
       'now reproduction test_checkout.py:4 — a refund reaches the card basket, which it rests on, as it stands: b2',

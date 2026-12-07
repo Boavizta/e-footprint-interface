@@ -2099,7 +2099,7 @@ function sinceApprovalHtml(d: UnitDelta, plan: Plan, index: SourceIndex): string
   if (!html) return '';
   const summary = isNew ? 'new since your approval — what the card above does not show'
     : 'since your approval — the card above is the plan as it stands; this is what differs from the plan you approved';
-  return `<details class="pfold since" open><summary>${summary}</summary>${html}${isNew ? '' : `<p class="legend">${DELTA_LEGEND}</p>`}</details>`;
+  return `<details class="pfold since" open><summary>${summary}</summary>${html}</details>`;
 }
 
 function planPieceHtml(piece: PlanPiece, ctx: PlanContext): string {
@@ -2306,6 +2306,10 @@ const LINE_KIND: Record<string, string> = { kind: 'piece kind', statement: 'stat
 const DELTA_LABEL_HELP: Record<string, string> = {
   'taken back': 'An edit withdraws a place previously marked as built.',
   'at no place': 'Review this change if an edit refers to it.',
+  'not built': 'A planned place taken off: its function gained no line since, or its file got nothing from the commits.',
+  file: 'A commit changed this file, and no place of the plan names it.',
+  'test goes': 'A commit removed this test, and no place of the plan names it.',
+  reproduction: 'The approved reproduction, or what it rests on in its file, was edited since.',
 };
 const commentKind = (file: string, removes: boolean) => (removes ? 'test goes' : layout.isTest(file) ? 'test changes' : file.endsWith('.sql') ? 'migration' : /\.(?:md|html)$/.test(file) ? 'doc' : 'code');
 
@@ -2413,7 +2417,6 @@ function movesHtml(plan: Plan, index: SourceIndex): string {
 }
 
 /** The legend of the delta's rows. */
-const DELTA_LEGEND = 'Affected work shows explicitly referenced annotations as approved and proposed, including moved work and unchanged context. An edit at a time: what moved in bold, why, then the lines that edit comes to, then the commits it names: a hash opens its commit in VS Code, every file it changed in one diff. <span class="dl add inline"><span class="sign">+</span></span> in the plan now, not in what you approved · <span class="dl rem inline"><span class="sign">−</span></span> approved, no longer in the plan · <b>was / now</b> one place reworded · <b>file</b>, <b>test goes</b> on a <span class="dl add inline"><span class="sign">+</span></span> line with no place in the plan: what a commit did beyond it · <b>not built</b> a planned place taken off, in a function that gained no line since, or a file its commits added nothing to · <b>taken back</b> a place that read as built, which its edit names: the code does not do what its clause said · <b>at no place</b> a function the lot changed, or lines above a template\'s first place, that no place of the plan names: shown, and asked about only when an edit names it · <b>reproduction</b>, was / now: a test you approved as the bug\'s reproduction was edited since, by more than its declaration, or what it rests on in its own file was: a fixture, a function it calls, a constant. A place that became code is no difference: it is listed with its piece, as built.';
 
 /** Where one item is answered: its buttons, and the place its answer is drawn in by the page's script
  *  (`review-answers.ts`). */
