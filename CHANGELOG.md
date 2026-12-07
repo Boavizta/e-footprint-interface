@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 ### Changed
-- Start modeling on the home page opens the example picker. Closing it reveals the active model.
+- Start modeling on the home page opens the example picker. Closing it reveals the active model. The picker puts the starting actions first and keeps Close visible while the library examples and their documentation links scroll.
 
 ## [V1.16.2] - 2026-12-01
 
