@@ -3,7 +3,7 @@ import pytest
 from playwright.sync_api import expect
 
 from comprehension_harness.python.declare import titled
-from comprehension_harness.python.journey import journey, screen
+from comprehension_harness.python.journey import journey, planned_case, screen
 from tests.e2e.pages import card_id_selector
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True), pytest.mark.usefixtures("isolated_bootstrap")]
@@ -24,7 +24,13 @@ class TestStartModelingFromHome:
 
         builder.start_modeling_from_home()
         builder.example_picker.wait_for(state="visible")
-        screen(page, "example-picker", why="An empty canvas opens with examples followed by the other ways to start.")
+        screen(page, "example-picker", why="An empty canvas opens with examples followed by the other ways to start.",
+               planned={
+                   "feature": "library-owned-examples",
+                   "mockup": "specs/features/library-owned-examples/mockups/example-picker.html",
+                   "what": "The first row offers scratch, file and prompt when available. The larger picker shows "
+                           "the library examples below, with the tutorial and how-to links on their cards.",
+               })
 
         builder.pick_example("ecommerce")
         journey_card = builder.canvas.locator(card_id_selector("UsageJourney")).first
@@ -39,3 +45,18 @@ class TestStartModelingFromHome:
         expect(journey_card).to_be_visible()
         expect(builder.example_picker).to_have_count(0)
         screen(page, "returning-canvas", why="Start modeling leads straight back to the populated canvas today.")
+
+    @planned_case("library-owned-examples", "example-picker",
+                  "Scratch, file and prompt when available appear ahead of the examples")
+    def test_starting_actions_come_before_examples(self):
+        pass
+
+    @planned_case("library-owned-examples", "example-picker",
+                  "Seven examples appear once each with their tutorial and how-to links")
+    def test_library_examples_and_guides_are_visible(self):
+        pass
+
+    @planned_case("library-owned-examples", "example-picker",
+                  "Start modeling reopens the picker and closing it reveals the existing model")
+    def test_returning_home_reopens_picker_over_existing_model(self):
+        pass
