@@ -82,5 +82,8 @@ specs/comprehension_harness/mechanisms/*.html
 specs/comprehension_harness/plans/
 specs/design/journeys-generated/
 specs/features/*/plan-feedback.json
+# A feature's spec page, drawn from its spec.md and a journey run. The hand-written spec.html of an earlier
+# form of the workflow are tracked already, which this rule does not change.
+specs/features/*/spec.html
 # Where the map logs each call, on this machine only.
 ai-usage/.state/
