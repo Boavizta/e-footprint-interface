@@ -4,10 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [Unreleased]
+## [V1.16.3] - 2026-12-07
 
 ### Changed
 - Start modeling on the home page opens the example picker. Closing it reveals the active model. The picker puts the starting actions first and keeps Close visible while the library examples and their documentation links scroll.
+- All examples in the interface now come from the e-footprint library, to keep single source of truth.
 
 ## [V1.16.2] - 2026-12-01
 
