@@ -5,7 +5,6 @@ from efootprint.utils.placeholder_resolver import resolve_placeholders
 from model_builder.adapters.ai_provider import is_available
 from model_builder.adapters.ui_config import CLASS_UI_CONFIG
 from model_builder.domain.services import build_example_catalog
-from model_builder.narrate import built
 
 _TEXT_HANDLERS = {
     "class": lambda name: CLASS_UI_CONFIG.get(name, {}).get("label", name),
@@ -23,7 +22,6 @@ def build_picker_groups() -> list[dict]:
     for group in build_example_catalog():
         entries = []
         for entry in group.entries:
-            built("library-owned-examples#packaged-scenarios:card-metadata")
             entries.append({
                 "id": entry.id,
                 "name": entry.name,

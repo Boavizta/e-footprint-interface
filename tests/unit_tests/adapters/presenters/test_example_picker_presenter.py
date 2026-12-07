@@ -19,7 +19,7 @@ def test_doc_url_handles_base_without_trailing_slash():
 
 
 @titled(
-    "library-owned-examples#documentation-links: Every example has links under the configured docs base, "
+    "Every example has links under the configured docs base, "
     "and Industrial IoT links only to its registered tutorial"
 )
 @override_settings(MKDOCS_BASE_URL="https://docs.example.org/modeling")

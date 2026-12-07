@@ -25,7 +25,7 @@ def _catalog_entries() -> dict:
             if entry.category not in ("scratch", "upload")}
 
 
-@titled("library-owned-examples#picker-layout: The Start your own model group precedes the examples")
+@titled("The Start your own model group precedes the examples")
 def test_picker_places_starting_actions_first():
     assert [(group.id, group.title) for group in build_example_catalog()] == [
         ("scratch", "Start your own model"),
@@ -34,7 +34,7 @@ def test_picker_places_starting_actions_first():
 
 
 @titled(
-    "library-owned-examples#packaged-scenarios: Cards match library IDs, titles and descriptions in "
+    "Cards match library IDs, titles and descriptions in "
     "introductory then how-to order, with each ID appearing once"
 )
 def test_cards_match_library_catalogue_metadata():
@@ -47,7 +47,7 @@ def test_cards_match_library_catalogue_metadata():
 
 
 @titled(
-    "library-owned-examples#documentation-links: E-commerce lists its Tutorial first, "
+    "E-commerce lists its Tutorial first, "
     "followed by both how-tos in guide registry order"
 )
 def test_ecommerce_lists_tutorial_then_both_how_tos():
@@ -85,8 +85,8 @@ def test_get_example_system_data_resolves_a_loadable_system(example_id):
 
 
 @titled(
-    "library-owned-examples#packaged-scenarios: Every example resolves to the library JSON "
-    "its documentation uses [canonical-scenario]"
+    "Every example resolves to the library JSON "
+    "its documentation uses"
 )
 def test_every_card_resolves_to_its_documented_library_scenario():
     packaged_paths = {

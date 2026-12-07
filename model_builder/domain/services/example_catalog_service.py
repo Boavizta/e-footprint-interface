@@ -11,8 +11,6 @@ from efootprint.modeling_examples import (
     list_introductory_examples,
 )
 
-from model_builder.narrate import built
-
 SCRATCH_ID = "scratch"
 UPLOAD_ID = "upload"
 
@@ -60,8 +58,6 @@ def build_example_catalog() -> tuple[CatalogGroup, ...]:
     Each example card carries the documentation that uses its scenario.
     """
     guides = _guides_by_example_id()
-    built("library-owned-examples#packaged-scenarios:registry-order")
-    built("library-owned-examples#documentation-links:attach-links")
     introductory = tuple(
         CatalogEntry(example.id, example.name, example.description, example.category,
                      related_guides=((CatalogGuide("Tutorial", example.doc_path),) if example.doc_path else ())
@@ -78,7 +74,6 @@ def build_example_catalog() -> tuple[CatalogGroup, ...]:
         CatalogEntry(UPLOAD_ID, "Load a json file",
                      "Open an existing model exported as .e-f.json.", "upload", icon="↥"),
     )
-    built("library-owned-examples#picker-layout:start-first")
     return (
         CatalogGroup("scratch", "Start your own model", scratch),
         CatalogGroup("examples", "Examples", introductory + how_to),
@@ -93,7 +88,6 @@ def get_example_system_data(example_id: str) -> dict:
     if example_id == SCRATCH_ID:
         json_path = DEFAULT_SYSTEM_DATA_PATH
     else:
-        built("library-owned-examples#packaged-scenarios:resolve-data")
         try:
             example = get_introductory_example(example_id)
         except KeyError:

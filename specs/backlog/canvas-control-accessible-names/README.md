@@ -11,4 +11,4 @@ Re-run the journeys, locate each warning in the rendered canvas, and check the r
 name and keyboard behavior. Where several controls share a label, check whether their names
 distinguish their targets in context. Verify any fixes against both recorded journeys.
 
-Read the original findings with `git show 21a57055:specs/features/library-owned-examples/gates.md`.
+Read the original findings with `git show a677d160:specs/features/library-owned-examples/gates.md`.

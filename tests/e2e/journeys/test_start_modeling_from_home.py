@@ -27,14 +27,7 @@ class TestStartModelingFromHome:
 
         builder.start_modeling_from_home()
         builder.example_picker.wait_for(state="visible")
-        screen(page, "example-picker", why="Starting actions appear above the library examples.",
-               planned={
-                   "feature": "library-owned-examples",
-                   "mockup": "specs/features/library-owned-examples/mockups/example-picker.html",
-                   "what": "The first row offers scratch, file and prompt when available. Example cards show their "
-                           "library name, description and documentation links in registry order. The picker body "
-                           "scrolls when space runs out, with Close visible above it.",
-               })
+        screen(page, "example-picker", why="Starting actions appear above the library examples.")
 
         builder.pick_example("ecommerce")
         journey_card = builder.canvas.locator(card_id_selector("UsageJourney")).first
@@ -47,12 +40,7 @@ class TestStartModelingFromHome:
 
         builder.start_modeling_from_home()
         expect(builder.example_picker).to_be_visible()
-        screen(page, "returning-canvas", why="Start modeling opens the picker over the active model.",
-               planned={
-                   "feature": "library-owned-examples",
-                   "mockup": "specs/features/library-owned-examples/mockups/returning-canvas.html",
-                   "what": "Start modeling opens the picker over the active model. Closing it reveals that model.",
-               })
+        screen(page, "returning-canvas", why="Start modeling opens the picker over the active model.")
         builder.dismiss_example_picker_if_present()
         expect(journey_card).to_be_visible()
         screen(page, "loaded-example", why="Closing the picker reveals the same e-commerce model.")

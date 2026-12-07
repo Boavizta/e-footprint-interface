@@ -300,7 +300,7 @@ def test_per_model_export_round_trips_into_a_target_slot(client, minimal_system)
 
 
 @pytest.mark.django_db
-@titled("library-owned-examples#home-entry: "
+@titled(""
         "Start modeling requests the picker, keeps the builder URL, and preserves the active model")
 def test_home_action_opens_picker_over_the_existing_model(client, minimal_system):
     _seed_active_slot(client, minimal_system)

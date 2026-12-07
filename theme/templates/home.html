@@ -1,4 +1,4 @@
-{% load static narrate %}
+{% load static %}
 <div id="home-page-container" class="d-flex flex-column overflow-auto home-page-gap">
     <!-- Hero Section -->
     <section class="container home-section home-hero">
@@ -8,7 +8,6 @@
                 <p class="lead fs-6 text-muted text-start">Model it, simulate changes before you make them, and prioritize the actions that actually reduce it.</p>
             </div>
             <div class="d-flex flex-column flex-sm-row gap-3">
-                {% built "library-owned-examples#home-entry:request-picker" %}
                 <button id="btn-start-modeling-my-service"
                         class="btn btn-cta-green rounded-pill px-3 py-2"
                         hx-get="{% url 'model-builder' %}?show_picker=1"
