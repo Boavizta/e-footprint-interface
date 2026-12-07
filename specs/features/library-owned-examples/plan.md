@@ -24,8 +24,6 @@ Put scratch, file, and the available prompt action first. Keep the 60 rem maximu
 
 More examples add rows inside the picker. A single scrollable body keeps Close visible and gives the starting actions room to wrap on narrow screens.
 
-Changed: **Check scroll and Close in a short, narrow browser window.** The approved plan showed desktop scrolling in the journey. Add a browser test that scrolls to the last card, checks Close is still in view, and closes the picker. This catches a layout that works at the journey's desktop size but hides Close in a smaller window → affects #picker-layout "short narrow window"
-
 ## #home-entry
 
 Open the picker when the home page's **Start modeling** button enters the builder. Closing the picker reveals the active model.
