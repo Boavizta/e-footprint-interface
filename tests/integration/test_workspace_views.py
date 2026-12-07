@@ -12,7 +12,8 @@ from collections import Counter
 from html.parser import HTMLParser
 
 import pytest
-from comprehension_harness.python.declare import planned_test
+from django.urls import reverse
+from comprehension_harness.python.declare import titled
 from efootprint.api_utils.system_to_json import system_to_json
 
 from model_builder.adapters.repositories import SessionSystemRepository, SessionWorkspaceRepository
@@ -298,9 +299,28 @@ def test_per_model_export_round_trips_into_a_target_slot(client, minimal_system)
     assert "interface_config" not in exported_doc or isinstance(exported_doc["interface_config"], dict)
 
 
-@planned_test("library-owned-examples#home-entry: Start modeling requests the picker, keeps the builder URL, and preserves the active model")
-def test_home_action_opens_picker_over_the_existing_model():
-    pass
+@pytest.mark.django_db
+@titled("library-owned-examples#home-entry: "
+        "Start modeling requests the picker, keeps the builder URL, and preserves the active model")
+def test_home_action_opens_picker_over_the_existing_model(client, minimal_system):
+    _seed_active_slot(client, minimal_system)
+    original_model = SessionWorkspaceRepository(client.session).active_repository().get_system_data()
+    builder_url = reverse("model-builder")
+    picker_url = f"{builder_url}?show_picker=1"
+
+    home = client.get(reverse("home"), HTTP_HX_REQUEST="true")
+    assert f'hx-get="{picker_url}"'.encode() in home.content
+    assert f'hx-push-url="{builder_url}"'.encode() in home.content
+
+    response = client.get(picker_url, HTTP_HX_REQUEST="true")
+    assert response.status_code == 200
+    assert b'id="example-picker"' in response.content
+    assert response.context["model_web"].system.efootprint_id == system_id_of(original_model)
+    assert SessionWorkspaceRepository(client.session).active_repository().get_system_data() == original_model
+
+    response = client.get(builder_url)
+    assert response.status_code == 200
+    assert b'id="example-picker"' not in response.content
 
 
 @pytest.mark.django_db

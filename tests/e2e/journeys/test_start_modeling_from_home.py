@@ -3,7 +3,7 @@ import pytest
 from playwright.sync_api import expect
 
 from comprehension_harness.python.declare import titled
-from comprehension_harness.python.journey import journey, planned_case, screen
+from comprehension_harness.python.journey import journey, planned_case, screen, seeded
 from tests.e2e.pages import card_id_selector
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True), pytest.mark.usefixtures("isolated_bootstrap")]
@@ -43,14 +43,16 @@ class TestStartModelingFromHome:
         screen(page, "home", why="The user goes back home to look for another starting point.")
 
         builder.start_modeling_from_home()
-        expect(journey_card).to_be_visible()
-        expect(builder.example_picker).to_have_count(0)
-        screen(page, "returning-canvas", why="Start modeling leads straight back to the populated canvas today.",
+        expect(builder.example_picker).to_be_visible()
+        screen(page, "returning-canvas", why="Start modeling opens the picker over the active model.",
                planned={
                    "feature": "library-owned-examples",
                    "mockup": "specs/features/library-owned-examples/mockups/returning-canvas.html",
                    "what": "Start modeling opens the picker over the active model. Closing it reveals that model.",
                })
+        builder.dismiss_example_picker_if_present()
+        expect(journey_card).to_be_visible()
+        screen(page, "loaded-example", why="Closing the picker reveals the same e-commerce model.")
 
     @planned_case("library-owned-examples", "example-picker",
                   "Scratch, file and prompt when available appear ahead of the examples")
@@ -67,7 +69,22 @@ class TestStartModelingFromHome:
     def test_scrolling_the_picker_body_keeps_close_visible(self):
         pass
 
-    @planned_case("library-owned-examples", "returning-canvas",
-                  "Start modeling reopens the picker and closing it reveals the existing model")
-    def test_returning_home_reopens_picker_over_existing_model(self):
-        pass
+    @titled("Start modeling reopens the picker and closing it reveals the existing model")
+    def test_returning_home_reopens_picker_over_existing_model(self, model_builder_page, base_url):
+        builder, page = model_builder_page, model_builder_page.page
+        page.goto("/example/ecommerce/")
+        journey_card = builder.canvas.locator(card_id_selector("UsageJourney")).first
+        expect(journey_card).to_be_visible()
+        original_card_id = journey_card.get_attribute("id")
+        seeded(page)
+
+        page.goto("/")
+        builder.start_modeling_from_home()
+        expect(page).to_have_url(f"{base_url}/model_builder/")
+        expect(builder.example_picker).to_be_visible()
+        screen(page, "returning-canvas", why="The picker opens over the loaded e-commerce scenario.")
+
+        builder.dismiss_example_picker_if_present()
+        expect(journey_card).to_be_visible()
+        expect(journey_card).to_have_attribute("id", original_card_id)
+        screen(page, "loaded-example", why="The same usage journey is visible after the picker closes.")

@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- Start modeling on the home page opens the example picker. Closing it reveals the active model.
+
 ## [V1.16.2] - 2026-12-01
 
 ### Changed

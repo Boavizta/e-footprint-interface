@@ -28,7 +28,7 @@ from model_builder.adapters.ui_config.canvas_help_info import build_canvas_class
 from model_builder.adapters.views.source_table_row_editor_context import build_source_table_row_editor_context
 from model_builder.adapters.views.data_status import append_workspace_storage_status, build_data_status
 from model_builder.domain.entities.web_core.model_web import ModelWeb
-from model_builder.narrate import planned
+from model_builder.narrate import built, planned
 from model_builder.domain.entities.web_core.explainable_timeseries_utils import (
     get_web_explainable_from_attr,
     prepare_timeseries_chart_context,
@@ -206,12 +206,10 @@ def model_builder_main(request):
         logger.exception("Failed to load the model from the session; rendering the recovery page")
         return render_recovery_page(request, error=e)
 
-    # An empty model (fresh session, reset, or a returning user who never built anything) is met with
-    # the example picker overlaid on the canvas; once there is content, entry goes straight to the model.
-    planned("library-owned-examples#home-entry:show-picker",
-            "Also show the picker when the home action requests it through the builder query string.")
+    built("library-owned-examples#home-entry:show-picker")
+    show_example_picker = request.GET.get("show_picker") == "1" or is_empty_model(model_web.system_data)
     return render_model_builder(
-        request, model_web, show_example_picker=is_empty_model(model_web.system_data), workspace=workspace)
+        request, model_web, show_example_picker=show_example_picker, workspace=workspace)
 
 
 @require_POST
