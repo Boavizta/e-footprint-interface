@@ -58,12 +58,6 @@ For #packaged-scenarios and #documentation-links, develop on `dev` against edita
 
 The [library release gate](../../../../e-footprint/specs/backlog/interface-example-catalogue/README.md) supplies the seven packaged scenarios, including the 15-site IoT fleet and the 40-building example. This plan uses the library's copy and ordering and drops the example icons and chips by the user's decision.
 
-## Journey coverage
-
-Changed: **Use ordinary tests for picker behavior and the journey for visible states.** The approved plan listed four journey cases. Keep them to show the action row with prompt available, the documented examples, the last example after scrolling, and the picker over an existing canvas. The workspace, presenter and onboarding tests hold entry and browser behavior → text "#home-entry"
-
-The unit and integration tests of #home-entry, #packaged-scenarios and #documentation-links check the entry URL, scenario identity, and documentation links. For #picker-layout, the group and presenter tests check action order and availability, and the onboarding browser test checks scrolling and Close in a short, narrow viewport. The journey records the corresponding visible states at the standard desktop viewport.
-
 ## Delivery
 
 - **home-entry** #home-entry @returning-canvas — The home button works with the pinned library. Update the journey's returning canvas capture to show the picker over the existing model, then reveal that model by closing it.
