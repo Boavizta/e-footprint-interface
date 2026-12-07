@@ -53,15 +53,6 @@ def test_examples_group_lists_introductory_then_how_to_examples():
     assert [e.id for e in entries] == expected
 
 
-# @planned.remove library-owned-examples#retire-local-example-tests The planned catalogue metadata test holds category and the library contract drops chips and example icons.
-def test_introductory_entries_carry_their_picker_chips():
-    entries = _catalog_entries()
-    for t in INTRO_EXAMPLES:
-        entry = entries[t.id]
-        assert entry.category == "introductory"
-        assert entry.icon and entry.showcased_concepts  # carried through for the picker chips
-
-
 # @planned library-owned-examples#documentation-links Extend `test_ecommerce_card_references_the_database_and_server_to_server_guides` (no case is added).
 @planned_test("library-owned-examples#documentation-links: E-commerce lists its Tutorial first, followed by both how-tos in guide registry order")
 def test_ecommerce_lists_tutorial_then_both_how_tos():
@@ -79,14 +70,6 @@ def test_ecommerce_card_references_the_database_and_server_to_server_guides():
 def test_machine_learning_card_references_its_single_guide():
     ml = _catalog_entries()["machine_learning_workflow"]
     assert [g.doc_path for g in ml.related_guides] == ["machine_learning_workflow.md"]
-
-
-# @planned.remove library-owned-examples#retire-local-example-tests The planned presenter test checks Industrial IoT's tutorial URL.
-# `test_machine_learning_card_references_its_single_guide` covers the single how-to case.
-def test_examples_without_a_how_to_page_carry_no_guides():
-    entries = _catalog_entries()
-    assert entries["ai_chatbot"].related_guides == ()
-    assert entries["iot_industrial"].related_guides == ()
 
 
 def test_scratch_group_offers_the_empty_baseline_and_json_upload():

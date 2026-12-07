@@ -10,30 +10,8 @@ so a wrong chip label or malformed doc link fails here.
 from django.test import override_settings
 from comprehension_harness.python.declare import planned_test
 
-from model_builder.adapters.ui_config import CLASS_UI_CONFIG
 from model_builder.adapters.presenters.example_picker_presenter import (
-    _doc_url, _resolve_chip, build_picker_groups)
-from model_builder.domain.reference_data.modeling_examples import CONCEPTS
-
-
-# @planned.remove library-owned-examples#retire-local-example-tests The approved catalogue drops concept chip labels and help targets.
-def test_resolve_chip_class_token_uses_class_ui_label_and_help_target():
-    chip = _resolve_chip("{class:Server}")
-    assert chip == {"label": CLASS_UI_CONFIG["Server"]["label"], "help_class": "Server"}
-
-
-# @planned.remove library-owned-examples#retire-local-example-tests The approved catalogue drops concept chip labels, including their fallback.
-def test_resolve_chip_unknown_class_token_falls_back_to_class_name():
-    # CLASS_UI_CONFIG has no entry for a not-yet-configured class: label is the bare name.
-    chip = _resolve_chip("{class:NotAConfiguredClass}")
-    assert chip == {"label": "NotAConfiguredClass", "help_class": "NotAConfiguredClass"}
-
-
-# @planned.remove library-owned-examples#retire-local-example-tests The approved catalogue drops the local concept chips and their help targets.
-def test_resolve_chip_concept_token_uses_concept_label_and_help_class():
-    concept = CONCEPTS["database"]
-    chip = _resolve_chip("database")
-    assert chip == {"label": concept.label, "help_class": concept.help_class}
+    _doc_url, build_picker_groups)
 
 
 @override_settings(MKDOCS_BASE_URL="https://docs.example.org/")
