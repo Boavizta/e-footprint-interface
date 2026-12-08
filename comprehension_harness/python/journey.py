@@ -256,6 +256,7 @@ def _state_of(html: str, what: str) -> str:
 def screen(page, id: str, *, why: str, planned: dict | None = None) -> None:
     """Marks a screen of the journey at the moment the case reaches it. Wait for what makes it reached first."""
     run = _run_of(page)
+    line = sys._getframe(1).f_lineno
     if not ADDRESS.match(id):
         raise ValueError(f'journey: screen id "{id}" must be kebab-case: it is an address')
     if planned is not None and (not isinstance(planned, dict) or set(planned) != {"feature", "mockup", "what"}
@@ -295,7 +296,7 @@ def screen(page, id: str, *, why: str, planned: dict | None = None) -> None:
         (run.dir / file).write_text(html)
     run.html.append(html)
     run.screens.append({
-        "id": id, "why": why, "url": captured["url"], **({"planned": planned} if planned else {}),
+        "id": id, "why": why, "line": line, "url": captured["url"], **({"planned": planned} if planned else {}),
         "capture": None if identical is True else file, "css": css_file, "sha": _digest(html, 16),
         "bytes": len(html.encode()), "counts": captured["counts"], "returnsTo": first_visit,
         "identicalToFirstVisit": identical, "movedSinceFirstVisit": moved, "controls": controls, "before": before,

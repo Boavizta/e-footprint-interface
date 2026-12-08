@@ -37,8 +37,8 @@
  * the cases to add, the unchanged ones named and linked; then what those screens ride on (`Rides`): the narrative
  * steps crossed, what no narrative tells, the server steps a stub answered. A feature with no `spec.md` gets none.
  *
- * The page is a grid of cells, one per spine screen, as many per row as the window fits: on top of a cell what
- * led to the screen, under it the capture scaled down (the frame stays 400 × 800, the capture's viewport) with
+ * The page is a grid of cells, one per spine screen, as many per row as the window fits: on top of a cell the
+ * screen's number and id, then what led to it, under it the capture scaled down (the frame stays 400 × 800, the capture's viewport) with
  * its text in a narrow column beside it. What hangs under a screen — its planned comparison, its variants — is
  * a band across the row below that screen's, headed with the screen's number. A journey of one or two screens
  * is centred and drawn larger.
@@ -434,7 +434,7 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
   };
 
   const facts = (c: JourneyCase, s: ScreenRecord) =>
-    `<small class="facts"><code>${esc(s.url)}</code> · capture ${(s.bytes / 1024).toFixed(1)} kB · ${s.counts.elements} elements · ${s.counts.media} audio${s.counts.canvases ? ` · ${s.counts.canvases} canvas` : ''}${s.capture ? ` · <a href="${esc(`${slug}/${s.capture}`)}">open the capture</a>` : ''} · ${src(c.journey.file, c.line, `case line ${c.line}`)}</small>`;
+    `<small class="facts"><code>${esc(s.url)}</code> · capture ${(s.bytes / 1024).toFixed(1)} kB · ${s.counts.elements} elements · ${s.counts.media} audio${s.counts.canvases ? ` · ${s.counts.canvases} canvas` : ''}${s.capture ? ` · <a href="${esc(`${slug}/${s.capture}`)}">open the capture</a>` : ''} · ${src(c.journey.file, s.line, `line ${s.line}`)}</small>`;
 
   const plannedHtml = (c: JourneyCase, s: ScreenRecord): string[] => featuresAt(c, s).map((feature) => {
     const { html, pair } = plannedBlock(J, c, s, feature, slug);
@@ -459,8 +459,8 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
         const from = k > 0 ? v.screens[k - 1] : null;
         const at = from && firstVisit.has(from.id) ? from.id : from ? from.id : spine.screens[0].id;
         attach(at, `<div class="variant action" id="${esc(s.id)}"><h4>Action branch — ${esc(v.title)}</h4>
-          <div class="segment">${s.before.filter((c) => c.kind === 'action' || k === 0).map((c) => causeHtml(c, from, s.url)).join('')}</div>
-          <div class="screen-body">${frame(J.html(v, s), slug, s.id)}<div class="side"><h3><code>${esc(slug)}#${esc(s.id)}</code></h3><p class="why">${esc(s.why)}</p>${facts(v, s)}${controlsHtml(s)}</div></div></div>`);
+          <div class="segment"><h3 class="step">${esc(s.id)}</h3>${s.before.filter((c) => c.kind === 'action' || k === 0).map((c) => causeHtml(c, from, s.url)).join('')}</div>
+          <div class="screen-body">${frame(J.html(v, s), slug, s.id)}<div class="side"><p class="why">${esc(s.why)}</p>${facts(v, s)}${controlsHtml(s)}</div></div></div>`);
       }
     });
   }
@@ -479,15 +479,15 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
     }
     if (s.returnsTo !== null) {
       const moved = s.movedSinceFirstVisit;
-      return `<section class="screen return"><div class="segment">${led}</div>
+      return `<section class="screen return"><div class="segment"><h3 class="step">↩ back at <a href="#${esc(s.id)}">${esc(s.id)}</a></h3>${led}</div>
         <div class="screen-body">${s.identicalToFirstVisit ? '' : frame(J.html(spine, s), slug, `${s.id} (return)`)}
-          <div class="side"><h3>↩ back at <a href="#${esc(s.id)}"><code>${esc(s.id)}</code></a></h3><p class="why">${esc(s.why)}</p>
+          <div class="side"><p class="why">${esc(s.why)}</p>
           <p class="facts"><small>${s.identicalToFirstVisit ? 'the DOM is the first visit\'s, element for element' : '<b class="bad">the DOM differs from the first visit</b>'}${moved?.focus ? ' · the focus is no longer where it was' : ''}${moved?.scroll ? ' · the scroll offset moved' : ''}</small></p></div>
         </div></section>`;
     }
-    return `<section class="screen" id="${esc(s.id)}"><div class="segment">${led}</div>
+    return `<section class="screen" id="${esc(s.id)}"><div class="segment"><h3 class="step"><span class="n">${k + 1}</span> ${esc(s.id)}</h3>${led}</div>
         <div class="screen-body">${frame(J.html(spine, s), slug, s.id)}
-          <div class="side"><h3><span class="n">${k + 1}</span> <code>${esc(slug)}#${esc(s.id)}</code></h3><p class="why">${esc(s.why)}</p>${facts(spine, s)}${controlsHtml(s)}</div>
+          <div class="side"><p class="why">${esc(s.why)}</p>${facts(spine, s)}${controlsHtml(s)}</div>
         </div></section>
       ${under(`<span class="n">${k + 1}</span> <a href="#${esc(s.id)}"><code>${esc(s.id)}</code></a>`, [...plannedHtml(spine, s), ...(attached.get(s.id) ?? [])])}`;
   }).join('\n');
@@ -545,7 +545,7 @@ a.src{color:inherit;text-decoration:underline dotted;font:12px ui-monospace,mono
 .screen{grid-row:span 2;display:grid;grid-template-rows:subgrid;row-gap:0;min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;scroll-margin-top:8px}
 .screen.return{background:transparent;border-style:dashed}
 .segment{padding:6px 12px 8px;background:var(--bg);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.segment::before{content:"What led here";display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.segment .step{font-size:16px;margin:0 0 4px}
 .cause{padding:3px 0;font-size:13px;line-height:1.4}.cause .what{font-weight:600}.ctl{background:#fef3c7;border-radius:4px;padding:0 4px;font-weight:600}
 .event,.crossed,.server{margin-left:12px;color:#44403c}.server{border-left:3px solid #0369a1;padding-left:8px;margin-top:4px}.server summary{cursor:pointer}.server>small{display:block;line-height:1.35}.server small code{font-size:11px}.crossed.mechanism,.crossed.none{color:var(--mute);font-size:12px}
 .screen-body{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;padding:12px;min-width:0}
@@ -809,7 +809,7 @@ function renderSpec(feature: string, journeys: Loaded[], linkOf: (site: StorySit
     if (changed.length === 0) return `<section class="change"><h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path}</small></h3>${later}</section>`;
     return changed.map((s, k) => `<section class="change" id="${esc(J.slug)}--${esc(s.id)}">
         <h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path}</small></h3>
-        <p class="lead"><code>${esc(J.slug)}#${esc(s.id)}</code>, screen ${spine.screens.indexOf(s) + 1} of ${first.length} (${src(meta.file, spine.line, `case line ${spine.line}`)}). Today — ${esc(s.why)}</p>
+        <p class="lead"><code>${esc(J.slug)}#${esc(s.id)}</code>, screen ${spine.screens.indexOf(s) + 1} of ${first.length} (${src(meta.file, s.line, `line ${s.line}`)}). Today — ${esc(s.why)}</p>
         ${plannedBlock(J, spine, s, feature, base).html}${k === changed.length - 1 ? later : ''}</section>`).join('\n');
   }).join('\n');
   const html = `<!doctype html>

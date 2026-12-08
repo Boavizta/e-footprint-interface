@@ -207,6 +207,13 @@ def test_a_screen_is_captured_one_tag_a_line_with_its_stylesheet_apart(walked):
     assert opened["counts"]["elements"] == capture.count("\n><") + 1 - capture.count("\n></")
 
 
+def test_a_screen_is_at_the_line_of_its_own_call_not_its_cases(walked):
+    case = cases_of(walked)[0]
+
+    assert case["line"] == 11
+    assert [screen["line"] for screen in case["screens"]] == [14, 18, 22, 23]
+
+
 def test_a_return_is_compared_with_the_first_visit_and_kept_only_when_it_differs(walked):
     opened, added, moved, same = cases_of(walked)[0]["screens"]
 
