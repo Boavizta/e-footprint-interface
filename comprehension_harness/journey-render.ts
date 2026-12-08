@@ -830,14 +830,15 @@ function renderSpec(feature: string, journeys: Loaded[], linkOf: (site: StorySit
       })),
       unreached: unreached.map((t) => ({ screen: t.screen, title: t.title, line: t.line })),
     });
-    const path = spine.screens.map((s) => (changed.some((c) => c.id === s.id) && s.returnsTo === null
-      ? `<b><a href="#${esc(J.slug)}--${esc(s.id)}">${esc(s.id)}</a></b>`
-      : `<a href="${page}#${esc(s.id)}">${esc(s.id)}</a>${s.returnsTo !== null ? ' ↩' : ''}`)).join(' → ');
+    /** The journey's path, its screen `at` marked and linked to its cell on the journey page. */
+    const path = (at: ScreenRecord | null) => spine.screens.map((s) => (s === at
+      ? `<b><a href="${page}#${esc(s.id)}">${esc(s.id)}</a></b>`
+      : `${esc(s.id)}${s.returnsTo !== null ? ' ↩' : ''}`)).join(' → ');
     const later = unreached.length === 0 ? '' : `<div class="todos"><b>At a screen this journey does not reach yet</b><ul>${unreached.map((t) => `<li><code>${esc(t.screen)}</code> — ${lite(t.title)} <small>${src(meta.file, t.line, `line ${t.line}`)}</small></li>`).join('')}</ul></div>`;
-    if (changed.length === 0) return `<section class="change"><h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path}</small></h3>${later}</section>`;
+    if (changed.length === 0) return `<section class="change"><h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path(null)}</small></h3>${later}</section>`;
     return changed.map((s, k) => `<section class="change" id="${esc(J.slug)}--${esc(s.id)}">
-        <h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path}</small></h3>
-        <p class="lead"><code>${esc(J.slug)}#${esc(s.id)}</code>, screen ${spine.screens.indexOf(s) + 1} of ${first.length} (${src(meta.file, s.line, `line ${s.line}`)}). Today — ${esc(s.why)}</p>
+        <h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path(s)}</small></h3>
+        <p class="lead">Today — ${esc(s.why)}</p>
         ${plannedBlock(J, spine, s, feature, base).html}${k === changed.length - 1 ? later : ''}</section>`).join('\n');
   }).join('\n');
   const html = `<!doctype html>
