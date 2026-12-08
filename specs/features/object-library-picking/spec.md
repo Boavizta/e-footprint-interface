@@ -9,7 +9,8 @@ A team keeps its reference servers and edge devices in an object library, built 
 ## The change
 
 - **Modeling actions** gains **Object library**, which opens a panel on the model's library.
-- The panel loads a library file. It lists the library's servers and edge devices by name and kind. An entry unfolds to its values, the storage or the components it comes with, and their sources, all read-only.
+- The panel opens on the library's file: its name and **Load another file**, or, with no library loaded, the input that loads one.
+- Below, the panel lists the library's servers and edge devices by name and kind, sorted by name, each kind with its count. A filter on the entries' names narrows the list. An entry unfolds to its values, the storage or the components it comes with, and their sources, all read-only.
 - **Add to model** puts a copy of the entry on the canvas under its name, with its storage or its components. From there it is edited and deleted like an object created in a form. The panel stays open, so that another entry can be added.
 - The library belongs to the model. Each model of a comparison has its own, and a new model starts with none.
 - Loading another library file replaces the model's library. What was added to the model stays.
@@ -18,11 +19,11 @@ A team keeps its reference servers and edge devices in an object library, built 
 
 - **travels-with-the-model** A downloaded model carries its library, and opening that file brings back the model and the library.
 - **file-kinds-kept-apart** Open a file refuses a library file, and the Object library refuses a model's file. Each says where the file belongs and changes nothing.
+- **library-within-budget** A library counts toward the session's size budget with its model. A library file that would exceed the budget is refused: the message gives the file's size and the budget, and nothing changes.
 
 ## Not doing
 
 - The library's entries in the add server and add edge device forms.
-- Searching or filtering the entries.
 - Adding, editing or deleting an entry, and downloading the library alone. Parked in `specs/backlog/object-library-management/`.
 - Countries, networks and end-user devices. Parked in `specs/backlog/editable-reference-objects/`.
 - Merging two libraries: a load replaces.

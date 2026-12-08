@@ -1,4 +1,4 @@
-<!-- Replaced the Add new server form by the Object library panel with the entry Team database server unfolded: the Add to model button, then its values, its storage and their source, read-only. -->
+<!-- Replaced the Add new server form by the Object library panel (the library's file name and Load another file, a filter on the entries' names, each kind with its count) with the entry Team database server unfolded: the Add to model button, then its values, its storage and their source, read-only. -->
 <!doctype html>
 <html lang="en" data-select-multiple-listeners-bound="true" data-dict-count-listeners-bound="true" data-journey-screen="add-a-server-from-the-team-s-library#library-entry"
 ><head
@@ -2103,9 +2103,20 @@
 >
         <div class="row text-start"><div class="col-12 mb-3">
 <p class="px-2">Reference hardware from a library file. Adding an entry puts a copy of it in the model.</p>
+<div class="px-2 mb-3">
+<div class="d-flex align-items-center justify-content-between gap-2 border rounded-2 px-3 py-2">
+<span class="text-truncate"><small class="text-muted">Library file</small><br><b>team-hardware.e-f.json</b></span>
+<button type="button" class="btn btn-sm btn-outline-primary rounded-pill text-nowrap">Load another file</button>
+<input class="d-none" id="library-file-input" type="file" accept=".json">
+</div>
+<p class="small text-muted mt-1 mb-0">Loading another file replaces this library. What was added to the model stays.</p>
+</div>
+<div class="px-2 mb-3">
+<input type="search" class="form-control" placeholder="Filter by name" aria-label="Filter the library's entries by name">
+</div>
 <div class="mb-3 accordion accordion-panel" id="accordionLibrary">
 <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button fs-3xl"
-type="button" aria-expanded="true">Servers</button></h2>
+type="button" aria-expanded="true">Servers <span class="badge rounded-pill text-bg-light border fw-normal ms-2">2</span></button></h2>
 <div class="accordion-collapse show"><div class="accordion-body">
 <details class="border rounded-2 px-3 py-2 mb-2" open><summary><b>Team database server</b>
 <small class="text-muted">· Custom server</small></summary>
@@ -2138,15 +2149,10 @@ type="button" aria-expanded="true">Servers</button></h2>
 </details><details class="border rounded-2 px-3 py-2 mb-2"><summary><b>Team GPU inference server</b> <small class="text-muted">· AI server</small></summary></details>
 </div></div></div>
 <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button fs-3xl"
-type="button" aria-expanded="true">Edge devices</button></h2>
+type="button" aria-expanded="true">Edge devices <span class="badge rounded-pill text-bg-light border fw-normal ms-2">1</span></button></h2>
 <div class="accordion-collapse show"><div class="accordion-body">
 <details class="border rounded-2 px-3 py-2 mb-2"><summary><b>Store kiosk</b> <small class="text-muted">· Edge computer</small></summary></details>
 </div></div></div>
-</div>
-<div class="px-2">
-<label for="library-file-input" class="form-label">Load another library file (.e-f.json)</label>
-<input class="form-control" id="library-file-input" type="file">
-<p class="small text-muted mt-2">It replaces this library. What was added to the model stays.</p>
 </div>
 </div></div>
 </div>

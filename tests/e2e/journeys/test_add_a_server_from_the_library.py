@@ -30,9 +30,9 @@ class TestAddAServerFromTheLibrary:
                planned={
                    "feature": "object-library-picking",
                    "mockup": "specs/features/object-library-picking/mockups/library.html",
-                   "what": "Modeling actions offers Object library. Its panel lists the loaded library's servers "
-                           "and edge devices by name and kind, each folded, above the input that loads another "
-                           "library file.",
+                   "what": "Modeling actions offers Object library. Its panel opens on the loaded library's file "
+                           "name and Load another file, then a filter on the entries' names, then the servers and "
+                           "edge devices by name and kind, each kind with its count, each entry folded.",
                })
         page.keyboard.press("Escape")
 
@@ -61,6 +61,11 @@ class TestAddAServerFromTheLibrary:
     @planned_case("object-library-picking", "library",
                   "Loading another library file leaves only its entries in the panel")
     def test_loading_another_library_replaces_the_entries(self):
+        pass
+
+    @planned_case("object-library-picking", "library",
+                  "Typing in the filter leaves only the entries whose name matches, with their kinds' counts")
+    def test_filter_leaves_only_matching_entries(self):
         pass
 
     @planned_case("object-library-picking", "library-entry",
