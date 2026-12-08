@@ -6,7 +6,7 @@ import { config } from '../config';
 import { JsonSource, checkSourceIndex } from '../json-source';
 import { arrivalIssues, arrivalLinks, arrivalOrderIssues, deriveNarratives, derivePlans, renderNarrativePage } from '../render';
 import { SourceIndex } from '../source-index';
-import type { SourceIndexDocument, Story, StoryHit } from '../stack';
+import type { SourceIndexDocument, Story, StoryFrame, StoryHit } from '../stack';
 
 const SHOP = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/shop');
 const FILE = 'shop/checkout.py';
@@ -175,19 +175,30 @@ describe('step revisits', () => {
     expect(html).toContain('class="step step-revisit-body without-watch"');
   });
 
-  it('tells one chain for the stops of a row that came through the same functions, and each other path under it', () => {
+  it('tells one chain for the stops of a row, forked where they differ by one call, and split where they differ by more', () => {
     const { index, canonical } = example(false);
     const event = canonical.hits.find((h) => h.kind === 'event' && h.phase === 'call')!;
     const charge = canonical.hits.find((h) => h.site.fn === 'charge' && h.phase === 'call')!;
-    const host = { file: join(config.source.app[0], 'example.py'), line: 12, column: 1, fn: 'submit' };
+    const frame = (fn: string, line: number) => ({ file: join(config.source.app[0], 'example.py'), line, column: 1, fn });
     const test = { file: canonical.file, line: 3, column: 1, fn: 'test_pays' };
-    canonical.hits = [event, { ...charge, stack: [host, test] }, { ...charge, stack: [{ ...host, line: 14 }, test] }, { ...charge, stack: [{ ...host, line: 26, fn: 'save' }, test] }];
-    const narratives = deriveNarratives([canonical], index);
-    const html = renderNarrativePage(narratives[0], [canonical], narratives, index, { entries: [], byKey: new Map() });
-    const row = html.match(/<div class="step[^>]*>(<span class="chain">.*?)\n/)![1];
-    expect(row.replace(/<[^>]*>/g, '')).toBe('1submit :12 :14charge :23save :26charge :23');
-    expect(row.match(/class="frame(?: [^"]*)?"/g)).toEqual(['class="frame"', 'class="frame"', 'class="frame path"', 'class="frame"']);
-    expect(row).not.toContain('test_pays');
+    const row = (stacks: StoryFrame[][]) => {
+      canonical.hits = [event, ...stacks.map((stack) => ({ ...charge, stack: [...stack, test] }))];
+      const narratives = deriveNarratives([canonical], index);
+      const html = renderNarrativePage(narratives[0], [canonical], narratives, index, { entries: [], byKey: new Map() });
+      return html.match(/<div class="step[^>]*>(<span class="chain">.*?)\n/)![1];
+    };
+    const text = (cell: string) => cell.replace(/<[^>]*>/g, '');
+    // The same functions at other lines: one chain, which lists the lines.
+    expect(text(row([[frame('submit', 12)], [frame('submit', 14)]]))).toBe('1submit :12 :14charge :23');
+    // Another caller for the third stop, and nothing else: one chain, forked at the caller, each side naming its stops.
+    const forked = row([[frame('submit', 12)], [frame('submit', 14)], [frame('save', 26)]]);
+    expect(text(forked)).toBe('1submit :12 :14 stops 1–2save :26 stop 3charge :23');
+    expect(forked.match(/class="(?:frame|heading)(?: [^"]*)?"/g)).toEqual(['class="frame fork"', 'class="frame fork"', 'class="frame"']);
+    expect(forked).not.toContain('test_pays');
+    // A path that is longer differs by more than one call: each is told under the stops that took it.
+    const split = row([[frame('submit', 12)], [frame('save', 26), frame('retry', 30)], [frame('submit', 12)]]);
+    expect(text(split)).toBe('1stops 1, 3submit :12charge :23stop 2retry :30save :26charge :23');
+    expect(split.match(/class="(?:frame|heading)(?: [^"]*)?"/g)).toEqual(['class="heading"', 'class="frame"', 'class="frame"', 'class="heading path"', 'class="frame"', 'class="frame"', 'class="frame"']);
   });
 
   it('folds the calls a chain repeats, line for line, from the chain above it once there are more than two', () => {

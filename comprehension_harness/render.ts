@@ -83,8 +83,10 @@
  *    the line it was at, linked. The chain is where a row says its place in the code: the text beside it
  *    names its file only when no chain tells it (a cause written in a test), and says otherwise only what
  *    the chain cannot — which visits a row holds when a step is visited more than once, how many variants
- *    reach it. A row tells the chains of the stops it holds: stops that came through the
- *    same functions share one chain and list their lines, and another path is written under it. A chain is
+ *    reach it. A row tells the chains of the stops it holds: stops that came through the same functions
+ *    share one chain and list their lines; paths that differ by one call share one chain too, which forks
+ *    at that call and names the stops that took each side; paths that differ by more are written one under
+ *    the other, each under the stops that took it. A chain is
  *    read against the one written above it: a function that one was already in is drawn fainter, and the
  *    calls it repeats line for line are folded into one line once there are more than two, which names
  *    them when pointed at — so what changed from one row to the next stands out, however deep the stack.
@@ -438,53 +440,82 @@ const sameFunction = (a: StoryFrame, b: StoryFrame | undefined) => b !== undefin
  *  chain, twice: with each line linked, and as plain text for a place that holds no link. `located` is whether
  *  a chain tells where the row is. */
 type ChainCell = { linked: string; plain: string; located: boolean };
-type ChainColumn = (hits: StoryHit[], mark: string | number) => ChainCell;
+/** What a row counts, and from which number: a step's stops as its watch numbers them, another row's hits. */
+type Counted = { noun: string; first: number };
+type ChainColumn = (hits: StoryHit[], mark: string | number, counted?: Counted) => ChainCell;
 
 /** How many calls a chain may repeat of the chain above, line for line, before they are folded into one line. */
 const REPEATED_CALLS_SHOWN = 2;
 
+/** "stop 2", "stops 1–3", "hits 1, 3–4": the hits of a row that took one path, as the row numbers them. */
+function countedLabel(members: number[], { noun, first }: Counted): string {
+  const runs: Array<[number, number]> = [];
+  for (const member of members) {
+    const run = runs.at(-1);
+    if (run && run[1] === first + member - 1) run[1] = first + member;
+    else runs.push([first + member, first + member]);
+  }
+  return `${noun}${members.length > 1 ? 's' : ''} ${runs.map(([from, to]) => (from === to ? `${from}` : `${from}–${to}`)).join(', ')}`;
+}
+
 /** The call chains of one story's rows, asked row after row: a chain is compared with the one written above it. */
 function chainColumn(): ChainColumn {
   let above: StoryFrame[] = [];
-  return (hits, mark) => {
-    // The hits that came through the same functions tell one path, each with the lines it was at.
-    const paths: StoryFrame[][][] = [];
-    for (const chain of hits.map(chainOf)) {
-      const path = paths.find(([first]) => first.length === chain.length && first.every((f, i) => sameFunction(f, chain[i])));
-      if (path) path.push(chain);
-      else paths.push([chain]);
-    }
-    // What a path shares with the chain above it, from the outermost call and never its own function: the calls
-    // made from the same line are repeated, the others of the same functions are kept.
-    const told = paths.map((path) => {
-      const [first] = path;
+  return (hits, mark, counted = { noun: 'hit', first: 1 }) => {
+    const chains = hits.map(chainOf);
+    // The hits that came through the same functions took one path.
+    const paths: number[][] = [];
+    chains.forEach((chain, hit) => {
+      const path = paths.find(([first]) => chains[first].length === chain.length && chain.every((f, depth) => sameFunction(f, chains[first][depth])));
+      if (path) path.push(hit);
+      else paths.push([hit]);
+    });
+    // Paths that differ by one call are told as one chain, which forks at that call and names who took each side.
+    // Paths that differ by more are told one under the other, each under the hits that took it.
+    const [shape = []] = chains;
+    const differing = paths.every(([first]) => chains[first].length === shape.length)
+      ? shape.flatMap((f, depth) => (paths.some(([first]) => !sameFunction(chains[first][depth], f)) ? [depth] : []))
+      : [];
+    const fork = paths.length > 1 && differing.length === 1 ? differing[0] : -1;
+    const blocks = paths.length > 1 && fork === -1
+      ? paths.map((members) => ({ members, heading: countedLabel(members, counted) }))
+      : [{ members: chains.map((_, hit) => hit), heading: '' }].filter(({ members }) => members.length > 0);
+    // What a block shares with the chain above it, from the outermost call and never its fork or its own function:
+    // the calls made from the same line are repeated, the others of the same functions are kept.
+    const told = blocks.map(({ members, heading }) => {
+      const own = members.map((hit) => chains[hit]);
+      const [first] = own;
+      const end = fork === -1 ? first.length - 1 : fork;
       const leading = (same: (depth: number) => boolean) => {
         const differs = first.findIndex((_, depth) => !same(depth));
-        return Math.max(0, Math.min(differs === -1 ? first.length : differs, first.length - 1));
+        return Math.max(0, Math.min(differs === -1 ? first.length : differs, end));
       };
       const kept = leading((depth) => sameFunction(first[depth], above[depth]));
-      const repeated = leading((depth) => path.every((chain) => sameFunction(chain[depth], above[depth]) && chain[depth].line === above[depth].line));
-      above = path.at(-1)!;
-      return { path, kept, folded: repeated > REPEATED_CALLS_SHOWN ? repeated : 0 };
+      const repeated = leading((depth) => own.every((chain) => sameFunction(chain[depth], above[depth]) && chain[depth].line === above[depth].line));
+      above = own.at(-1)!;
+      return { members, heading, first, kept, folded: repeated > REPEATED_CALLS_SHOWN ? repeated : 0 };
     });
     const cell = (linked: boolean) => {
-      const frames = told.map(({ path, kept, folded }, p) => {
-        const opens = (depth: number) => (p > 0 && depth === 0 ? ' path' : '');
+      const at = (frames: StoryFrame[]) => frames.filter((f, i, all) => all.findIndex((g) => g.line === f.line) === i)
+        .map((f) => (linked ? srcLink(f.file, f.line, f.column, `:${f.line}`, ` title="${esc(`${f.file}:${f.line}`)}"`) : `:${f.line}`)).join(' ');
+      // A qualified name breaks after a dot before it breaks anywhere else.
+      const call = (frame: StoryFrame, lines: string, depth: number, kind = '', taken = '') =>
+        `<span class="frame${kind}" style="--depth:${depth}"><span class="call"><span class="fn">${esc(frameName(frame)).replaceAll('.', '.<wbr>')}</span> ${lines}${taken}</span></span>`;
+      const frames = told.map(({ members, heading, first, kept, folded }, block) => {
+        const shown = (depth: number) => (folded ? depth - folded + 1 : depth);
+        const head = heading ? `<span class="heading${block > 0 ? ' path' : ''}">${esc(heading)}</span>` : '';
         const fold = folded
-          ? `<span class="frame fold${opens(0)}" style="--depth:0" title="${esc(path[0].slice(0, folded).map((f) => `${frameName(f)} :${f.line}`).join(' › '))}"><span class="call">⋮ ${folded} calls as above</span></span>`
+          ? `<span class="frame fold" style="--depth:0" title="${esc(first.slice(0, folded).map((f) => `${frameName(f)} :${f.line}`).join(' › '))}"><span class="call">⋮ ${folded} calls as above</span></span>`
           : '';
-        return fold + path[0].map((frame, depth) => {
+        return head + fold + first.map((frame, depth) => {
           if (depth < folded) return '';
-          const at = path.map((chain) => chain[depth]).filter((f, i, all) => all.findIndex((g) => g.line === f.line) === i);
-          const lines = at.map((f) => (linked ? srcLink(f.file, f.line, f.column, `:${f.line}`, ` title="${esc(`${f.file}:${f.line}`)}"`) : `:${f.line}`)).join(' ');
-          // A qualified name breaks after a dot before it breaks anywhere else.
-          const name = esc(frameName(frame)).replaceAll('.', '.<wbr>');
-          return `<span class="frame${depth < kept ? ' kept' : ''}${folded ? '' : opens(depth)}" style="--depth:${folded ? depth - folded + 1 : depth}"><span class="call"><span class="fn">${name}</span> ${lines}</span></span>`;
+          if (depth === fork) return paths.map((path) => call(chains[path[0]][depth], at(path.map((hit) => chains[hit][depth])), shown(depth), ' fork', ` <span class="taken">${esc(countedLabel(path, counted))}</span>`)).join('');
+          return call(frame, at(members.map((hit) => chains[hit][depth])), shown(depth), depth < kept ? ' kept' : '');
         }).join('');
       }).join('');
       return `<span class="chain"><b>${mark}</b><span class="frames">${frames}</span></span>`;
     };
-    return { linked: cell(true), plain: cell(false), located: told.some(({ path }) => path[0].length > 0) };
+    return { linked: cell(true), plain: cell(false), located: told.some(({ first }) => first.length > 0) };
   };
 }
 
@@ -916,7 +947,9 @@ function segmentStepsHtml(segment: Segment, steps: Step[], needed: Needed, story
     if (item.kind === 'rides') return ridesHtml(item.mechanism, item.hits, ctx);
     if (item.kind === 'arrival') return arrivalHtml(item.crossing, chain([item.crossing.hit], '◆'), ctx);
     if (item.kind === 'planned') return plannedRowHtml(item.site, item.hits, chain(item.hits, '⋯'), ctx);
-    return stepHtml(item.step, chain(item.stops, item.step.n), variants, ctx, item.stops, needed.get(item.step) ?? []);
+    // A step's stops are numbered as its watch numbers them: over the whole story.
+    const stops = { noun: 'stop', first: item.step.stops.indexOf(item.stops[0]) + 1 };
+    return stepHtml(item.step, chain(item.stops, item.step.n, stops), variants, ctx, item.stops, needed.get(item.step) ?? []);
   }).join('');
 }
 

@@ -54,7 +54,7 @@
   .narr header strong { font-size: 1.05rem; }
   .narr header small { color: var(--muted); font-size: .82rem; }
   /* A row of a story: its number and the call chain that led to it, what happens, where to stop. */
-  .narr, .fold { --chain: 13.8rem; --mark: 1.9rem; }
+  .narr, .fold { --chain: 15rem; --mark: 1.9rem; }
   .lane-head { display: grid; grid-template-columns: var(--chain) 1fr 1fr; gap: 0 .9rem; font-size: .7rem; font-weight: 700;
                letter-spacing: .05em; text-transform: uppercase; color: var(--faint); padding: 0 0 .3rem; border-bottom: 1px solid var(--line); }
   .step { display: grid; grid-template-columns: var(--chain) 1fr 1fr; gap: 0 .9rem; padding: .55rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; align-items: start; }
@@ -64,10 +64,15 @@
   .chain .frames { min-width: 0; font: .72rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); overflow-wrap: anywhere; }
   /* A call is set in a little from its caller, up to a depth: a deep chain keeps most of the column for its names. */
   .chain .frame { display: flex; gap: .3rem; padding-left: calc(max(0, min(var(--depth), 5) - 1) * .45rem); }
-  .chain .frame + .frame:not(.path)::before { content: "└"; flex: none; color: var(--faint); }
+  .chain .frame + .frame::before { content: "└"; flex: none; color: var(--faint); }
   .chain .call { min-width: 0; }
   .chain .frame.fold { color: var(--faint); cursor: help; }
-  .chain .frame.path { margin-top: .25rem; padding-top: .25rem; border-top: 1px dashed var(--line); }
+  /* Where the hits of a row took different calls: each call names the hits that took it. Paths that differ by
+     more than one call are written one under the other, each under a heading that names its hits. */
+  .chain .taken, .chain .heading { font: 600 .66rem/1.5 system-ui, sans-serif; letter-spacing: .02em; color: var(--adp); white-space: nowrap; }
+  .chain .taken { padding: .05rem .3rem; border-radius: 4px; background: var(--adp-bg); }
+  .chain .heading { display: block; }
+  .chain .heading.path { margin-top: .25rem; padding-top: .25rem; border-top: 1px dashed var(--line); }
   .chain .fn { color: var(--ink); font-weight: 600; }
   .chain .frame.kept .fn { color: var(--faint); font-weight: 400; }
   .step.without-watch > div { grid-column: 2 / -1; }
@@ -87,8 +92,9 @@
   @media (max-width: 46rem) {
     .lane-head { display: none; } .step { grid-template-columns: 1fr; } .step > div { margin-left: var(--mark); } .step .watch { margin-top: .35rem; }
     /* The chain is written on one line above its row. */
-    .chain .frame, .chain .frame.path { display: inline; padding: 0; margin: 0; border: 0; }
-    .chain .frame + .frame:not(.path)::before { content: " › "; } .chain .frame.path::before { content: " · "; }
+    .chain .frame, .chain .heading, .chain .heading.path { display: inline; padding: 0; margin: 0; border: 0; }
+    .chain .frame + .frame::before { content: " › "; } .chain .frame.fork + .frame.fork::before { content: " | "; }
+    .chain .heading::after { content: ": "; } .chain .heading.path::before { content: " · "; }
     .step.without-watch > div { grid-column: 1; }
     .revisit-summary { flex-wrap: wrap; } .revisit-summary > .chain { width: 100%; }
   }
