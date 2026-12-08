@@ -334,6 +334,14 @@ interface Pair { what: string; lines: number; changed: number }
 const featuresAt = (c: JourneyCase, s: ScreenRecord): string[] =>
   [...new Set([...(s.planned ? [s.planned.feature] : []), ...(c.journey.todos ?? []).filter((t) => t.screen === s.id).map((t) => t.feature)])];
 
+/** A feature, linked to its spec page in a new tab when it has one (a `spec.md`). */
+function specLink(feature: string): string {
+  const folder = join(ROOT, featureFolder(feature));
+  return existsSync(join(folder, 'spec.md'))
+    ? `<a href="${esc(relative(OUT, join(folder, 'spec.html')))}" target="_blank"><code>${esc(feature)}</code></a>`
+    : `<code>${esc(feature)}</code>`;
+}
+
 /** What a capture could not keep of the live screen, counted while it was taken; nothing when it kept everything. */
 function lossy(s: ScreenRecord): string {
   const n = (count: number | undefined, one: string, many: string) => (count ? `${count} ${count === 1 ? one : many}` : null);
@@ -349,12 +357,14 @@ function lossy(s: ScreenRecord): string {
 /**
  * What a feature plans at a screen: today's capture against the mockup, the elements that differ outlined on both
  * sides, then the cases the feature will add there (`todo`). `base` is the path from the page to the journey's folder.
+ * The feature is said where the block sits — a band's heading, the feature's own spec page — so the block names it
+ * only when `named`: when several features plan the same screen.
  */
-function plannedBlock(J: Loaded, c: JourneyCase, s: ScreenRecord, feature: string, base: string): { html: string; pair: Pair | null } {
+function plannedBlock(J: Loaded, c: JourneyCase, s: ScreenRecord, feature: string, base: string, named = false): { html: string; pair: Pair | null } {
   const planned = s.planned?.feature === feature ? s.planned : undefined;
   const todos = (c.journey.todos ?? []).filter((t) => t.feature === feature && t.screen === s.id);
   const cases = todos.length === 0 ? '' : `<div class="todos"><b>${todos.length} case${todos.length === 1 ? '' : 's'} to add here</b> <small>${src(c.journey.file)}</small><ul>${todos.map((t) => `<li>${lite(t.title)} <small>${src(c.journey.file, t.line, `line ${t.line}`)}</small></li>`).join('')}</ul></div>`;
-  const head = `<h4>Planned — <code>${esc(feature)}</code></h4>`;
+  const head = named ? `<h4>Planned — <code>${esc(feature)}</code></h4>` : '';
   if (!planned) return { html: `<div class="planned"><div class="note">${head}<p>No mockup of this screen.</p>${cases}</div></div>`, pair: null };
   const path = join(ROOT, planned.mockup);
   if (!existsSync(path)) return { html: `<div class="planned"><div class="note">${head}<p class="bad">The mockup ${src(planned.mockup)} does not exist.</p>${cases}</div></div>`, pair: null };
@@ -448,8 +458,8 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
   const facts = (c: JourneyCase, s: ScreenRecord) =>
     `<small class="facts"><code>${esc(s.url)}</code>${s.capture ? ` · <a href="${esc(`${slug}/${s.capture}`)}">open the capture</a>` : ''} · ${src(c.journey.file, s.line, `line ${s.line}`)}</small>${lossy(s)}`;
 
-  const plannedHtml = (c: JourneyCase, s: ScreenRecord): string[] => featuresAt(c, s).map((feature) => {
-    const { html, pair } = plannedBlock(J, c, s, feature, slug);
+  const plannedHtml = (c: JourneyCase, s: ScreenRecord, features: string[]): string[] => features.map((feature) => {
+    const { html, pair } = plannedBlock(J, c, s, feature, slug, features.length > 1);
     if (pair) pairs.push(pair);
     return html;
   });
@@ -477,9 +487,15 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
     });
   }
 
-  /** What hangs under a screen — its planned comparison, its variants — as one band across the row its cell is on. */
-  const under = (label: string, items: string[]): string =>
-    items.length === 0 ? '' : `<section class="under"><h4 class="of">Under ${label} — ${items.length} comparison${items.length === 1 ? '' : 's'}</h4><div class="items">${items.join('')}</div></section>`;
+  /** What hangs under a screen — its planned comparisons, its variants — as one band across the row its cell is on,
+   *  headed with what it holds: the features planning the screen, each linked to its spec, and how many variants. */
+  const under = (label: string, features: string[], planned: string[], variants: string[]): string => {
+    const holds = [
+      features.length ? `planned in ${features.map(specLink).join(', ')}` : null,
+      variants.length ? `${variants.length} variant${variants.length === 1 ? '' : 's'}` : null,
+    ].filter(Boolean).join(' · ');
+    return holds ? `<section class="under"><h4 class="of">Under ${label} — ${holds}</h4><div class="items">${[...planned, ...variants].join('')}</div></section>` : '';
+  };
 
   // One cell per screen: what led to it on top, then the frame with its text beside. The cells flow in rows.
   const spineHtml = spine.screens.map((s, k) => {
@@ -501,12 +517,12 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
         <div class="screen-body">${frame(J.html(spine, s), slug, s.id)}
           <div class="side"><p class="why">${esc(s.why)}</p>${facts(spine, s)}${controlsHtml(s)}</div>
         </div></section>
-      ${under(`<span class="n">${k + 1}</span> <a href="#${esc(s.id)}"><code>${esc(s.id)}</code></a>`, [...plannedHtml(spine, s), ...(attached.get(s.id) ?? [])])}`;
+      ${under(`<span class="n">${k + 1}</span> <a href="#${esc(s.id)}"><code>${esc(s.id)}</code></a>`, featuresAt(spine, s), plannedHtml(spine, s, featuresAt(spine, s)), attached.get(s.id) ?? [])}`;
   }).join('\n');
 
   // An action branch can itself be branched from: its attachments hang in a band of their own, after the spine.
   const orphans = [...attached.keys()].filter((id) => !firstVisit.has(id))
-    .map((id) => under(`the branch <a href="#${esc(id)}"><code>${esc(id)}</code></a>`, attached.get(id)!)).join('');
+    .map((id) => under(`the branch <a href="#${esc(id)}"><code>${esc(id)}</code></a>`, [], [], attached.get(id)!)).join('');
 
   const path = [...spine.screens.map((s) => `<a href="#${esc(s.id)}">${esc(s.id)}</a>${s.returnsTo !== null ? ' ↩' : ''}`)].join(' → ');
   const branches = variants.map((v) => `<li>${esc(v.title)} <small>— ${v.screens.map((s) => esc(s.id)).join(' → ')}</small></li>`).join('');
