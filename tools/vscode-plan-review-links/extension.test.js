@@ -105,11 +105,12 @@ const extension = require("./extension.js");
 Module._load = originalLoad;
 extension.activate({ subscriptions: [] });
 
-async function openDiff(filePath, line) {
+async function openDiff(filePath, line, base) {
   calls.length = 0;
   errors.length = 0;
   const query = new URLSearchParams({ path: filePath });
   if (line) query.set("line", String(line));
+  if (base) query.set("base", base);
   await handler.handleUri({ path: "/diff", query: query.toString() });
 }
 
@@ -124,7 +125,7 @@ test("tracked interface file opens its main revision against the working copy", 
   assert.deepEqual(JSON.parse(left.query), {
     repoRoot: interfaceRoot,
     relativePath: "model_builder/domain/object_factory.py",
-    existsOnMain: true,
+    ref: "main",
   });
   assert.match(await contentProvider.provideTextDocumentContent(left), /Domain object factory/);
   assert.equal(right.fsPath, filePath);
@@ -139,6 +140,23 @@ test("tracked library file works while only the interface repository is open", a
   assert.equal(JSON.parse(calls[0][1].query).repoRoot, path.join(workspaceRoot, "e-footprint"));
   assert.match(await contentProvider.provideTextDocumentContent(calls[0][1]), /ModelingObject/);
   assert.equal(calls[0][2].fsPath, filePath);
+});
+
+test("a link that names a commit opens the file as that commit held it against the working copy", async () => {
+  const filePath = path.join(interfaceRoot, "model_builder/domain/object_factory.py");
+  const head = (await promisify(childProcess.execFile)("git", ["-C", interfaceRoot, "rev-parse", "HEAD"])).stdout.trim();
+  await openDiff(filePath, undefined, head);
+  assert.deepEqual(errors, []);
+  const [, left, right, title] = calls[0];
+  assert.equal(JSON.parse(left.query).ref, head);
+  assert.match(await contentProvider.provideTextDocumentContent(left), /Domain object factory/);
+  assert.equal(right.fsPath, filePath);
+  assert.equal(title, `object_factory.py (${head.slice(0, 8)} ↔ working tree)`);
+
+  await openDiff(filePath, undefined, "0000000");
+  assert.deepEqual(errors, ["Plan review links: e-footprint-interface holds no commit 0000000."]);
+  await openDiff(filePath, undefined, "main~1");
+  assert.deepEqual(errors, ["Plan review links: The link names no commit to compare with."]);
 });
 
 test("new file is compared with empty content", async () => {
