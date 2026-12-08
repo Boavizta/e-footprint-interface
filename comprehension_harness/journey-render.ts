@@ -334,6 +334,18 @@ interface Pair { what: string; lines: number; changed: number }
 const featuresAt = (c: JourneyCase, s: ScreenRecord): string[] =>
   [...new Set([...(s.planned ? [s.planned.feature] : []), ...(c.journey.todos ?? []).filter((t) => t.screen === s.id).map((t) => t.feature)])];
 
+/** What a capture could not keep of the live screen, counted while it was taken; nothing when it kept everything. */
+function lossy(s: ScreenRecord): string {
+  const n = (count: number | undefined, one: string, many: string) => (count ? `${count} ${count === 1 ? one : many}` : null);
+  const lost = [
+    n(s.counts.blobUrls, 'blob URL dropped', 'blob URLs dropped'),
+    n(s.counts.unreadableSheets, 'stylesheet unreadable', 'stylesheets unreadable'),
+    n(s.counts.runningAnimations, 'endless animation caught mid-run', 'endless animations caught mid-run'),
+    n(s.counts.media, 'audio or video element, not playing', 'audio or video elements, not playing'),
+  ].filter(Boolean);
+  return lost.length ? `<small class="facts bad">⚠ the capture may differ from the live screen: ${lost.join(' · ')}</small>` : '';
+}
+
 /**
  * What a feature plans at a screen: today's capture against the mockup, the elements that differ outlined on both
  * sides, then the cases the feature will add there (`todo`). `base` is the path from the page to the journey's folder.
@@ -353,9 +365,9 @@ function plannedBlock(J: Loaded, c: JourneyCase, s: ScreenRecord, feature: strin
   const cmp = compare(J.html(c, s), mockup);
   return {
     pair: { what: `${s.id} today → its ${feature} mockup`, lines: cmp.linesA, changed: cmp.onlyA + cmp.onlyB },
-    html: `<div class="planned"><div class="pair"><figure><figcaption>today (captured)</figcaption>${frame(cmp.a, base, `${s.id} today`)}</figure><figure><figcaption>planned (mockup)</figcaption>${frame(cmp.b, base, `${s.id} planned`)}</figure></div>
+    html: `<div class="planned"><div class="pair"><figure><figcaption>today (captured)</figcaption>${frame(cmp.a, base, `${s.id} today`)}</figure><figure><figcaption>planned (mockup) · differences outlined</figcaption>${frame(cmp.b, base, `${s.id} planned`)}</figure></div>
       <div class="note">${head}<p>${esc(planned.what)}</p>${cases}
-      <p class="facts"><small>mockup ${src(planned.mockup)} ${carries ? `carries <code>${esc(address)}</code>` : `<b class="bad">does not carry the address ${esc(address)}</b>`} · ${cmp.onlyA} line${cmp.onlyA === 1 ? '' : 's'} of today's capture gone, ${cmp.onlyB} new, of ${cmp.linesA} · the elements that differ are outlined</small></p></div></div>`,
+      <p class="facts"><small>mockup ${src(planned.mockup)}</small></p>${carries ? '' : `<p class="bad"><small>The mockup does not carry the address <code>${esc(address)}</code>: it may be a copy of another screen.</small></p>`}${cmp.onlyA + cmp.onlyB === 0 ? `<p class="bad"><small>The mockup is today's capture, unedited: it plans no change.</small></p>` : ''}</div></div>`,
   };
 }
 
@@ -434,7 +446,7 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
   };
 
   const facts = (c: JourneyCase, s: ScreenRecord) =>
-    `<small class="facts"><code>${esc(s.url)}</code> · capture ${(s.bytes / 1024).toFixed(1)} kB · ${s.counts.elements} elements · ${s.counts.media} audio${s.counts.canvases ? ` · ${s.counts.canvases} canvas` : ''}${s.capture ? ` · <a href="${esc(`${slug}/${s.capture}`)}">open the capture</a>` : ''} · ${src(c.journey.file, s.line, `line ${s.line}`)}</small>`;
+    `<small class="facts"><code>${esc(s.url)}</code>${s.capture ? ` · <a href="${esc(`${slug}/${s.capture}`)}">open the capture</a>` : ''} · ${src(c.journey.file, s.line, `line ${s.line}`)}</small>${lossy(s)}`;
 
   const plannedHtml = (c: JourneyCase, s: ScreenRecord): string[] => featuresAt(c, s).map((feature) => {
     const { html, pair } = plannedBlock(J, c, s, feature, slug);
@@ -454,7 +466,7 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
         pairs.push({ what: `${s.id}: spine → variant “${v.title}”`, lines: cmp.linesA, changed: cmp.onlyA + cmp.onlyB });
         attach(s.id, `<div class="variant data">${frame(cmp.b, slug, `${s.id} — ${v.title}`)}
           <div class="note"><h4>Data variant — ${esc(v.title)}</h4><p class="why">${esc(s.why)}</p>
-          <p class="facts"><small>same screen, other data · ${cmp.onlyB} line${cmp.onlyB === 1 ? '' : 's'} differ from the spine's capture (${cmp.linesB} lines), outlined in the frame · ${facts(v, s)}</small></p></div></div>`);
+          <p class="facts"><small>same screen, other data · what differs from the spine's capture is outlined</small></p>${facts(v, s)}</div></div>`);
       } else {
         const from = k > 0 ? v.screens[k - 1] : null;
         const at = from && firstVisit.has(from.id) ? from.id : from ? from.id : spine.screens[0].id;
