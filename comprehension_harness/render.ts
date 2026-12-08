@@ -124,6 +124,9 @@ const PAGE_CSS = join(ROOT, PAGES, 'comprehension_harness.css');
 export const NARRATIVES_DIR = join(ROOT, PAGES, 'narratives');
 export const MECHANISMS_DIR = join(ROOT, PAGES, 'mechanisms');
 export const PLANS_DIR = join(ROOT, PAGES, 'plans');
+/** The analysis pages: a stack writes them from a run on real data, and no render here draws or removes one
+ *  (`README.md` § "Analysis pages"). */
+export const ANALYSES_DIR = join(ROOT, PAGES, 'analyses');
 /** The list of every generated page, by kind. */
 export const INDEX_PAGE = join(ROOT, PAGES, 'index.html');
 /** From either page folder to the repository root, for `data-review-source-href`. */
@@ -2902,6 +2905,7 @@ export function generatedPages(from: string): Array<{ kind: string; pages: Liste
     { kind: 'Plans', pages: htmlOf(PLANS_DIR, (f) => !f.endsWith('-delivery.html')) },
     { kind: 'Deliveries', pages: htmlOf(PLANS_DIR, (f) => f.endsWith('-delivery.html')) },
     { kind: 'Journeys', pages: htmlOf(join(ROOT, JOURNEYS)) },
+    { kind: 'Analyses', pages: htmlOf(ANALYSES_DIR) },
     { kind: SPECS, pages: specs },
   ].map(({ kind, pages }) => ({ kind, pages: pages.map((file) => titled(file, kind === "Narratives" || kind === "Mechanisms")) })).filter((group) => group.pages.length > 0);
 }
