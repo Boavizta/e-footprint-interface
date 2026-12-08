@@ -15,6 +15,9 @@ const poetryCalls = [];
 let startResult = true;
 let debuggerAvailable = true;
 let poetryError;
+// A second open folder, and the interpreter selected in VS Code for it (none: no Python extension).
+let otherFolder;
+let selectedPython;
 let handler;
 let contentProvider;
 
@@ -37,6 +40,7 @@ const vscode = {
     isTrusted: true,
     getConfiguration() { return { get: (_key, fallback) => fallback }; },
     getWorkspaceFolder(uri) {
+      if (otherFolder && uri.fsPath.startsWith(`${otherFolder}${path.sep}`)) return { uri: fileUri(otherFolder) };
       return uri.fsPath.startsWith(`${interfaceRoot}${path.sep}`) ? { uri: fileUri(interfaceRoot) } : undefined;
     },
     workspaceFolders: [{ uri: fileUri(interfaceRoot) }],
@@ -55,7 +59,20 @@ const vscode = {
     async executeCommand(...args) { calls.push(args); },
   },
   extensions: {
-    getExtension() { return debuggerAvailable ? { async activate() {} } : undefined; },
+    getExtension(id) {
+      if (id !== "ms-python.python") return debuggerAvailable ? { async activate() {} } : undefined;
+      if (selectedPython === undefined) return undefined;
+      return {
+        async activate() {},
+        exports: { environments: {
+          getActiveEnvironmentPath(resource) { return { id: resource.fsPath, path: selectedPython }; },
+          // An environment VS Code cannot resolve (none selected, or one since removed) is undefined.
+          async resolveEnvironment(environment) {
+            return environment.path ? { executable: { uri: fileUri(environment.path) } } : undefined;
+          },
+        } },
+      };
+    },
   },
   debug: {
     async startDebugging(folder, configuration) {
@@ -215,7 +232,7 @@ test("pytest link launches the exact reproduction in its Poetry environment with
   assert.deepEqual(poetryCalls[0].args, ["env", "info", "--executable"]);
   assert.equal(poetryCalls[0].options.cwd, interfaceRoot);
   assert.ok(config.args.includes("--runxfail"));
-  assert.ok(config.args.includes("--no-cov"));
+  assert.deepEqual(config.args.slice(0, 3), ["--runxfail", "-p", "no:cov"]);
   assert.ok(config.args.includes("tests/unit_tests/adapters/views/test_views_deletion.py::test_recurrent_need_deletion_rerenders_its_edge_usage_journey_card"));
   assert.deepEqual(config.env, { RAISE_EXCEPTIONS: "1", PYTEST_ADDOPTS: "", COMPREHENSION_STORIES: "off" });
   assert.equal(config.console, "integratedTerminal");
@@ -223,6 +240,39 @@ test("pytest link launches the exact reproduction in its Poetry environment with
   assert.equal(config.justMyCode, false);
   assert.equal(config.stopOnEntry, false);
   assert.equal(openedFiles[0][1].selection.startLine, 84);
+});
+
+test("a repository with no pyproject.toml runs on the interpreter selected in VS Code, and says what is missing", async () => {
+  const repoRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "review-links-test-")));
+  const filePath = path.join(repoRoot, "tests/test_sample.py");
+  otherFolder = repoRoot;
+  try {
+    await promisify(childProcess.execFile)("git", ["-C", repoRoot, "init", "-q"]);
+    await fs.mkdir(path.dirname(filePath));
+    await fs.writeFile(filePath, "def test_sample():\n    assert True\n");
+
+    selectedPython = "/selected/bin/python";
+    await debugPytest({ path: filePath, test: "test_sample", line: "1" });
+    assert.deepEqual(errors, []);
+    assert.equal(poetryCalls.length, 0);
+    assert.equal(debugRuns[0].configuration.python, "/selected/bin/python");
+    assert.equal(debugRuns[0].configuration.cwd, repoRoot);
+    assert.equal(debugRuns[0].configuration.args.at(-1), "tests/test_sample.py::test_sample");
+
+    selectedPython = "";
+    await debugPytest({ path: filePath, test: "test_sample", line: "1" });
+    assert.equal(debugRuns.length, 0);
+    assert.match(errors[0], /no pyproject\.toml.*Python: Select Interpreter/);
+
+    selectedPython = undefined;
+    await debugPytest({ path: filePath, test: "test_sample", line: "1" });
+    assert.equal(debugRuns.length, 0);
+    assert.match(errors[0], /no pyproject\.toml.*install the Python extension/);
+  } finally {
+    otherFolder = undefined;
+    selectedPython = undefined;
+    await fs.rm(repoRoot, { recursive: true });
+  }
 });
 
 test("browser reproduction launches headed with the documented server URL", async () => {
