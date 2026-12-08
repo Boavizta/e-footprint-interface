@@ -358,16 +358,18 @@ function lossy(s: ScreenRecord): string {
  * What a feature plans at a screen: today's capture against the mockup, the elements that differ outlined on both
  * sides, then the cases the feature will add there (`todo`). `base` is the path from the page to the journey's folder.
  * The feature is said where the block sits — a band's heading, the feature's own spec page — so the block names it
- * only when `named`: when several features plan the same screen.
+ * only when `named`: when several features plan the same screen. What the mockup plans is said under it; what the
+ * screen is today, under its capture, only when `today` (a spec page: no cell of the screen tells it beside).
  */
-function plannedBlock(J: Loaded, c: JourneyCase, s: ScreenRecord, feature: string, base: string, named = false): { html: string; pair: Pair | null } {
+function plannedBlock(J: Loaded, c: JourneyCase, s: ScreenRecord, feature: string, base: string, { named = false, today = false } = {}): { html: string; pair: Pair | null } {
   const planned = s.planned?.feature === feature ? s.planned : undefined;
   const todos = (c.journey.todos ?? []).filter((t) => t.feature === feature && t.screen === s.id);
   const cases = todos.length === 0 ? '' : `<div class="todos"><b>${todos.length} case${todos.length === 1 ? '' : 's'} to add here</b> <small>${src(c.journey.file)}</small><ul>${todos.map((t) => `<li>${lite(t.title)} <small>${src(c.journey.file, t.line, `line ${t.line}`)}</small></li>`).join('')}</ul></div>`;
   const head = named ? `<h4>Planned — <code>${esc(feature)}</code></h4>` : '';
-  if (!planned) return { html: `<div class="planned"><div class="note">${head}<p>No mockup of this screen.</p>${cases}</div></div>`, pair: null };
+  const now = today ? `<p>Today — ${esc(s.why)}</p>` : '';
+  if (!planned) return { html: `<div class="planned"><div class="note">${head}${now}<p>No mockup of this screen.</p>${cases}</div></div>`, pair: null };
   const path = join(ROOT, planned.mockup);
-  if (!existsSync(path)) return { html: `<div class="planned"><div class="note">${head}<p class="bad">The mockup ${src(planned.mockup)} does not exist.</p>${cases}</div></div>`, pair: null };
+  if (!existsSync(path)) return { html: `<div class="planned"><div class="note">${head}${now}<p class="bad">The mockup ${src(planned.mockup)} does not exist.</p>${cases}</div></div>`, pair: null };
   // A mockup is an edited copy of a capture and links the stylesheet of the day it was copied: it is drawn with today's.
   const mockup = readFileSync(path, 'utf8').replace(/<!--[\s\S]*?-->\n?/, '').replace(/css\/app-[a-f0-9]+\.css/, s.css);
   const address = `${J.slug}#${s.id}`;
@@ -375,8 +377,8 @@ function plannedBlock(J: Loaded, c: JourneyCase, s: ScreenRecord, feature: strin
   const cmp = compare(J.html(c, s), mockup);
   return {
     pair: { what: `${s.id} today → its ${feature} mockup`, lines: cmp.linesA, changed: cmp.onlyA + cmp.onlyB },
-    html: `<div class="planned"><div class="pair"><figure><figcaption>today (captured)</figcaption>${frame(cmp.a, base, `${s.id} today`)}</figure><figure><figcaption>planned (mockup) · differences outlined</figcaption>${frame(cmp.b, base, `${s.id} planned`)}</figure></div>
-      <div class="note">${head}<p>${esc(planned.what)}</p>${cases}
+    html: `<div class="planned"><div class="pair"><figure><figcaption>today (captured)</figcaption>${frame(cmp.a, base, `${s.id} today`)}${today ? `<p class="says">${esc(s.why)}</p>` : ''}</figure><figure><figcaption>planned (mockup) · differences outlined</figcaption>${frame(cmp.b, base, `${s.id} planned`)}<p class="says">${esc(planned.what)}</p></figure></div>
+      <div class="note">${head}${cases}
       <p class="facts"><small>mockup ${src(planned.mockup)}</small></p>${carries ? '' : `<p class="bad"><small>The mockup does not carry the address <code>${esc(address)}</code>: it may be a copy of another screen.</small></p>`}${cmp.onlyA + cmp.onlyB === 0 ? `<p class="bad"><small>The mockup is today's capture, unedited: it plans no change.</small></p>` : ''}</div></div>`,
   };
 }
@@ -459,7 +461,7 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
     `<small class="facts"><code>${esc(s.url)}</code>${s.capture ? ` · <a href="${esc(`${slug}/${s.capture}`)}">open the capture</a>` : ''} · ${src(c.journey.file, s.line, `line ${s.line}`)}</small>${lossy(s)}`;
 
   const plannedHtml = (c: JourneyCase, s: ScreenRecord, features: string[]): string[] => features.map((feature) => {
-    const { html, pair } = plannedBlock(J, c, s, feature, slug, features.length > 1);
+    const { html, pair } = plannedBlock(J, c, s, feature, slug, { named: features.length > 1 });
     if (pair) pairs.push(pair);
     return html;
   });
@@ -598,6 +600,8 @@ tr.walked td{background:#f0fdf4}.notwalked{color:var(--mute);white-space:nowrap}
 .variant.action{display:block;flex-basis:600px;max-width:720px;scroll-margin-top:8px}.variant.action .segment{border:1px solid var(--line);border-radius:8px}.variant.action .screen-body{padding:12px 0 0}
 .variant h4{color:var(--var)}.planned h4{color:var(--plan)}.bad{color:#b91c1c}
 .pair{display:flex;gap:8px;flex-wrap:wrap}figure{margin:0}figcaption{font-size:12px;color:var(--mute);margin-bottom:2px}
+/* Under a frame, wrapped at its width: the paragraph asks no width of its own. */
+.says{contain:inline-size;margin:6px 0 0;font-size:13.5px}
 .end{margin-top:28px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:0 32px}.end h2{font-size:16px}.end>div{min-width:0;overflow-wrap:anywhere}
 /* One screen per row and too narrow for text beside the frame: the text goes under it, at its full height. */
 @media (max-width:560px){.side,.note{max-height:none;background:none}}
@@ -838,8 +842,7 @@ function renderSpec(feature: string, journeys: Loaded[], linkOf: (site: StorySit
     if (changed.length === 0) return `<section class="change"><h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path(null)}</small></h3>${later}</section>`;
     return changed.map((s, k) => `<section class="change" id="${esc(J.slug)}--${esc(s.id)}">
         <h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path(s)}</small></h3>
-        <p class="lead">Today — ${esc(s.why)}</p>
-        ${plannedBlock(J, spine, s, feature, base).html}${k === changed.length - 1 ? later : ''}</section>`).join('\n');
+        ${plannedBlock(J, spine, s, feature, base, { today: true }).html}${k === changed.length - 1 ? later : ''}</section>`).join('\n');
   }).join('\n');
   const html = `<!doctype html>
 <html lang="en"${viewportStyle(journeys[0]?.cases[0].journey ?? {})}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${GENERATED}
