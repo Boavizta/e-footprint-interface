@@ -140,8 +140,12 @@ retold.
   ride on? Today it cannot know; the planned steps name only its own sites.
 - What happens to the plan page's grouping of pieces by narrative (`plan.ts` around 2234, pieces grouped by the
   narratives that cross their sites) when crossings fold?
-- Order of work: the `e-footprint` piece `#library-narrative` is planned against today's rule. Its lot should
-  wait for this decision, or be built and re-rendered once the rule changes.
+- Order of work (settled): the `e-footprint` piece `#library-narrative` (narrowed to its reference case alone in
+  `464d76c3`) is built now, under today's rule: its page retells the save/load steps meanwhile, and its brief says
+  so, so the implementer does not work around it. Pages are regenerated from the runs, so the next render after
+  the harness change folds those steps into a "rides on" row with no edit of the piece, under the "most specific"
+  or "both" rules. Under ids alone, the save/load narrative's 8 steps, plain `narrate` calls today, first need
+  `step=` ids listed in its `@canonical(steps=…)`: one `e-footprint` commit that goes with the harness change.
 
 ## Where to read next
 
