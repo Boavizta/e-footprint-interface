@@ -83,6 +83,11 @@
       "comprehension_harness/tests/plan-references.test.ts",
       "comprehension_harness/tests/planned-narratives.test.ts"
     ],
+    "node": [
+      "comprehension_harness/package-lock.json",
+      "comprehension_harness/package.json",
+      "comprehension_harness/tsconfig.json"
+    ],
     "python": [
       "comprehension_harness/__init__.py",
       "comprehension_harness/python/__init__.py",

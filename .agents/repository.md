@@ -62,16 +62,16 @@ ported; a bug batch is planned in pieces too (`bug-fixes`, `bug-fixes-plan`).
 | For | Run |
 |---|---|
 | The map | `npm run map -- <verb> …` (the `code-map` skill) |
-| The pages, once; the check | `npm run comprehension:render`; `npx tsx comprehension_harness/render.ts --check`. Both first run the test files that hold a plan's reproduction, those under `tests/e2e/` left out, by `commands.tests` of `comprehension.config.json`: `poetry run pytest` with pytest's limits on an assertion's message raised, so that a page shows the whole of how a reproduction fails |
+| The pages, once; the check | `npm run comprehension:render`; `npm run comprehension:render -- --check`. Both first run the test files that hold a plan's reproduction, those under `tests/e2e/` left out, by `commands.tests` of `comprehension.config.json`: `poetry run pytest` with pytest's limits on an assertion's message raised, so that a page shows the whole of how a reproduction fails |
 | The pages served, with the answer buttons | `npm run comprehension`. It also keeps the journey pages and the spec pages drawn from the captures on disk, and its list of pages names a feature whose spec page waits for a journey run, with a button that makes the run |
-| The approval, on the reviewer's word only | `npx tsx comprehension_harness/render.ts --approve <feature>` |
-| The archive gate | `npx tsx comprehension_harness/render.ts --check --archive <feature>` |
-| The strip of an archive, once the gate passes | `npx tsx comprehension_harness/render.ts --strip <feature>`, with `--dry-run` to list what it would take off and write nothing. It edits files under the product folders and `tests/`, and § "Gates" says what runs after it |
+| The approval, on the reviewer's word only | `npm run comprehension:render -- --approve <feature>` |
+| The archive gate | `npm run comprehension:render -- --check --archive <feature>` |
+| The strip of an archive, once the gate passes | `npm run comprehension:render -- --strip <feature>`, with `--dry-run` to list what it would take off and write nothing. It edits files under the product folders and `tests/`, and § "Gates" says what runs after it |
 | The Python tests that need no browser | `poetry run pytest --ignore=tests/e2e` (`tests/`, by `testpaths`) |
 | The tests of what changed | `poetry run pytest <test files>` |
 | The browser tests | `poetry run pytest tests/e2e -n 4`, against `poetry run python manage.py runserver` on `http://localhost:8000`, or on the address `--base-url` names: `specs/testing.md` § "Running tests" says how a run uses another port, and how an agent checks that this application answers there before it runs the suite. `tests/e2e/test_ai_bootstrap.py` starts its own server and runs before the rest (`specs/testing.md` § "AI bootstrap browser harness"); the journeys under `tests/e2e/journeys/` are skipped by a parallel run |
 | The JavaScript tests | `npm run jest`; `npm run build:js:dev` first after an edit under `theme/static/scripts/` |
-| The comprehension tools' own tests | `npx vitest run comprehension_harness` |
+| The comprehension tools' own tests and typecheck | `npm --prefix comprehension_harness test`; `npm --prefix comprehension_harness run typecheck`. Their packages are the folder's own, installed by `npm --prefix comprehension_harness ci`: the root `package.json` names none |
 | The Python stack's tests, when the stack or `model_builder/narrate.py` changes | `poetry run pytest comprehension_harness/python/tests` |
 | The narrative tests | `poetry run pytest tests/narratives` |
 | The comments-only check | `python3 scripts/check_comments_only.py`, with `--from <commit>` for another commit than `HEAD` and file names for those alone (§ "Narratives") |

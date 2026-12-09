@@ -29,8 +29,9 @@ npm run jest
 # VS Code review-link extension (Node's own runner, separate from js_tests/)
 node --test tools/vscode-plan-review-links/extension.test.js
 
-# Comprehension tools (vitest, on inputs built by hand; always with the folder, jest owns js_tests/)
-npx vitest run comprehension_harness
+# Comprehension tools (vitest and tsc, from the folder's own packages: npm --prefix comprehension_harness ci)
+npm --prefix comprehension_harness test
+npm --prefix comprehension_harness run typecheck
 
 # Their Python stack (the source index, the title reader, the collector) and the narratives it records
 poetry run pytest comprehension_harness/python/tests
@@ -152,7 +153,7 @@ and inert outside a test run. The test declares the narrative with `comprehensio
 
 `comprehension_harness/python/collector.py` is loaded for every pytest run and writes what each test crossed
 under `node_modules/.cache/comprehension_harness/stories/`, one file a test file; a test that
-crosses no call costs nothing. `npx tsx comprehension_harness/render.ts --check` holds a narrative
+crosses no call costs nothing. `npm run comprehension:render -- --check` holds a narrative
 to its form: every step after a cause, every sentence within its budget, every symbol it names
 found. How each declaration is spelled: `.agents/repository.md` § "The stack".
 

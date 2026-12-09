@@ -53,6 +53,8 @@ poetry run python manage.py runserver         # http://localhost:8000
 # Tests
 poetry run pytest --ignore=tests/e2e         # unit + integration
 poetry run pytest comprehension_harness/python/tests  # the comprehension stack's own tests, when it changes
+npm --prefix comprehension_harness ci        # the comprehension tools' own Node packages (map, pages, their tests)
+npm --prefix comprehension_harness test      # the tools' own tests, when they change; `run typecheck` beside it
 poetry run pytest tests/e2e -n 4             # E2E (requires running server)
 poetry run pytest tests/e2e/journeys         # the journeys, on their own server; then npm run journey:render
 npm run jest                                 # JS unit tests

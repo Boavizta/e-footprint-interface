@@ -24,7 +24,7 @@ import { typescriptTitles } from '../titles';
 const TAG = `@${'planned'}`;
 /** A project written by hand, whatever the one these tests run in: its source under `src/`, its calls the
  *  reference's own file, which every program of this file reads from the disk. */
-const PROJECT: TypeScriptProject = { root: process.cwd(), calls: 'comprehension_harness/typescript/narrate.ts', source: ['src/'], tests: ['tests/'] };
+const PROJECT: TypeScriptProject = { root: ROOT, calls: 'comprehension_harness/typescript/narrate.ts', source: ['src/'], tests: ['tests/'] };
 /** The calls' module as a file written here at `src/<name>` imports it. */
 const CALLS = `../${PROJECT.calls.replace(/\.ts$/, '')}`;
 
