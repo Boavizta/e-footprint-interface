@@ -184,8 +184,8 @@ class SessionSystemRepository(ISystemRepository):
     def save_interface_config(self) -> None:
         """Persist UI metadata while preserving each backend's existing system representation."""
         planned("object-library-picking#library-slot-store:shared-patch",
-                "Its rewrite of top-level keys in the stored payloads, rebuilding no model, moves to "
-                "`SessionSystemRepository._patch_stored_payloads`, which the library's save also calls.")
+                "Renamed save_slot_metadata, its callers with it, it writes every held slot key, the library's two "
+                "with interface_config, into both stored payloads.")
         if self._interface_config is None:
             return
 
@@ -256,19 +256,6 @@ class SessionSystemRepository(ISystemRepository):
     def object_library(self, value: Optional[Tuple[str, Dict[str, Any]]]) -> None:
         planned("object-library-picking#library-slot-store:set",
                 "Sets the library the next save writes, None for no library.")
-        raise NotImplementedError("planned: object-library-picking#library-slot-store")
-
-    def save_object_library(self, file_name: str, document: Dict[str, Any]) -> None:
-        """Replace the slot's library without hydrating or reserializing its model."""
-        planned("object-library-picking#library-slot-store:save",
-                "Sets the library and patches both stored payloads, raising PayloadSizeLimitExceeded before any write.")
-        raise NotImplementedError("planned: object-library-picking#library-slot-store")
-
-    def _patch_stored_payloads(self, metadata: Dict[str, Any]) -> None:
-        """Overwrite top-level keys of the stored Redis and Postgres payloads within the shared budget."""
-        planned("object-library-picking#library-slot-store:patch",
-                "Overwrites the given top-level keys in both stored payloads, after checking the budget, "
-                "and records the slot's new size.")
         raise NotImplementedError("planned: object-library-picking#library-slot-store")
 
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:

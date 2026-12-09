@@ -80,8 +80,8 @@ class InMemorySystemRepository(ISystemRepository):
         if self._data is not None:
             self.save_data(deepcopy(self._data))
 
-    # @planned object-library-picking#library-slot-store:in-memory object_library, its setter and save_object_library
-    # hold the library as SessionSystemRepository does, the save writing a copy of the stored data.
+    # @planned object-library-picking#library-slot-store:in-memory object_library and its setter hold the library
+    # as SessionSystemRepository does.
 
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:
         """Store the canonical system data payload in memory.

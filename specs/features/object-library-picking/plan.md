@@ -10,8 +10,8 @@ A model's library is two keys of its slot's stored document, object_library and 
 repository holds them with the payload, keeps them on every save, and replaces them alone.
 
 Kept with the model, the library shares its expiry, its recovery copy, its clearing and the slot's size, so the
-shared budget counts it with nothing added. A load patches both stored payloads as a settings save does, without
-hydrating the model. The in-memory repository follows, for the integration tests.
+shared budget counts it with nothing added. A load is written as settings are, by rewriting the held keys of both
+stored payloads without hydrating the model. The in-memory repository follows, for the integration tests.
 
 To confirm: **The library is kept in its model's stored document, written again with each save of the model.** The plan draft's direction, a cache entry of its own per slot, would spare model saves the library's bytes. It would cost an expiry kept in step with the model's, a size in the workspace index, and handling of its own in clearing, removal, duplication, file restore and recovery retention. A library holds inputs only, small beside a model's computed payload.
 

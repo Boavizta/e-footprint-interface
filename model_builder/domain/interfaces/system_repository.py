@@ -54,7 +54,7 @@ class ISystemRepository(ABC):
         self._interface_config = value
 
     # @planned object-library-picking#library-slot-store:port The port gains an object_library property, the
-    # slot's library file name and document or None, its setter, and an abstract save_object_library.
+    # slot's library file name and document or None, and its setter.
 
     @abstractmethod
     def save_interface_config(self) -> None:

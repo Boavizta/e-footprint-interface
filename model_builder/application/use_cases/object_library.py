@@ -10,8 +10,8 @@ from model_builder.narrate import planned
 def load_library_file(repository: ISystemRepository, file_name: str, document: Dict[str, Any]) -> None:
     """Replace the slot's library with the library a file holds, or refuse the file and change nothing."""
     planned("object-library-picking#library-load:load",
-            "The document is read by load_object_library, and object_library_to_json of it is stored under file_name "
-            "by `SessionSystemRepository.save_object_library`.")
+            "The document is read by load_object_library; object_library_to_json of it, with file_name, is set as "
+            "`SessionSystemRepository.object_library` and written by save_slot_metadata.")
     planned("object-library-picking#file-kinds-kept-apart:refuse-model-file",
             "A document with System or models raises FileKindError, which says a model's file opens with Open a file.")
     raise NotImplementedError("planned: object-library-picking#library-load")
