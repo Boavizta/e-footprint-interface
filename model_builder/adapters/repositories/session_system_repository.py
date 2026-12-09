@@ -115,7 +115,7 @@ class SessionSystemRepository(ISystemRepository):
                     logger.info("No data in Redis cache; falling back to Postgres cache.")
                 self._system_id = system_id_of(cached_data)
                 planned("object-library-picking#library-slot-store:adopt",
-                        "The payload's object_library and object_library_file_name are held, unless a library was set.")
+                        "The payload's two library keys are kept in memory for the next save, as interface_config is.")
                 if self._interface_config is None and "interface_config" in cached_data:
                     # Only adopt the payload's config; an absent key leaves the session fallback
                     # (interface_config property) reachable.
@@ -184,8 +184,8 @@ class SessionSystemRepository(ISystemRepository):
     def save_interface_config(self) -> None:
         """Persist UI metadata while preserving each backend's existing system representation."""
         planned("object-library-picking#library-slot-store:shared-patch",
-                "Its patch of both stored payloads within the budget becomes "
-                "`SessionSystemRepository._patch_stored_payloads`, shared with the library's save.")
+                "The merge of keys into the stored payloads, with no model rebuilt, moves to "
+                "`SessionSystemRepository._patch_stored_payloads`, which the library's save also calls.")
         if self._interface_config is None:
             return
 
@@ -288,7 +288,8 @@ class SessionSystemRepository(ISystemRepository):
                     payload["interface_config"] = deepcopy(self._interface_config)
                     payload["efootprint_interface_version"] = interface_version
         planned("object-library-picking#library-slot-store:keep",
-                "The held library is written into both payloads, so a save of the model keeps its library.")
+                "The kept library keys are added to both payloads: the model's JSON lacks them, as it lacks "
+                "interface_config.")
 
         size_result = compute_json_size(data)
         logger.info(

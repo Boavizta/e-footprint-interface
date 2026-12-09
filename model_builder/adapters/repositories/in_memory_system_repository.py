@@ -97,7 +97,8 @@ class InMemorySystemRepository(ISystemRepository):
             data["interface_config"] = deepcopy(self._interface_config)
             data["efootprint_interface_version"] = interface_version
         planned("object-library-picking#library-slot-store:keep-in-memory",
-                "The library of the stored data, or the one set, is written into the saved data.")
+                "The library keys of the data already held, or of a library set, are added: the model's JSON lacks "
+                "them.")
 
         if self._max_payload_size_mb is not None:
             size_result = compute_json_size(data)
