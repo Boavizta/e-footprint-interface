@@ -249,13 +249,14 @@ class SessionSystemRepository(ISystemRepository):
     def object_library(self) -> Optional[Tuple[str, Dict[str, Any]]]:
         """The slot's library: its file name and its library document, or None when the model has none."""
         planned("object-library-picking#library-slot-store:read",
-                "Gives the held library, read with the payload as interface_config is.")
+                "Gives the held pair (object_library_file_name, object_library), read with the payload as "
+                "interface_config is.")
         raise NotImplementedError("planned: object-library-picking#library-slot-store")
 
     @object_library.setter
     def object_library(self, value: Optional[Tuple[str, Dict[str, Any]]]) -> None:
         planned("object-library-picking#library-slot-store:set",
-                "Sets the library the next save writes, None for no library.")
+                "Sets the file name and library document the next save writes, None for no library.")
         raise NotImplementedError("planned: object-library-picking#library-slot-store")
 
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:
