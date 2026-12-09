@@ -69,7 +69,7 @@ describe('the collector', () => {
     type Told = { test: string; state: string; narrative: unknown; capped: unknown; hits: Array<{ kind: string; phase: string; watch: { from: string } | null }> };
     const [body, retried] = JSON.parse(readFileSync(storyOf('phases.run.ts'), 'utf8')).filter((s: Told) => s.state === 'pass') as Told[];
     const count = (story: Told, kind: string) => story.hits.filter((h) => h.kind === kind).reduce<Record<string, number>>((n, h) => ({ ...n, [h.phase]: (n[h.phase] ?? 0) + 1 }), {});
-    expect(body.narrative).toEqual({ title: 'A run crosses steps', kind: 'mechanism', scope: 'doc' });
+    expect(body.narrative).toEqual({ title: 'A run crosses steps' });
     expect(count(body, 'step')).toEqual({ setup: MAX_HITS_PER_SITE, call: 2, teardown: 1 });
     expect(count(body, 'planned')).toEqual({ setup: 1, call: 1, teardown: 1 });
     expect(body.hits.every((h) => h.kind !== 'step' || h.watch?.from === h.phase)).toBe(true);

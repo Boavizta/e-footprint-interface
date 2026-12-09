@@ -14,7 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import ts from 'typescript';
 import { parseTag } from '../plan';
-import type { After, Around, Declaration, Location, NarrativeKind, Neighbour, PlannedSite, RawSite, Resolution, SiteKind, SourceReader, SymbolContext } from '../stack';
+import { NARRATIVE_TAGS, type After, type Around, type Declaration, type Location, type NarrativeTag, type Neighbour, type PlannedSite, type RawSite, type Resolution, type SiteKind, type SourceReader, type SymbolContext } from '../stack';
 import { projectOfConfig, type TypeScriptProject } from './project';
 import { isReproduction, isTodo, runs } from './titles';
 
@@ -91,7 +91,7 @@ export function openTypeScriptSource(previous?: TypeScriptSource): TypeScriptSou
 }
 
 /** A narrative as its test file declares it. */
-type DeclaredNarrative = Declaration & { file: string; title: string; kind: NarrativeKind };
+type DeclaredNarrative = Declaration & { file: string; title: string };
 
 type Owner = { fn: ts.FunctionLikeDeclaration; name: ts.Identifier };
 
@@ -312,9 +312,9 @@ export class TypeScriptSource implements SourceReader {
     return this.narrativeTestFiles().flatMap((file) => this.narrativesOf(file));
   }
 
-  /** What `file` declares with `narrative('<title>', …)` / `narrative.mechanism('<title>', …)`, options or none
-   *  before the body: the docblock immediately above each call (first paragraph), the title of its first `it`,
-   *  its scope and its intended order. */
+  /** What `file` declares with `narrative('<title>', …)`, options or none before the body: the docblock
+   *  immediately above each call (first paragraph), the title of its first `it`, what it rides on, its tags and
+   *  its intended order. */
   private narrativesOf(file: string): DeclaredNarrative[] {
     const sf = this.fileOf(file);
     const known = this.narrativesByFile.get(sf);
@@ -329,7 +329,6 @@ export class TypeScriptSource implements SourceReader {
         const last = ranges[ranges.length - 1];
         out.push({
           file, title: title.text, line,
-          kind: ts.isPropertyAccessExpression(node.expression) ? 'mechanism' : 'product',
           summary: last ? firstParagraph(sf.text.slice(last.pos, last.end)) : '',
           firstTest: firstItTitle(node),
           ...narrativeOptionsOf(node, `${file}:${line}`),
@@ -763,21 +762,27 @@ function expectationOf(sf: ts.SourceFile, said: ts.Expression, where: string): P
   return out;
 }
 
-/** `narrative` or `narrative.mechanism` as a callee. */
-function isNarrativeCallee(callee: ts.Expression): boolean {
-  if (ts.isIdentifier(callee)) return callee.text === 'narrative';
-  return ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && callee.expression.text === 'narrative';
-}
+/** `narrative` as a callee. */
+const isNarrativeCallee = (callee: ts.Expression): boolean => ts.isIdentifier(callee) && callee.text === 'narrative';
 
-/** The options of a narrative call, the argument between its title and its body: its scope, and its intended
- *  order with the reference case that is to cross it, its first test. Anything that is not a literal throws. */
-function narrativeOptionsOf(call: ts.CallExpression, where: string): Pick<Declaration, 'scope' | 'intended'> {
+/** The options of a narrative call, the argument between its title and its body: what it rides on, its tags, and
+ *  its intended order with the reference case that is to cross it, its first test. Anything that is not a literal
+ *  throws. */
+function narrativeOptionsOf(call: ts.CallExpression, where: string): Pick<Declaration, 'ridesOn' | 'tags' | 'intended'> {
   const refuse: Refuse = (what) => { throw new Error(`comprehension-render: the narrative at ${where} — ${what}`); };
   if (call.arguments.length < 3) return {};
-  const options = optionsOf(call.arguments[1], ['scope', 'steps'], () => refuse("its options are an object literal: { scope: 'doc', steps: ['<flow>:<step>', …] }"));
-  const scope = options.get('scope');
-  if (scope && !(ts.isStringLiteralLike(scope) && scope.text === 'doc')) refuse("its scope is the literal 'doc', or left out");
-  const out: Pick<Declaration, 'scope' | 'intended'> = scope ? { scope: 'doc' } : {};
+  const options = optionsOf(call.arguments[1], ['ridesOn', 'tags', 'steps'], () => refuse("its options are an object literal: { ridesOn: ['<title>', …], tags: ['doc'], steps: ['<flow>:<step>', …] }"));
+  const out: Pick<Declaration, 'ridesOn' | 'tags' | 'intended'> = {};
+  const ridden = options.get('ridesOn');
+  if (ridden) {
+    out.ridesOn = literalStrings(ridden, 'ridesOn', refuse);
+    if (out.ridesOn.length === 0 || !out.ridesOn.every((title) => title.trim())) refuse('ridesOn names at least one narrative, each by its title');
+  }
+  const tags = options.get('tags');
+  if (tags) {
+    const said = literalStrings(tags, 'tags', refuse);
+    out.tags = said.length && said.every((tag): tag is NarrativeTag => (NARRATIVE_TAGS as readonly string[]).includes(tag)) ? said : refuse(`its tags are among ${NARRATIVE_TAGS.join(', ')}`);
+  }
   const declared = options.get('steps');
   if (!declared) return out;
   const steps = literalStrings(declared, 'steps', refuse);

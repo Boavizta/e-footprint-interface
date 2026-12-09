@@ -10,7 +10,7 @@ const cross = (from: string) => {
   built('demo#cut:first-cut');
 };
 
-narrative.mechanism('A run crosses steps', { scope: 'doc' }, () => {
+narrative('A run crosses steps', { tags: ['doc'] }, () => {
   let tries = 0;
   beforeEach(() => {
     for (let i = 0; i < MAX_HITS_PER_SITE + 2; i += 1) cross('setup');

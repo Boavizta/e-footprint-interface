@@ -166,7 +166,7 @@ def test_the_signature_of_a_planned_shell_is_code():
 
 
 @pytest.mark.parametrize("decorator, is_read", [
-    ('@narrative("A card is spent")', True), ('@narrative.mechanism("A card is spent")', True),
+    ('@narrative("A card is spent")', True), ('@narrative("A card is spent", rides_on=("A card is bought",))', True),
     ('@journey("Spend a card", who="a buyer")', True), ("@dataclass", False), ('@labelled("a narrative")', False),
 ])
 def test_the_docstring_of_a_narrative_or_journey_class_is_code(decorator, is_read):

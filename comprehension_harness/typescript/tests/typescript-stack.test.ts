@@ -285,10 +285,11 @@ describe('what a narrative declares', () => {
   const declared = (call: string) => sourceOf('__narrative-demo.ts', `/** The input precedes the result. */\n${call}\n`).declaration('src/__narrative-demo.ts', 'A checkout');
   const todo = `it.todo('demo#cut: reads then writes');`;
 
-  it('is its summary and its first test, with a scope or an order only where it says one', () => {
+  it('is its summary and its first test, with what it rides on, its tags or an order only where it says one', () => {
     const plain = { summary: 'The input precedes the result.', firstTest: 'reads', line: 2, file: 'src/__narrative-demo.ts', title: 'A checkout' };
-    expect(declared(`narrative('A checkout', () => { it('reads', () => {}); });`)).toEqual({ ...plain, kind: 'product' });
-    expect(declared(`narrative.mechanism('A checkout', { scope: 'doc' }, () => { it('reads', () => {}); });`)).toEqual({ ...plain, kind: 'mechanism', scope: 'doc' });
+    expect(declared(`narrative('A checkout', () => { it('reads', () => {}); });`)).toEqual(plain);
+    expect(declared(`narrative('A checkout', { ridesOn: ['A basket is assembled'], tags: ['mechanism', 'doc'] }, () => { it('reads', () => {}); });`))
+      .toEqual({ ...plain, ridesOn: ['A basket is assembled'], tags: ['mechanism', 'doc'] });
   });
 
   it('is its intended order, planned while its first test is one to write', () => {
@@ -299,8 +300,11 @@ describe('what a narrative declares', () => {
   });
 
   it.each([
-    [`{ scope: 'contributor' }`, todo, /its scope is the literal 'doc'/],
-    [`{ kind: 'doc' }`, todo, /its options are an object literal/],
+    [`{ tags: ['contributor'] }`, todo, /its tags are among mechanism, doc/],
+    [`{ tags: [] }`, todo, /its tags are among mechanism, doc/],
+    [`{ ridesOn: [] }`, todo, /ridesOn names at least one narrative/],
+    [`{ ridesOn: RIDDEN }`, todo, /ridesOn is an array of literals/],
+    [`{ scope: 'doc' }`, todo, /its options are an object literal/],
     [`{ steps: [] }`, todo, /steps names at least one/],
     [`{ steps: ['checkout:read', 'checkout:read'] }`, todo, /steps names one twice/],
     [`{ steps: ['read'] }`, todo, /a step's id is a literal/],
@@ -332,8 +336,9 @@ describe('what a narrative declares', () => {
     }
   });
 
-  it('refuses another scope when the file runs', () => {
-    expect(() => narrative('A checkout', { scope: 'contributor' as never }, () => {})).toThrow(/the scope of "A checkout" is 'doc' or left out, not "contributor"/);
+  it('refuses another tag, and a ride on no title, when the file runs', () => {
+    expect(() => narrative('A checkout', { tags: ['contributor' as never] }, () => {})).toThrow(/the tags of "A checkout" are among mechanism, doc, not \["contributor"\]/);
+    expect(() => narrative('A checkout', { ridesOn: [''] }, () => {})).toThrow(/"A checkout" rides on narratives named by their titles/);
   });
 });
 

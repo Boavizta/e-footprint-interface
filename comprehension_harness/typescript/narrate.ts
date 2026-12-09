@@ -32,7 +32,7 @@
  * property reads behind as dead statements.
  *
  * A narrative is declared where its story is produced: the test file's
- * `narrative(title, …)` / `narrative.mechanism(title, …)` (`comprehension_harness/typescript/declare.ts`)
+ * `narrative(title, …)` (`comprehension_harness/typescript/declare.ts`)
  * wraps `describe`; the docblock above it is the summary; `canonical()` marks
  * the reference case when it is not the first.
  *
