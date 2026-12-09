@@ -28,3 +28,7 @@ A team keeps its reference servers and edge devices in an object library, built 
 - Countries, networks and end-user devices. Parked in `specs/backlog/editable-reference-objects/`.
 - Merging two libraries: a load replaces.
 - A library that follows the user from one model to the next: each model loads its file.
+
+## Other repositories
+
+- **e-footprint** [object-library-picking](../../../../e-footprint/specs/features/object-library-picking/spec.md) — a library sits inside its model's document, in a single-model file and in a comparison file alike, so that scripts read and write the interface's files with their libraries.
