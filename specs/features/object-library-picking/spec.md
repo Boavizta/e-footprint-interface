@@ -31,4 +31,4 @@ A team keeps its reference servers and edge devices in an object library, built 
 
 ## Other repositories
 
-- **e-footprint** [object-library-picking](../../../../e-footprint/specs/features/object-library-picking/spec.md) — a library sits inside its model's document, in a single-model file and in a comparison file alike, so that scripts read and write the interface's files with their libraries.
+- **e-footprint** [object-library-picking](../../../../e-footprint/specs/features/object-library-picking/spec.md) — a library sits inside its model's document, in a single-model file and in a comparison file alike, so that scripts read and write the interface's files with their libraries; and a library load refuses a workspace file as it refuses a single-model file, where it gave an empty library.

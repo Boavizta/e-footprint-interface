@@ -13,7 +13,8 @@ def load_library_file(repository: ISystemRepository, file_name: str, document: D
             "The document is read by load_object_library; object_library_to_json of it, with file_name, is set as "
             "`SessionSystemRepository.object_library` and written by save_slot_metadata.")
     planned("object-library-picking#file-kinds-kept-apart:refuse-model-file",
-            "A document with System or models raises FileKindError, which says a model's file opens with Open a file.")
+            "load_object_library's refusal of a model's or comparison file is raised again as FileKindError, which "
+            "says the file opens with Open a file.")
     raise NotImplementedError("planned: object-library-picking#library-load")
 
 

@@ -57,12 +57,13 @@ size and the budget.
 
 ## #file-kinds-kept-apart
 
-Open a file refuses a document without System, saying it loads in Object library; the library load refuses a
-model or comparison file, saying it opens with Open a file.
+Open a file refuses a document without System, saying it loads in Object library; the library load gives
+e-footprint's refusal of a model or comparison file the message that it opens with Open a file.
 
-Today a library file in Open a file fails with the generic invalid-file message, and load_object_library builds an
-empty library in silence from a comparison file. The refusal of a library file sits in the import, which every
-path that opens a model's document crosses, +Add's import included.
+Today a library file in Open a file fails with the generic invalid-file message, on a bare KeyError. The refusal
+of a library file sits in the import, which every path that opens a model's document crosses, +Add's import
+included. The library load checks no key itself: load_object_library refuses a single-model file, and e-footprint's
+object-library-picking spec adds the comparison file. Its message names Python calls, not the interface's actions.
 
 ## #add-from-library
 
