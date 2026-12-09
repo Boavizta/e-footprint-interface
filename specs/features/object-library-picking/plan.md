@@ -35,7 +35,7 @@ A comparison file is an envelope of complete model documents, so each model's li
 document is stored as object_library_to_json writes it, so load_object_library reads it from a downloaded file. A
 file without the keys has no library: no upgrade handler. Reset, an example and Start with AI begin with none.
 
-To confirm: **A model's file holds its library inside the model's document, under the object_library key e-footprint uses, with its file name beside it, and a duplicate keeps its model's library.** e-footprint's workspace format stays as delivered, one library beside the models: this answers the first item of its object-library gates. The alternative amends e-footprint's workspace-library piece and its guide to carry a library per model, which the interface would not use, since it writes its own envelope.
+Confirmed: **A model's file holds its library inside the model's document, under object_library, with its file name beside it, and a duplicate keeps its model's library.** e-footprint writes and reads its files the same way: its own plan of object-library-picking moves the workspace file's library from beside the models into each model's document, before the next release.
 
 ## #library-panel
 
