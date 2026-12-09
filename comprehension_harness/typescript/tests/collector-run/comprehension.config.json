@@ -1,0 +1,13 @@
+{
+  "name": "collector run",
+  "stack": { "module": "../../index.ts", "calls": "../../narrate.ts" },
+  "cache": ".cache",
+  "docs": "docs",
+  "hub": null,
+  "actor": "user",
+  "source": { "scan": [], "app": [], "product": [], "words": [], "mechanisms": [], "chips": [] },
+  "tests": { "roots": ["tests/"], "files": "^tests/.*\\.run\\.ts$", "narrative": [], "browser": [], "journeys": "^$", "server": null },
+  "pagesNamingCode": [],
+  "commands": { "tool": ["npx", "tsx"], "tests": ["npx", "vitest", "run"], "watch": ["npx", "vitest"], "journeys": [] },
+  "planDiff": null
+}

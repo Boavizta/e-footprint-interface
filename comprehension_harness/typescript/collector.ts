@@ -1,0 +1,376 @@
+/**
+ * The `narrate` collector — a setup file of the project's unit tests.
+ *
+ * Installs a collector for the lifetime of each test file, groups hits by the
+ * test that produced them into one story per test, and when the file ends
+ * writes its stories as one JSON array under the stories folder of the project's
+ * cache (`comprehension_harness/config.ts` — a cache `comprehension_harness/render.ts` reads: `npm ci`
+ * wipes it, a unit run rebuilds it). A test that passes through no narrated
+ * code adds no story and pays one `getStore` per hook, but for a reproduction
+ * (`reproduction` of `declare.ts`): its story is the bug's evidence, written
+ * whatever it crossed, with how it failed. A file with no story writes no file.
+ *
+ * Call site: the hit's `Error` is asked for its structured V8 stack
+ * (`Error.prepareStackTrace` returning the CallSite array), which gives the
+ * function names; the same frames are then handed to the `prepareStackTrace`
+ * vitest installed (vite's module-runner interceptor), which maps them through
+ * the transform source maps to the TypeScript positions. The two are zipped
+ * frame by frame.
+ *
+ * Nesting: `AsyncLocalStorage`. A hit whose store was set in a different
+ * synchronous execution (another `executionAsyncId`) is NESTED under the hit
+ * that set it, and leaves the store alone; a hit with no store, or one set in
+ * its own synchronous execution, is TOP-LEVEL and sets the store for whatever
+ * its execution spawns. Stores from an earlier test are ignored.
+ *
+ * Identity: a hit carries no id. It is its call site (`site.file`, `site.line`);
+ * the renderer derives `<file>#<function>#<ordinal>` from the source.
+ *
+ * Watch: the thunk is called here, once per hit; a throw is recorded as
+ * `{ error: message }` and never fails the test.
+ *
+ * Phase: a hit says whether the test's body made it (`call`) or a hook around it (`setup`, `teardown`): a
+ * narrative is told from the body alone. No hook of vitest runs between the last `beforeEach` and the body, so
+ * the body is wrapped, once a test. What a fixture of `test.extend` does is part of the body vitest runs.
+ * Times, the cap and a `built` call's one crossing start afresh with each phase. Where the narrative declares
+ * its steps, its reference case fails unless its body first crossed them in that order.
+ *
+ * A run started for a person writes no story and deletes none: with `COMPREHENSION_STORIES=off` in its
+ * environment, as the editor extension starts a debug run of one test, the calls are collected as ever and
+ * the story files are left as the last whole run wrote them — a debug run would leave its file's stories
+ * with that one test.
+ *
+ * Cost: a hit is a source-mapped stack, a watch value and its JSON. A test
+ * that loops over a narrated site pays that per pass — an exhaustive case
+ * once crossed one site 9,702 times, wrote a 14.8 MB story and timed out
+ * under a loaded run. So a site keeps its first
+ * `MAX_HITS_PER_SITE` (`story.ts`) hits of a phase in full and only counts the rest
+ * (`Story.capped`), decided on the raw V8 position, before anything is mapped.
+ * No declared narrative comes near the cap; the renderer's `--check` fails if
+ * one ever does, since its stop counts would be short.
+ */
+import { AsyncLocalStorage, executionAsyncId } from 'node:async_hooks';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join, relative } from 'node:path';
+// Vitest's own dependency, which no `package.json` line names: what is needed is the copy vitest runs the tests
+// with. Its public names are no use here: `TestRunner.setTestFn` of vitest 4.1.0 is `getFn` by mistake, and
+// `vitest/suite` prints a deprecation warning a file. `wrapBody` fails loudly on another copy.
+import { getFn, setFn } from '@vitest/runner';
+import { afterAll, afterEach, beforeAll, beforeEach, type RunnerTestCase, type RunnerTestSuite } from 'vitest';
+import { declaredNarratives } from './declare';
+// The types of the calls are the reference's, which the project's copy is word for word (`narrate.ts`).
+import type { NarrateCollector, NarrateHit, PlannedSite } from './narrate';
+import { callsPath, projectOfConfig } from './project';
+import { MAX_HITS_PER_SITE, STORIES_DIR_SWITCH, STORIES_SWITCH, failureOf } from './story';
+import type { CappedSite, TestPhase, Story as StoryContract, StoryFrame as StoryFrameContract, StoryHit as StoryHitContract } from '../stack';
+import { layout, STORIES_DIR, storyFile } from '../config';
+// `event`, `arrival` and `planned` go through the same collector: one hit each,
+// tagged by kind; `canonical` too, as a flag on the story rather than a hit.
+
+const ROOT = process.cwd();
+
+/** The project's calls, by their file: the first frame outside it is a call's site. */
+const CALLS = callsPath(projectOfConfig());
+/** The instance of that module the code under test imports: the test runner gives one a file, whatever the
+ *  spelling of the import that reached it, so the collector installed here hears every call of the run. */
+const { installNarrateCollector } = (await import(/* @vite-ignore */ CALLS)) as { installNarrateCollector(next: NarrateCollector | null): void };
+
+interface CallSite {
+  getFileName(): string | null;
+  getLineNumber(): number | null;
+  getColumnNumber(): number | null;
+  getFunctionName(): string | null;
+  getTypeName(): string | null;
+  getMethodName(): string | null;
+  isAsync(): boolean;
+}
+
+/** A frame as this collector writes it: the contract's (`comprehension_harness/stack.ts`), plus what V8 and the source maps say. */
+export interface StoryFrame extends StoryFrameContract {
+  /** The name the source-mapped frame prints (the `names` entry when there is one). */
+  mappedFn: string | null;
+  async: boolean;
+}
+
+/** A hit as this collector writes it: the contract's, plus what serves the diagnosis of a run. */
+export interface StoryHit extends StoryHitContract {
+  n: number;
+  /** Only on a `planned` hit: the feature, the step's slug and whether the site changes, goes or shows a bug. */
+  planned?: PlannedSite;
+  site: StoryFrame;
+  /** The enclosing frames above it, for the renderer's "inside …" and for diagnosis. */
+  stack: StoryFrame[];
+  /** The site (`file:line`) this hit is nested under, by the async-context rule above. */
+  enclosing: string | null;
+  /** For the findings: the raw (unmapped) position vite's transform ran at. */
+  rawSite: { file: string; line: number; column: number };
+}
+
+export interface Story extends StoryContract {
+  hits: StoryHit[];
+}
+
+export type { CappedSite };
+
+const writesStories = (process.env[STORIES_SWITCH] ?? '').toLowerCase() !== 'off';
+
+const storiesDir = process.env[STORIES_DIR_SWITCH] || STORIES_DIR;
+const storyOf = (testFile: string) => join(storiesDir, basename(storyFile(testFile)));
+
+interface Store {
+  testSerial: number;
+  siteKey: string;
+  asyncId: number;
+}
+
+const als = new AsyncLocalStorage<Store>();
+let testSerial = 0;
+let order = 0;
+let hits: StoryHit[] = [];
+/** The stories of the test file being run, in test order; written once, when the file ends. */
+let stories: Story[] = [];
+/** Per test, by phase and raw V8 position of the call site: what `collect` has seen of each site. */
+let tallies = new Map<string, CappedSite & { siteKey: string }>();
+let phase: TestPhase = 'setup';
+let startedAt = 0;
+let markedCanonical = false;
+
+/** `Error.stack` resolved with `prepareStackTrace` swapped for `prepare`, then restored. */
+function withPrepare<T>(error: Error, prepare: (e: Error, s: CallSite[]) => T): T {
+  const installed = Error.prepareStackTrace;
+  Error.prepareStackTrace = prepare as unknown as typeof Error.prepareStackTrace;
+  try {
+    return error.stack as unknown as T;
+  } finally {
+    Error.prepareStackTrace = installed;
+  }
+}
+
+const MAPPED_LINE = /^\s*at (?:(async) )?(?:(.*?) \()?(.+?):(\d+):(\d+)\)?\s*$/;
+
+/** A frame of the calls' own module: the call site is the first frame outside it. */
+const inCallsFile = (file: string | null): boolean => file !== null && file.endsWith(CALLS);
+
+/** The structured V8 stack, unmapped — cheap, and the first read: `stack` is computed once per error. */
+const rawFrames = (error: Error): CallSite[] => withPrepare(error, (_e, s) => s);
+
+function frames(error: Error, raw: CallSite[]): StoryFrame[] {
+  const installed = Error.prepareStackTrace;
+  // vite's interceptor remaps each frame through the transform source maps and
+  // formats the result; without it (plain node) the raw positions stand.
+  const mapped = installed ? installed(error, raw as unknown as NodeJS.CallSite[]) : null;
+  const mappedLines = typeof mapped === 'string' ? mapped.split('\n').slice(1) : [];
+  const out: StoryFrame[] = raw.map((cs, i) => {
+    const m = mappedLines[i] ? MAPPED_LINE.exec(mappedLines[i]) : null;
+    const file = m ? m[3] : cs.getFileName() ?? '';
+    return {
+      file: file.startsWith(ROOT) ? relative(ROOT, file) : file,
+      line: m ? Number(m[4]) : cs.getLineNumber() ?? 0,
+      column: m ? Number(m[5]) : cs.getColumnNumber() ?? 0,
+      fn: cs.getFunctionName(),
+      mappedFn: m ? m[2] ?? null : null,
+      async: cs.isAsync(),
+    };
+  });
+  return out;
+}
+
+/** JSON-safe watch values: Map → object, Set → array, Date → ISO, depth-capped. */
+function plain(value: unknown, depth = 0): unknown {
+  if (value === null || value === undefined) return value ?? null;
+  if (depth > 5) return '…';
+  if (value instanceof Date) return value.toISOString();
+  if (value instanceof Map) return Object.fromEntries([...value].map(([k, v]) => [String(k), plain(v, depth + 1)]));
+  if (value instanceof Set) return [...value].map((v) => plain(v, depth + 1));
+  if (Array.isArray(value)) return value.map((v) => plain(v, depth + 1));
+  if (typeof value === 'function') return `[function ${value.name}]`;
+  if (typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, plain(v, depth + 1)]));
+  }
+  return value;
+}
+
+/** A watch's value, or what a place expects: a thunk is called, anything else is the value. A throw is recorded,
+ *  and never fails the test. */
+function read(said: unknown): unknown {
+  if (said === undefined) return undefined;
+  try {
+    return plain(typeof said === 'function' ? (said as () => unknown)() : said);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/**
+ * The async-context rule of the header, for a hit at `siteKey`: the site it is nested under, or null
+ * when it is top-level — in which case it becomes the context of what its execution spawns. A hit
+ * past the cap still takes its place here, so the hits kept after it nest as they would have.
+ */
+function nest(siteKey: string): string | null {
+  const store = als.getStore();
+  const here = executionAsyncId();
+  const inherited = store && store.testSerial === testSerial ? store : undefined;
+  if (inherited && inherited.asyncId !== here) return inherited.siteKey;
+  als.enterWith({ testSerial, siteKey, asyncId: here });
+  return null;
+}
+
+function collect(hit: NarrateHit): void {
+  if (hit.kind === 'canonical') {
+    markedCanonical = true;
+    return;
+  }
+  const rawAll = rawFrames(hit.error);
+  // Raw and mapped frames are the same frames, so the call site has one index in both.
+  const found = rawAll.findIndex((cs) => !inCallsFile(cs.getFileName()));
+  const siteIndex = found === -1 ? 0 : found;
+  const raw = rawAll[siteIndex] as CallSite | undefined;
+  const rawKey = `${phase}:${raw?.getFileName()}:${raw?.getLineNumber()}:${raw?.getColumnNumber()}`;
+
+  const seen = tallies.get(rawKey);
+  // A `built` call stands for a place of a plan: its first crossing tells where the place lands, and the
+  // others tell nothing more. A place on a path a test loops over is no loop over a narrated site.
+  if (seen && hit.planned?.change === 'built') return;
+  if (seen && seen.kept >= MAX_HITS_PER_SITE) {
+    seen.omitted += 1;
+    nest(seen.siteKey);
+    return;
+  }
+
+  const all = frames(hit.error, rawAll);
+  const site = all[siteIndex];
+  const siteKey = `${site.file}:${site.line}`;
+  if (seen) seen.kept += 1;
+  else tallies.set(rawKey, { file: site.file, line: site.line, phase, kept: 1, omitted: 0, siteKey });
+  const enclosing = nest(siteKey);
+
+  const watch = read(hit.watch);
+
+  hits.push({
+    n: hits.length + 1,
+    kind: hit.kind,
+    phase,
+    sentence: hit.sentence,
+    ...(hit.step !== undefined ? { step: hit.step } : {}),
+    ...(hit.planned ? { planned: hit.planned } : {}),
+    // What this crossing should have seen: said once for the place, or computed for the crossing.
+    ...(hit.expect !== undefined ? { expect: read(hit.expect) } : {}),
+    watch,
+    site,
+    stack: all.slice(siteIndex + 1).filter((f) => layout.isApp(f.file) || layout.isTest(f.file)),
+    enclosing,
+    atMs: Math.round((performance.now() - startedAt) * 10) / 10,
+    rawSite: {
+      file: raw?.getFileName() ?? '',
+      line: raw?.getLineNumber() ?? 0,
+      column: raw?.getColumnNumber() ?? 0,
+    },
+  });
+}
+
+beforeAll(({}, suite) => {
+  // A file's run rewrites its stories from nothing, and from its start: a test that no longer crosses
+  // narrated code (a `planned` site removed, a narrate moved), or a run that dies before its end, would
+  // otherwise leave the old stories on disk, and a stale story is read as if the run had written it.
+  if (writesStories) rmSync(storyOf(relative(ROOT, suite.file.filepath)), { force: true });
+  stories = [];
+  installNarrateCollector(collect);
+});
+afterAll(({}, suite) => {
+  installNarrateCollector(null);
+  if (stories.length === 0 || !writesStories) {
+    stories = [];
+    return;
+  }
+  mkdirSync(storiesDir, { recursive: true });
+  writeFileSync(storyOf(relative(ROOT, suite.file.filepath)), JSON.stringify(stories, null, 2));
+  stories = [];
+});
+
+function startPhase(next: TestPhase): void {
+  phase = next;
+  startedAt = performance.now();
+}
+
+/** The body of each test as its file wrote it: a retry wraps that again, never the wrapper. */
+const bodies = new WeakMap<object, () => unknown>();
+
+/** Makes the body's run the `call` phase, and holds a reference case to the order its narrative declares. */
+function wrapBody(task: RunnerTestCase): void {
+  const body = bodies.get(task) ?? getFn(task);
+  if (!body) throw new Error(`narrate collector: no body found for "${task.name}" — @vitest/runner is not the copy vitest runs the tests with (npm ls @vitest/runner)`);
+  bodies.set(task, body);
+  setFn(task, async () => {
+    startPhase('call');
+    try {
+      await body();
+      holdSequence(task);
+    } finally {
+      startPhase('teardown');
+    }
+  });
+}
+
+beforeEach((ctx) => {
+  testSerial += 1;
+  order += 1;
+  hits = [];
+  tallies = new Map();
+  markedCanonical = false;
+  startPhase('setup');
+  wrapBody(ctx.task as RunnerTestCase);
+});
+
+/** The declared narrative of a test: the nearest enclosing `describe` whose title was declared. */
+function narrativeOf(task: RunnerTestCase) {
+  for (let suite: RunnerTestSuite | undefined = task.suite; suite; suite = suite.suite) {
+    const declared = declaredNarratives.get(suite.name);
+    if (declared) return { ...declared, suite };
+  }
+  return null;
+}
+
+/** The first test of a suite in file order, whether the run takes it or not. */
+function firstTest(suite: RunnerTestSuite): RunnerTestCase | null {
+  for (const task of suite.tasks) {
+    const first = task.type === 'suite' ? firstTest(task) : task;
+    if (first) return first;
+  }
+  return null;
+}
+
+/** Fails a written reference case whose body did not first cross its narrative's steps in the declared order.
+ *  A test expected to fail is left alone: its failure here would read as the one it expects. */
+function holdSequence(task: RunnerTestCase): void {
+  const told = narrativeOf(task);
+  if (!told?.steps || task.fails || firstTest(told.suite) !== task) return;
+  const steps = told.steps;
+  const observed = [...new Set(hits.flatMap((h) => (h.phase === 'call' && h.step !== undefined && steps.includes(h.step) ? [h.step] : [])))];
+  if (observed.join(' ') === steps.join(' ')) return;
+  throw new Error(`Narrative reference sequence differs: expected ${steps.join(' → ')}, observed ${observed.join(' → ') || 'none of them'}`);
+}
+
+afterEach((ctx) => {
+  const reproduction = ctx.task.meta.reproduction;
+  if (hits.length === 0 && !reproduction) return;
+  const file = relative(ROOT, ctx.task.file.filepath);
+  // A masked reproduction's failure is expected (`it.fails`), and one that passes fails the run. The state is
+  // said from what the test itself did: `afterEach` runs before vitest turns one into the other.
+  const state = ctx.task.result?.state;
+  const story: Story = {
+    file,
+    test: ctx.task.name,
+    narrative: narrativeOf(ctx.task as RunnerTestCase)?.declaration ?? null,
+    canonical: markedCanonical,
+    order,
+    state: reproduction && ctx.task.fails ? (reproduction.failure ? 'xfailed' : 'fail') : state,
+    durationMs: ctx.task.result?.duration ?? null,
+    hits,
+  };
+  if (reproduction) story.reproduction = true;
+  if (reproduction?.failure) story.failure = failureOf(reproduction.failure);
+  const capped = [...tallies.values()].filter((t) => t.omitted > 0).map(({ siteKey: _, ...site }) => site);
+  if (capped.length > 0) story.capped = capped;
+  stories.push(story);
+  hits = [];
+});

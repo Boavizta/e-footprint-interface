@@ -108,6 +108,33 @@
       "comprehension_harness/python/journey_page.js",
       "comprehension_harness/python/tests/test_journey.py"
     ],
+    "typescript": [
+      "comprehension_harness/typescript/arrivals.md",
+      "comprehension_harness/typescript/collector.ts",
+      "comprehension_harness/typescript/declare.ts",
+      "comprehension_harness/typescript/index.ts",
+      "comprehension_harness/typescript/narrate.ts",
+      "comprehension_harness/typescript/project.ts",
+      "comprehension_harness/typescript/server-fetch.ts",
+      "comprehension_harness/typescript/server-steps.ts",
+      "comprehension_harness/typescript/source.ts",
+      "comprehension_harness/typescript/story.ts",
+      "comprehension_harness/typescript/strip.ts",
+      "comprehension_harness/typescript/titles.ts",
+      "comprehension_harness/typescript/tests/collector.test.ts",
+      "comprehension_harness/typescript/tests/strip.test.ts",
+      "comprehension_harness/typescript/tests/typescript-stack.test.ts",
+      "comprehension_harness/typescript/tests/collector-run/comprehension.config.json",
+      "comprehension_harness/typescript/tests/collector-run/vitest.config.ts",
+      "comprehension_harness/typescript/tests/collector-run/tests/crossing.run.ts",
+      "comprehension_harness/typescript/tests/collector-run/tests/phases.run.ts",
+      "comprehension_harness/typescript/tests/collector-run/tests/reproducing.run.ts",
+      "comprehension_harness/typescript/tests/collector-run/tests/sequence.run.ts"
+    ],
+    "typescript-journeys": [
+      "comprehension_harness/typescript/journey.ts",
+      "comprehension_harness/typescript/journey-page.ts"
+    ],
     "e-footprint": [
       ".agents/skills/feature-implement/scripts/test_vscode_review_links.py",
       ".agents/skills/feature-implement/scripts/vscode_review_links.py",

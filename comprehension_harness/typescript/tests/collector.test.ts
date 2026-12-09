@@ -1,0 +1,112 @@
+/**
+ * The stack's collector (`comprehension_harness/typescript/collector.ts`), run as a test run installs it: a
+ * vitest of its own in `collector-run/`, a small project with its own configuration whatever the one this test
+ * runs in, whose stories, written to a folder of its own rather than a cache, are read back, then deleted.
+ *
+ * What is worth fencing: that a reproduction has a story whatever it crossed, which says it failed as expected
+ * and how, at which line of the test; that a place's expectation is read at each crossing; that a hit says
+ * whether a hook or the body made it, the cap and a retry included; that a reference case is held to its
+ * narrative's declared order, and nothing else is; and what a run started for a person leaves of the stories —
+ * none written, none deleted.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { storyFile } from '../../config';
+import { MAX_HITS_PER_SITE, STORIES_DIR_SWITCH, STORIES_SWITCH, failureOf } from '../story';
+
+/** The project these runs are started in: its own configuration, and its tests under `tests/`. */
+const PROJECT = join(dirname(fileURLToPath(import.meta.url)), 'collector-run');
+
+/** Where these runs write their stories: a folder of their own, never the cache a renderer reads and watches. */
+const STORIES = mkdtempSync(join(tmpdir(), 'collector-stories-'));
+
+/** Runs one file of the folder under the collector; the run's own exit status is no part of what is read. */
+function run(file: string, env: Record<string, string> = {}): void {
+  try {
+    execFileSync('npx', ['vitest', 'run', `tests/${file}`], { cwd: PROJECT, env: { ...process.env, [STORIES_DIR_SWITCH]: STORIES, ...env }, stdio: 'pipe' });
+  } catch { /* A reproduction that passes fails its run, and is read from its story all the same. */ }
+}
+
+const storyOf = (file: string) => join(STORIES, basename(storyFile(`tests/${file}`)));
+
+describe('how a reproduction failed', () => {
+  it('is text for a page: none of the colours a run gives its terminal', () => {
+    expect(failureOf({ message: 'expected \u001b[32m2\u001b[39m to be \u001b[31m3\u001b[39m', stack: 'Error\n    at node:internal' })).toEqual({ message: 'expected 2 to be 3', file: null, line: 0 });
+  });
+});
+
+describe('the collector', () => {
+  afterAll(() => {
+    rmSync(STORIES, { recursive: true, force: true });
+  });
+
+  it('writes a reproduction\'s story whatever it crossed: it failed as expected, and how', () => {
+    run('reproducing.run.ts');
+    const stories = JSON.parse(readFileSync(storyOf('reproducing.run.ts'), 'utf8')) as Array<{ test: string; state: string; reproduction?: boolean; failure?: { message: string; file: string | null; line: number }; hits: unknown[] }>;
+    const [counts, eachRow, crossesNothing, passes] = stories;
+    expect(stories.map((s) => [s.test, s.state, s.reproduction, s.hits.length])).toEqual([
+      ['demo#cut: counts what is due', 'xfailed', true, 1],
+      ['demo#cut: sees each row', 'xfailed', true, 2],
+      ['demo#cut: fails before crossing anything', 'xfailed', true, 0],
+      // The fix made it pass: `it.fails` fails it, and its story says no failure of its own.
+      ['demo#cut: passes once fixed', 'fail', true, 0],
+    ]);
+    expect(counts.failure).toEqual({ message: expect.stringContaining('expected { due: 3 } to deeply equal { due: 2 }'), file: 'tests/reproducing.run.ts', line: 11 });
+    expect((eachRow.hits as Array<{ planned: unknown; watch: unknown; expect: unknown }>).map(({ planned, watch, expect }) => ({ planned, watch, expect }))).toEqual([
+      { planned: { feature: 'demo', slug: 'cut', change: 'evidence' }, watch: { row: 1, from: 1 }, expect: { from: 1 } },
+      { planned: { feature: 'demo', slug: 'cut', change: 'evidence' }, watch: { row: 2, from: 1 }, expect: { from: 2 } },
+    ]);
+    expect(crossesNothing.failure).toEqual({ message: 'a stale count: 3', file: 'tests/reproducing.run.ts', line: 20 });
+    expect(passes.failure).toBeUndefined();
+  }, 60_000);
+
+  it('tells the hits of the body from those of the hooks around it, each phase with its own cap and its own crossing of a built call', () => {
+    run('phases.run.ts');
+    type Told = { test: string; state: string; narrative: unknown; capped: unknown; hits: Array<{ kind: string; phase: string; watch: { from: string } | null }> };
+    const [body, retried] = JSON.parse(readFileSync(storyOf('phases.run.ts'), 'utf8')).filter((s: Told) => s.state === 'pass') as Told[];
+    const count = (story: Told, kind: string) => story.hits.filter((h) => h.kind === kind).reduce<Record<string, number>>((n, h) => ({ ...n, [h.phase]: (n[h.phase] ?? 0) + 1 }), {});
+    expect(body.narrative).toEqual({ title: 'A run crosses steps', kind: 'mechanism', scope: 'doc' });
+    expect(count(body, 'step')).toEqual({ setup: MAX_HITS_PER_SITE, call: 2, teardown: 1 });
+    expect(count(body, 'planned')).toEqual({ setup: 1, call: 1, teardown: 1 });
+    expect(body.hits.every((h) => h.kind !== 'step' || h.watch?.from === h.phase)).toBe(true);
+    expect(body.capped).toEqual([{ file: 'tests/phases.run.ts', line: 9, phase: 'setup', kept: MAX_HITS_PER_SITE, omitted: 2 }]);
+    expect(retried.test).toBe('crosses it once a try');
+    expect(count(retried, 'step')).toEqual({ setup: MAX_HITS_PER_SITE, call: 1, teardown: 1 });
+  }, 60_000);
+
+  it('fails a reference case whose body did not first cross the declared steps in order, and holds no other test to it', () => {
+    run('sequence.run.ts');
+    const stories = JSON.parse(readFileSync(storyOf('sequence.run.ts'), 'utf8')) as Array<{ test: string; state: string; hits: Array<{ step?: string }> }>;
+    expect(stories.map((s) => [s.test, s.state])).toEqual([
+      ['crosses them in order, one again', 'pass'],
+      ['is a variant, held to no order', 'pass'],
+      ['crosses them reversed', 'fail'],
+      ['crosses one of them', 'fail'],
+      ['crosses the first in a hook alone', 'fail'],
+      ['is no reference case', 'pass'],
+    ]);
+    expect(stories[0].hits.map((h) => h.step)).toEqual(['checkout:read', 'checkout:write', 'checkout:read']);
+  }, 60_000);
+
+  it('writes a story of a test that crosses a call, and a run with the stories off leaves the file as it was', () => {
+    run('crossing.run.ts');
+    const written = JSON.parse(readFileSync(storyOf('crossing.run.ts'), 'utf8'));
+    type Hit = { kind: string; sentence: string; watch: unknown };
+    expect(written.map((s: { test: string; hits: Hit[] }) => [s.test, s.hits.map((h) => [h.kind, h.sentence, h.watch])])).toEqual([
+      ['crosses one step', [['step', 'The run **crosses** a step.', { n: 1 }]]],
+      ['crosses an arrival, then the step that needs it', [['arrival', 'The read answers.', { rows: 2 }], ['step', 'The rows are shown.', undefined]]],
+    ]);
+
+    writeFileSync(storyOf('crossing.run.ts'), '"as the last whole run left it"');
+    run('crossing.run.ts', { [STORIES_SWITCH]: 'off' });
+    expect(readFileSync(storyOf('crossing.run.ts'), 'utf8')).toBe('"as the last whole run left it"');
+
+    rmSync(storyOf('crossing.run.ts'));
+    run('crossing.run.ts', { [STORIES_SWITCH]: 'off' });
+    expect(existsSync(storyOf('crossing.run.ts'))).toBe(false);
+  }, 60_000);
+});
