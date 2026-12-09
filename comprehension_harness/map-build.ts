@@ -25,6 +25,7 @@ import type { After, NarrativeTag, Neighbour } from './stack';
 import { PAGES, buildBacklinks, markersFor } from './backlinks';
 import { callersOf as sitesNaming, findings, lotLeft, reviewItems, type Plan, type ReviewItem } from './plan';
 import { ROOT, SourceIndex, arrivalLinks, deriveNarratives, derivePlans, narrativePlanIssues, readPlanSources, readStories, rideIssues, sharedSteps, staleTestFiles } from './render';
+import type { Narrative } from './render';
 
 export { MAP_DIR };
 export const NARRATIVE_MAP = join(MAP_DIR, 'narratives.json');
