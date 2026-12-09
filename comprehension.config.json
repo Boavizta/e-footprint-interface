@@ -6,6 +6,7 @@
     "titles": ["python3", "-m", "comprehension_harness.python.titles"],
     "strip": ["python3", "-m", "comprehension_harness.python.strip"]
   },
+  "otherStack": { "files": "\\.js$", "module": "comprehension_harness/typescript/index.ts" },
   "cache": "node_modules/.cache/comprehension_harness",
   "docs": "specs",
   "hub": { "label": "architecture index", "page": "specs/architecture/index.html" },
@@ -27,7 +28,7 @@
   },
   "tests": {
     "roots": ["tests/", "js_tests/"],
-    "files": "^tests/(?:.*/)?test_[^/]*\\.py$",
+    "files": "^tests/(?:.*/)?test_[^/]*\\.py$|^js_tests/.*\\.test\\.js$",
     "narrative": ["tests/narratives/"],
     "browser": ["tests/e2e/", "tests/e2e_perf/"],
     "journeys": "^tests/e2e/journeys/.*\\.py$",
