@@ -184,7 +184,7 @@ class SessionSystemRepository(ISystemRepository):
     def save_interface_config(self) -> None:
         """Persist UI metadata while preserving each backend's existing system representation."""
         planned("object-library-picking#library-slot-store:shared-patch",
-                "The merge of keys into the stored payloads, with no model rebuilt, moves to "
+                "Its rewrite of top-level keys in the stored payloads, rebuilding no model, moves to "
                 "`SessionSystemRepository._patch_stored_payloads`, which the library's save also calls.")
         if self._interface_config is None:
             return
@@ -265,9 +265,10 @@ class SessionSystemRepository(ISystemRepository):
         raise NotImplementedError("planned: object-library-picking#library-slot-store")
 
     def _patch_stored_payloads(self, metadata: Dict[str, Any]) -> None:
-        """Merge metadata keys into the Redis and Postgres payloads within the shared budget."""
+        """Overwrite top-level keys of the stored Redis and Postgres payloads within the shared budget."""
         planned("object-library-picking#library-slot-store:patch",
-                "Holds save_interface_config's merge into both payloads, its budget check and its size index update.")
+                "Overwrites the given top-level keys in both stored payloads, after checking the budget, "
+                "and records the slot's new size.")
         raise NotImplementedError("planned: object-library-picking#library-slot-store")
 
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:
