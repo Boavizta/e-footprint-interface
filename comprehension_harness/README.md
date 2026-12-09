@@ -333,6 +333,11 @@ and a test of the stack holds the two the same where this stack is the project's
 other tests read no project: a reader takes its project as an argument, and the collector runs
 in a small project of its own (`tests/collector-run/`).
 
+The journey helper's test (`tests/journey.test.ts`) writes a small project to a temporary folder, serves
+it and walks it with Playwright, then reads its journey folder back. It runs where `@playwright/test`
+is installed and is skipped elsewhere: an edit of `journey.ts` made in a project without it is checked
+only once a sync has brought it to a project that has it.
+
 ## Checking the install
 
 ```bash

@@ -133,7 +133,8 @@
     ],
     "typescript-journeys": [
       "comprehension_harness/typescript/journey.ts",
-      "comprehension_harness/typescript/journey-page.ts"
+      "comprehension_harness/typescript/journey-page.ts",
+      "comprehension_harness/typescript/tests/journey.test.ts"
     ],
     "e-footprint": [
       ".agents/skills/feature-implement/scripts/test_vscode_review_links.py",
