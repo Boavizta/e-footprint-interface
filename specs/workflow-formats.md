@@ -65,6 +65,8 @@ as it is agreed now and is edited in place: no dated note, no record of a decisi
   obligations. Omit the section when it adds nothing. Planning assigns an existing or new test,
   or an explicit justified waiver; a rule does not demand a new test of its own.
 - **Not doing**: what was considered and left out.
+- **Other repositories**, for a feature that also changes another repository: its spec there,
+  linked (§ "A feature that changes two repositories").
 
 Screen journeys are an optional verification capability, enabled by a nonempty
 `commands.journeys` in `comprehension.config.json`, independently of whether the product has a UI.
@@ -393,10 +395,17 @@ archived, what is not cut is parked and the folder goes.
 
 ## A feature that changes two repositories
 
-**A plan is local to the changes of its repository.** Each repository holds a plan of the feature,
-under the same feature name, for what changes there: its pieces have their places, their tests,
-their commits and their approval where the code is. The spec is written once, in the repository
-that drives the feature.
+**A spec and a plan are local to the changes of their repository.** Each repository holds a spec
+and a plan of the feature, under the same feature name, for what changes there: its pieces have
+their places, their tests, their commits and their approval where the code is.
+
+- **The spec of the repository that drives the feature** holds the aim and what its user sees. Its
+  `## Other repositories` lists the other's spec: the repository in bold, a link, and what changes
+  there, in a line.
+- **The other repository's spec** says only what changes there and why, in that repository's
+  terms, with the rules of its own part. Its lead links the driving spec; no rule of it is
+  restated. It is written by the session that finds the need, approved where it lies, and planned
+  there by a session run in that repository.
 
 Where one plan relies on a piece of the other, it says so with a pointer, an item of
 `## Planned elsewhere`: the repository in bold, the piece's tag, then what this plan relies on and

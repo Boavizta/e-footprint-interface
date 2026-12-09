@@ -137,8 +137,8 @@ For each interaction a plan follows, say which of these it touches:
   canonical id that a switch of model re-keys by its `data-canvas-id`, a listener, a leader line)
   and whether the swap keeps it: a script has no site, and no server test sees what it loses
   (`specs/architecture/workspace.html`, `specs/architecture/rendering.html`).
-- **The library**: a change that needs one there is planned there, in `e-footprint`'s own plan
-  of the feature, with its own baseline, commit range and approval. This plan points at it
+- **The library**: a change that needs one there is specified and planned there, in
+  `e-footprint`'s own spec and plan of the feature, with its own baseline, commit range and approval. This plan points at it
   (`## Planned elsewhere`) and relies on it; test against the intended library checkout. No
   guard here against what the library should fix. A whole library feature that this one waits
   for is a line of `specs/current.md`, numbered before it and merged to the library's `dev`.
