@@ -13,6 +13,7 @@ from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.domain.interface_config import normalize_interface_config
 from model_builder.domain.interfaces import ISystemRepository
 from model_builder.adapters.repositories.workspace_base import WorkspaceRepositoryBase
+from model_builder.narrate import planned
 
 
 class InMemorySystemRepository(ISystemRepository):
@@ -79,6 +80,9 @@ class InMemorySystemRepository(ISystemRepository):
         if self._data is not None:
             self.save_data(deepcopy(self._data))
 
+    # @planned object-library-picking#library-slot-store:in-memory object_library, its setter and save_object_library
+    # hold the library as SessionSystemRepository does, the save writing a copy of the stored data.
+
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:
         """Store the canonical system data payload in memory.
 
@@ -92,6 +96,8 @@ class InMemorySystemRepository(ISystemRepository):
         if self._interface_config is not None:
             data["interface_config"] = deepcopy(self._interface_config)
             data["efootprint_interface_version"] = interface_version
+        planned("object-library-picking#library-slot-store:keep-in-memory",
+                "The library of the stored data, or the one set, is written into the saved data.")
 
         if self._max_payload_size_mb is not None:
             size_result = compute_json_size(data)

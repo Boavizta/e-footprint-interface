@@ -22,6 +22,7 @@ from model_builder.adapters.repositories.recovery_retention import (
 )
 from model_builder.adapters.repositories.workspace_index import WorkspaceIndex
 from model_builder.adapters.repositories.workspace_base import system_id_of
+from model_builder.narrate import planned
 
 
 class SessionSystemRepository(ISystemRepository):
@@ -113,6 +114,8 @@ class SessionSystemRepository(ISystemRepository):
                 if source == "postgres":
                     logger.info("No data in Redis cache; falling back to Postgres cache.")
                 self._system_id = system_id_of(cached_data)
+                planned("object-library-picking#library-slot-store:adopt",
+                        "The payload's object_library and object_library_file_name are held, unless a library was set.")
                 if self._interface_config is None and "interface_config" in cached_data:
                     # Only adopt the payload's config; an absent key leaves the session fallback
                     # (interface_config property) reachable.
@@ -180,6 +183,9 @@ class SessionSystemRepository(ISystemRepository):
 
     def save_interface_config(self) -> None:
         """Persist UI metadata while preserving each backend's existing system representation."""
+        planned("object-library-picking#library-slot-store:shared-patch",
+                "Its patch of both stored payloads within the budget becomes "
+                "`SessionSystemRepository._patch_stored_payloads`, shared with the library's save.")
         if self._interface_config is None:
             return
 
@@ -239,6 +245,31 @@ class SessionSystemRepository(ISystemRepository):
         self._system_id = system_id_of(budget_data)
         self._save_interface_config_to_session()
 
+    @property
+    def object_library(self) -> Optional[Tuple[str, Dict[str, Any]]]:
+        """The slot's library: its file name and its library document, or None when the model has none."""
+        planned("object-library-picking#library-slot-store:read",
+                "Gives the held library, read with the payload as interface_config is.")
+        raise NotImplementedError("planned: object-library-picking#library-slot-store")
+
+    @object_library.setter
+    def object_library(self, value: Optional[Tuple[str, Dict[str, Any]]]) -> None:
+        planned("object-library-picking#library-slot-store:set",
+                "Sets the library the next save writes, None for no library.")
+        raise NotImplementedError("planned: object-library-picking#library-slot-store")
+
+    def save_object_library(self, file_name: str, document: Dict[str, Any]) -> None:
+        """Replace the slot's library without hydrating or reserializing its model."""
+        planned("object-library-picking#library-slot-store:save",
+                "Sets the library and patches both stored payloads, raising PayloadSizeLimitExceeded before any write.")
+        raise NotImplementedError("planned: object-library-picking#library-slot-store")
+
+    def _patch_stored_payloads(self, metadata: Dict[str, Any]) -> None:
+        """Merge metadata keys into the Redis and Postgres payloads within the shared budget."""
+        planned("object-library-picking#library-slot-store:patch",
+                "Holds save_interface_config's merge into both payloads, its budget check and its size index update.")
+        raise NotImplementedError("planned: object-library-picking#library-slot-store")
+
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:
         """Persist canonical data to Redis and compact recovery data to Postgres.
 
@@ -256,6 +287,8 @@ class SessionSystemRepository(ISystemRepository):
                 if payload is not None:
                     payload["interface_config"] = deepcopy(self._interface_config)
                     payload["efootprint_interface_version"] = interface_version
+        planned("object-library-picking#library-slot-store:keep",
+                "The held library is written into both payloads, so a save of the model keeps its library.")
 
         size_result = compute_json_size(data)
         logger.info(

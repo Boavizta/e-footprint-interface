@@ -315,6 +315,8 @@ def _single_model_document(repository, model_web=None) -> dict:
     if model_web is None:
         model_web = ModelWeb(repository)
     document = model_web.export_json()
+    planned("object-library-picking#library-in-model-file:download",
+            "The slot's library, when it has one, is written under object_library and object_library_file_name.")
     if repository.interface_config:
         document["interface_config"] = repository.interface_config
         document["efootprint_interface_version"] = interface_version
@@ -411,10 +413,15 @@ def upload_json(request):
                     system_data_with_calculated_attributes, repository.slot)
                 model_web = ModelWeb(repository, system_data_with_calculated_attributes)
                 repository.interface_config = system_data_with_calculated_attributes.get("interface_config", {})
+                planned("object-library-picking#library-in-model-file:open",
+                        "The opened file's library, or none, is set as `SessionSystemRepository.object_library` before "
+                        "the model is saved.")
                 model_web.persist_to_cache()
                 request.session["simplified_inputs_opening_ids"] = [model_web.system.efootprint_id]
                 return redirect("model-builder")
             except Exception as e:
+                planned("object-library-picking#file-kinds-kept-apart:open-message",
+                        "A FileKindError shows its own message alone, without the invalid-file preamble.")
                 if os.environ.get("RAISE_EXCEPTIONS"):
                     raise e
                 import_error_message += (

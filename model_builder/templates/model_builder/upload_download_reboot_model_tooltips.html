@@ -1,4 +1,5 @@
 {% load static %}
+{% load narrate %}
 <nav id="toolbar-nav" class="navbar navbar-expand-lg bg-white z-3 pt-lg-3 py-2 py-lg-0 px-lg-4 mobile-toolbar-border">
     <div class="container-fluid d-flex align-items-center justify-content-between flex-nowrap">
         {% comment %}
@@ -146,6 +147,7 @@
                                 <span>Open a file</span>
                             </button>
                         </li>
+                        {% planned "object-library-picking#library-panel:menu-entry" "Modeling actions gains Object library after Open a file, whose `open_object_library_panel` opens in the side panel." %}
                         <li class="nav-item">
                             <button type="button" id="btn-reboot-modeling"
                                     hx-post="{% url 'reset-model' %}"

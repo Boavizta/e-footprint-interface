@@ -11,6 +11,10 @@ class InputValidationError(ValueError):
     """Submitted inputs fail an identified authoring validation boundary."""
 
 
+# @planned object-library-picking#file-kinds-kept-apart:error-class FileKindError, a ValueError, carries the
+# message that names where the refused file belongs.
+
+
 class SessionExpiredError(Exception):
     """Raised when the user's session has expired and model data is no longer available."""
 

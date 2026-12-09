@@ -15,6 +15,7 @@ from copy import deepcopy
 from typing import Any, Dict, List, Optional
 
 from model_builder.domain.interfaces import IWorkspaceRepository, ISystemRepository
+from model_builder.narrate import planned
 
 MAX_SLOTS = 2
 
@@ -141,6 +142,7 @@ def with_fresh_system_id(system_data: Dict[str, Any]) -> Dict[str, Any]:
     old_system_id = system.id
     assign_fresh_system_id(system)
     reserialized = SystemImportService.serialize_system_and_orphans(system, flat_efootprint_objs)
+    planned("object-library-picking#slot-metadata-keys:re-id", "Every key of SLOT_METADATA_KEYS crosses the re-mint.")
     for metadata_key in ("interface_config", "efootprint_interface_version"):
         if metadata_key in system_data:
             reserialized[metadata_key] = deepcopy(system_data[metadata_key])

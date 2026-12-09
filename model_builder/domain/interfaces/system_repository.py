@@ -53,6 +53,9 @@ class ISystemRepository(ABC):
     def interface_config(self, value: dict) -> None:
         self._interface_config = value
 
+    # @planned object-library-picking#library-slot-store:port The port gains an object_library property, the
+    # slot's library file name and document or None, its setter, and an abstract save_object_library.
+
     @abstractmethod
     def save_interface_config(self) -> None:
         """Persist interface-only metadata without rebuilding the modeling system."""
