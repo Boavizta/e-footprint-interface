@@ -15,7 +15,7 @@ MAX_PAYLOAD_SIZE_MB = 30.0
 def test_example_imports_and_computes_through_interface_path(example_id, monkeypatch):
     monkeypatch.setenv("USE_BOAVIZTAPI_PACKAGE", "1")
     imported = SystemImportService(max_payload_size_mb=MAX_PAYLOAD_SIZE_MB).import_system(
-        get_example_system_data(example_id))
+        get_example_system_data(example_id), library_file_name=None)
 
     class_obj_dict, _, _ = load_system_document(imported)
     system = next(iter(class_obj_dict["System"].values()))

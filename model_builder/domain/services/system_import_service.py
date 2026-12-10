@@ -45,7 +45,7 @@ class SystemImportService:
         """
         self.max_payload_size_mb = max_payload_size_mb
 
-    def import_system(self, system_data: Dict[str, Any], library_file_name: str | None = None) -> Dict[str, Any]:
+    def import_system(self, system_data: Dict[str, Any], *, library_file_name: str | None) -> Dict[str, Any]:
         """Import system data, compute it, and return the canonical (with-computed-state) payload.
 
         Loads without computing (the pull engine defers all computation), then pulls the whole model —

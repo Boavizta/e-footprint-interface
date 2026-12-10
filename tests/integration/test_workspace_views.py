@@ -30,7 +30,7 @@ def _seed_active_slot(client, system) -> None:
     """Persist a built System into the active slot of the client's session (with-calc, recomputed)."""
     raw = system_to_json(system, save_computed_state=False)
     import_service = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
-    with_calc = import_service.import_system(SessionSystemRepository.upgrade_system_data(raw))
+    with_calc = import_service.import_system(SessionSystemRepository.upgrade_system_data(raw), library_file_name=None)
     session = client.session
     SessionWorkspaceRepository(session).active_repository().save_data(with_calc)
     session.save()

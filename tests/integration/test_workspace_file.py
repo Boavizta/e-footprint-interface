@@ -49,7 +49,7 @@ def _seed_active_slot(client, system, interface_config: dict = None) -> None:
     """
     raw = system_to_json(system, save_computed_state=False)
     import_service = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
-    with_calc = import_service.import_system(SessionSystemRepository.upgrade_system_data(raw))
+    with_calc = import_service.import_system(SessionSystemRepository.upgrade_system_data(raw), library_file_name=None)
     session = client.session
     repository = SessionWorkspaceRepository(session).active_repository()
     if interface_config is not None:
@@ -195,7 +195,7 @@ def test_workspace_import_enforces_combined_budget(client, minimal_system, monke
 
     # A budget below the summed with-calc weight of both models, but above each one alone.
     with_calc = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB).import_system(
-        SessionSystemRepository.upgrade_system_data(envelope["models"][0]))
+        SessionSystemRepository.upgrade_system_data(envelope["models"][0]), library_file_name=None)
     one_model_mb = len(json.dumps(with_calc).encode()) / (1024 * 1024)
     monkeypatch.setattr(SessionSystemRepository, "MAX_PAYLOAD_SIZE_MB", one_model_mb * 1.5)
 
@@ -423,7 +423,8 @@ def test_rejected_single_import_cannot_publish_config_while_recovering_saved_mod
     incoming["System"][system_id_of(incoming)]["name"] = "Incoming model"
     incoming["interface_config"]["simplified_inputs"] = {
         "title": "Incoming", "guidance": "New guidance " * 1000, "fields": {}}
-    incoming_size = compute_json_size(SystemImportService(30).import_system(incoming)).size_bytes
+    incoming_size = compute_json_size(
+        SystemImportService(30).import_system(incoming, library_file_name=None)).size_bytes
     sizes = repository._index.slot_sizes()
     # Both existing models fit, and the incoming model fits alone, but replacing this slot exceeds the sum.
     budget_bytes = sum(sizes.values()) + (incoming_size - sizes[repository.slot]) // 2
@@ -476,8 +477,8 @@ def test_workspace_preflight_measures_final_metadata_and_remapped_payload(
     imported_models = []
     real_import = SystemImportService.import_system
 
-    def record_import(service, model, library_file_name=None):
-        imported = real_import(service, model, library_file_name)
+    def record_import(service, model, *, library_file_name):
+        imported = real_import(service, model, library_file_name=library_file_name)
         imported_models.append(deepcopy(imported))
         return imported
 

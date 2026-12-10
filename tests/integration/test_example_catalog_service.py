@@ -101,7 +101,7 @@ def test_every_card_resolves_to_its_documented_library_scenario():
 
 def test_machine_learning_example_survives_interface_persistence_round_trip():
     imported = SystemImportService(max_payload_size_mb=30.0).import_system(
-        get_example_system_data("machine_learning_workflow"))
+        get_example_system_data("machine_learning_workflow"), library_file_name=None)
     repository = InMemorySystemRepository(initial_data=imported)
 
     ModelWeb(repository).persist_to_cache()

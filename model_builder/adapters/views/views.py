@@ -61,7 +61,7 @@ def prepare_system_for_session(repository, raw_system_data, workspace=None, libr
     """
     system_data = SessionSystemRepository.upgrade_system_data(raw_system_data)
     import_service = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
-    system_data = import_service.import_system(system_data, library_file_name)
+    system_data = import_service.import_system(system_data, library_file_name=library_file_name)
     if workspace is not None:
         system_data = workspace.distinctify_against_siblings(system_data, repository.slot)
     return ModelWeb(repository, system_data)
@@ -71,6 +71,8 @@ def load_system_into_session(repository, raw_system_data, workspace=None, librar
     """Prepare a raw system and publish it through the normal persistence boundary."""
     model_web = prepare_system_for_session(
         repository, raw_system_data, workspace=workspace, library_file_name=library_file_name)
+    # The repository has not read its slot, and to_json writes no library: it is handed the imported one.
+    repository.object_library = object_library_of(model_web.system_data)
     model_web.persist_to_cache()
     return model_web
 
@@ -423,7 +425,7 @@ def upload_json(request):
                 system_data = SessionSystemRepository.upgrade_system_data(data)
                 import_service = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
                 system_data_with_calculated_attributes = import_service.import_system(
-                    system_data, model_file_library_name(file.name))
+                    system_data, library_file_name=model_file_library_name(file.name))
                 # Replacing the active model: distinctify so importing the same file the sibling slot
                 # already holds doesn't produce two slots with one system id.
                 system_data_with_calculated_attributes = workspace.distinctify_against_siblings(

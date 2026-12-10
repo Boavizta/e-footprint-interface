@@ -23,8 +23,8 @@ def _model_with_library(client, system_data):
     """The active slot holds ``system_data`` with LIBRARY as its library; returns the slot's repository."""
     session = client.session
     repository = SessionWorkspaceRepository(session).active_repository()
-    repository.object_library = LIBRARY
-    load_system_into_session(repository, system_data)
+    load_system_into_session(
+        repository, {**system_data, "object_library_file_name": LIBRARY[0], "object_library": LIBRARY[1]})
     session.save()
     return repository
 

@@ -56,7 +56,7 @@ def test_import_system_delegates_source_integrity_to_system_to_json(minimal_syst
     }
     _merge_input_fragment(system_data, external_api_data)
 
-    imported = SystemImportService(max_payload_size_mb=30).import_system(system_data)
+    imported = SystemImportService(max_payload_size_mb=30).import_system(system_data, library_file_name=None)
 
     assert external_api_id in imported["EcoLogitsGenAIExternalAPI"]
     missing_source_refs = (
