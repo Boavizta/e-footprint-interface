@@ -45,6 +45,28 @@ class CreateObjectOutput:
     simplified_added: set = field(default_factory=set)
 
 
+def persist_created_object(model_web: ModelWeb, catalog_factory, added_obj, simplified_settings=None,
+                           **links) -> CreateObjectOutput:
+    """Persist an object just added to the model and describe it for the presenter, with the side effects of its
+    creation. ``links`` are the output's parent-link and override fields, for an object created under a parent."""
+    from model_builder.application.use_cases.simplified_inputs import persist_structural_change
+
+    simplified_added = persist_structural_change(model_web, catalog_factory, simplified_settings, added_obj)
+    side_effects = added_obj.create_side_effects()
+    return CreateObjectOutput(
+        created_object_id=added_obj.efootprint_id,
+        created_object_name=added_obj.name,
+        created_object_type=added_obj.class_as_simple_str,
+        template_name=added_obj.template_name,
+        web_id=added_obj.web_id,
+        model_web=model_web,
+        oob_regions=side_effects.oob_regions,
+        replaces_primary_render=side_effects.replaces_primary_render,
+        simplified_added=simplified_added,
+        **links,
+    )
+
+
 class CreateObjectUseCase:
     """Use case for creating a new modeling object.
 
@@ -165,30 +187,11 @@ class CreateObjectUseCase:
                 if post_create_result and post_create_result.get("return_server_instead"):
                     override_object = post_create_result.get("server_web")
 
-            from model_builder.application.use_cases.simplified_inputs import persist_structural_change
-
-            simplified_added = persist_structural_change(
-                model_web, self.catalog_factory, input_data.simplified_settings, added_obj)
-
-            # 9b. Side-effect descriptors (OOB DOM regions to refresh after the create)
-            side_effects = added_obj.create_side_effects()
-
-            # 10. Build output
-            return CreateObjectOutput(
-                created_object_id=added_obj.efootprint_id,
-                created_object_name=added_obj.name,
-                created_object_type=object_creation_type,
-                template_name=added_obj.template_name,
-                web_id=added_obj.web_id,
-                parent_was_linked=parent_was_linked,
-                linked_parent_id=linked_parent_id,
-                linked_parent_web_id=linked_parent_web_id,
-                override_object=override_object,
-                model_web=model_web,
-                oob_regions=side_effects.oob_regions,
-                replaces_primary_render=side_effects.replaces_primary_render,
-                simplified_added=simplified_added,
-            )
+            # 10. Persist, then build the output with the creation's side effects
+            return persist_created_object(
+                model_web, self.catalog_factory, added_obj, input_data.simplified_settings,
+                parent_was_linked=parent_was_linked, linked_parent_id=linked_parent_id,
+                linked_parent_web_id=linked_parent_web_id, override_object=override_object)
         except Exception as e:
             if added_obj is not None:
                 from efootprint.logger import logger
