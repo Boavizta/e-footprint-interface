@@ -17,7 +17,7 @@ Confirmed: **The library is kept in its model's stored document, written again w
 
 To confirm: **A library loaded between Start with AI and its generation stays with the generated model.** The generation reads the slot before it saves the generated model, so the repository writes back the library it read. The alternative: the generated model begins with no library, set where the generation replaces the started model. → commit bac7e7a0
 
-Note: **A repository that has not read its slot writes the incoming document's library keys as they come.** A duplicate, an added model and a restored comparison keep their library that way; a reset has none because its repository is fresh.
+Note: **A repository that has not read its slot writes the incoming document's library keys as they come.** A duplicate, an added model and a restored comparison keep their library that way; load_system_into_session sets a loaded document's library, or none.
 
 Note: **A refused save_slot_metadata leaves the refused library held by that repository instance, and object_library gives the stored document itself.** The load answers a refusal with its modal alone, rendering nothing from that instance, and no reader mutates the document.
 
@@ -53,7 +53,9 @@ file without the keys has no library: no upgrade handler. Reset, an example and 
 
 Confirmed: **A model's file holds its library inside the model's document, under object_library, with its file name beside it, and a duplicate keeps its model's library.** e-footprint writes and reads its files the same way: its spec of object-library-picking moves the workspace file's library from beside the models into each model's document, before the next release.
 
-Changed: **The import names a library that comes without a file name, after the file it came in.** The approved plan named one only in Open a file. e-footprint writes object_library alone, in a comparison file too: once the keys join SLOT_METADATA_KEYS, a comparison file or an added file from a script would store the library without its name, and every read of that model would fail. Each model of a comparison file takes the comparison file's name. → affects #library-in-model-file:name-library; affects #library-in-model-file:open; affects #library-in-model-file:restore-name; affects #library-in-model-file:add-name; affects #library-in-model-file:local-name; affects #library-in-model-file "comes without a file name"
+Changed: **The import names a library that comes without a file name, after the file it came in.** The approved plan named one only in Open a file. e-footprint writes object_library alone, in a comparison file too: once the keys join SLOT_METADATA_KEYS, a comparison file or an added file from a script would store the library without its name, and every read of that model would fail. Each model of a comparison file takes the comparison file's name. → affects #library-in-model-file:open; affects #library-in-model-file "comes without a file name"; code add_model; code prepare_system_for_session; code views_onboarding.py; commit d0cdbe5c; commit dfc6ffa9
+
+Changed: **load_system_into_session hands the loaded document's library, or none, to the repository.** The approved plan set the library in Open a file alone. A reset, an example and Start with AI had none only because their repository had not read its slot, and a local file's library was dropped. Set where the document is loaded, the rule is written for those paths. The tests' helper now carries the library in the document it loads. → code load_system_into_session; commit dfc6ffa9
 
 ## #library-panel
 
@@ -84,6 +86,8 @@ The export control already turns from a link into a dropdown with a second model
 switch_model sends it out of band with the shared chrome; open, reset and a model's addition render the whole page.
 A swapped menu is always a dropdown, so no tooltip bound at page load is lost.
 
+Changed: **An out-of-band swap disposes the tooltip shown on the element it replaces.** The approved reason counted the tooltips of the menu swapped in. The element swapped out is the export link: its tooltip, shown while the link is hovered, stayed on the page after a load, since the script disposed shown tooltips on the main swap alone. It now does on an out-of-band swap too, held by a jest test. → code bootstrap_widgets.js; test "an out-of-band swap disposes"; commit c8722c7d
+
 ## #file-kinds-kept-apart
 
 Open a file refuses a document without System, saying it loads in Object library; the library load words
@@ -93,6 +97,8 @@ Today a library file in Open a file fails with the generic invalid-file message,
 sits in the import, which every path that opens a model's document crosses, +Add's import included. The library
 load checks no key itself: e-footprint refuses a comparison file and a model's file without library, in messages
 naming Python calls.
+
+To confirm: **+Add's import of a comparison file is refused as a comparison of several models, which opens with Open a file.** The approved clause gives every document without System the library hint, which told this file that it loads in Object library. is_comparison_document recognises the envelope once, for the import, Open a file and the library load. No test holds the case. The alternative: the library hint for every document without System, as approved. → commit 724d35ba
 
 ## #add-from-library
 
