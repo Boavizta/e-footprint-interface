@@ -77,13 +77,14 @@ def _drop_null_comments(value):
 
 
 def _list_as_single_calls(value):
-    """A step's jobs written as a list of names, the shape a model may fall back to, call each listed job once."""
+    """Jobs written as a list of names, the shape a model may fall back to: each is called once per time listed."""
     return dict(Counter(value)) if isinstance(value, list) else value
 
 
 Comment = Annotated[str, BeforeValidator(_number_as_text)]
 Comments = Annotated[dict[str, Comment], BeforeValidator(_drop_null_comments)]
-StepJobs = Annotated[dict[str, Annotated[float, Field(gt=0)]], BeforeValidator(_list_as_single_calls)]
+Times = Annotated[float, Field(gt=0)]
+JobCalls = Annotated[dict[str, Times], BeforeValidator(_list_as_single_calls)]
 
 
 class ServerSpec(Strict):
@@ -122,8 +123,9 @@ class JobSpec(Strict):
 
 class StepSpec(Strict):
     name: str
-    user_time_spent_min: Optional[float] = None
-    jobs: StepJobs = Field(default_factory=dict)  # job name -> times one occurrence of the step triggers it
+    times_per_journey: Times = 1  # times one journey runs the step: its time and its jobs' calls count that many times
+    user_time_spent_min: Optional[float] = None  # of one occurrence of the step
+    jobs: JobCalls = Field(default_factory=dict)  # job name -> times one occurrence of the step triggers it
     comments: Comments = Field(default_factory=dict)  # field or job name -> why that number
 
 
@@ -182,9 +184,9 @@ class EdgeDeviceGroupSpec(Strict):
 
 
 class ServerCallSpec(Strict):
-    jobs: list[str]  # every job one call triggers, the database write included
+    jobs: JobCalls  # every job one call triggers, the database write included -> times one call triggers it
     times_per_hour: float
-    comment: Optional[Comment] = None
+    comment: Optional[Comment] = None  # why that frequency, and why any count that is not 1
 
 
 class EdgeFunctionSpec(Strict):
@@ -566,20 +568,27 @@ def build_job(j: JobSpec, servers: dict, apis: dict, resolutions: list[Resolutio
     return job
 
 
-def build_step(st: StepSpec, jobs: dict, resolutions: list[Resolution]) -> UsageJourneyStep:
+def _times(times: float, comment: Optional[str], label: str) -> SourceValue:
+    """A count of the answer as the weight of a library relationship, under the label the library gives that weight."""
+    return SourceValue(times * u.dimensionless, comment=comment).set_label(label)
+
+
+def build_step(st: StepSpec, jobs: dict, resolutions: list[Resolution]) -> tuple[UsageJourneyStep, SourceValue]:
+    """The step, and the times its journey runs it."""
     c = _Comments(st, resolutions)
     times_label = UsageJourneyStep.weight_labels["jobs"]
-    kwargs = {"jobs": {_lookup(jobs, name, "job"): SourceValue(
-        times * u.dimensionless, comment=c.take(name)).set_label(times_label) for name, times in st.jobs.items()}}
+    kwargs = {"jobs": {_lookup(jobs, name, "job"): _times(times, c.take(name), times_label)
+                       for name, times in st.jobs.items()}}
     _apply_fields(kwargs, c, STEP_FIELDS)
     step = UsageJourneyStep.from_defaults(_label(st.name, resolutions), **kwargs)
+    times_per_journey = _times(st.times_per_journey, c.take("times_per_journey"), UsageJourney.weight_labels["uj_steps"])
     c.close()
-    return step
+    return step, times_per_journey
 
 
 def build_journey(jo: JourneySpec, jobs: dict, resolutions: list[Resolution]) -> UsageJourney:
-    steps = [build_step(st, jobs, resolutions) for st in jo.steps]
-    return UsageJourney(_label(jo.name, resolutions), uj_steps=steps)
+    return UsageJourney(
+        _label(jo.name, resolutions), uj_steps=dict(build_step(st, jobs, resolutions) for st in jo.steps))
 
 
 def build_usage_pattern(p: UsagePatternSpec, journeys: dict, shared: _Shared, period: tuple[date, date],
@@ -690,10 +699,13 @@ def build_edge_groups(spec: WebEdgeSpec, devices: dict, resolutions: list[Resolu
             sub_group_counts, device_counts = held[g.name]
             groups[g.name] = EdgeDeviceGroup(
                 _label(g.name, resolutions),
-                sub_group_counts={groups[n]: SourceValue(v * u.dimensionless, comment=c.take(n))
-                                  for n, v in sub_group_counts.items()},
-                edge_device_counts={_lookup(devices, n, "edge device"): SourceValue(v * u.dimensionless, comment=c.take(n))
-                                    for n, v in device_counts.items()})
+                sub_group_counts={
+                    groups[n]: _times(v, c.take(n), EdgeDeviceGroup.weight_labels["sub_group_counts"])
+                    for n, v in sub_group_counts.items()},
+                edge_device_counts={
+                    _lookup(devices, n, "edge device"): _times(
+                        v, c.take(n), EdgeDeviceGroup.weight_labels["edge_device_counts"])
+                    for n, v in device_counts.items()})
             c.close()
             del pending[g.name]
     return groups
@@ -701,7 +713,8 @@ def build_edge_groups(spec: WebEdgeSpec, devices: dict, resolutions: list[Resolu
 
 def build_edge_function(f: EdgeFunctionSpec, devices: dict, jobs: dict, resolutions: list[Resolution]) -> EdgeFunction:
     """What a device runs, and its server calls: each call is one server need on the web builder's jobs it lists,
-    so a server devices and people share is built once."""
+    so a server devices and people share is built once. A call has one comment: it goes on its frequency, and on
+    each count of a job that is not 1."""
     c = _Comments(f, resolutions)
     name = _label(f.name, resolutions)
     device = _lookup(devices, f.device, "edge device")
@@ -718,7 +731,9 @@ def build_edge_function(f: EdgeFunctionSpec, devices: dict, jobs: dict, resoluti
         need = RecurrentEdgeProcess.from_defaults(f"{name} process", **kwargs)
     server_needs = []
     for call in f.server_calls:
-        called = {_lookup(jobs, job, "job"): 1 for job in call.jobs}
+        called = {_lookup(jobs, job, "job"): _times(times, call.comment if times != 1 else None,
+                                                    RecurrentServerNeed.weight_labels["jobs"])
+                  for job, times in call.jobs.items()}
         server_needs.append(RecurrentServerNeed(
             f"{name}: {', '.join(job.name for job in called)}", edge_device=device,
             recurrent_volume_per_edge_device=_weekly(call.times_per_hour, "occurrence", call.comment), jobs=called))

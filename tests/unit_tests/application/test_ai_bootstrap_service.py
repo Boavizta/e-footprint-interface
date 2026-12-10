@@ -87,6 +87,31 @@ def test_a_step_calls_each_job_the_times_its_answer_gives():
             build_answer(answer({"Save": refused}), "web")
 
 
+@titled("a journey runs each step the times its answer gives, with the comment written under times_per_journey, "
+        "and once when the answer gives none; a count that is not positive fails")
+def test_a_journey_runs_each_step_the_times_its_answer_gives():
+    def answer(**view_step):
+        return json.dumps({
+            "system_name": "X", "servers": [{"name": "S"}], "jobs": [{"name": "Load", "server": "S"}],
+            "journeys": [{"name": "Visit", "steps": [
+                {"name": "View a product page", "user_time_spent_min": 2, "jobs": {"Load": 1}, **view_step},
+                {"name": "Leave", "user_time_spent_min": 1}]}],
+            "usage_patterns": [{"name": "P", "journey": "Visit", "volume": {"value": 10, "per": "day"}}]})
+
+    generated = build_answer(answer(
+        times_per_journey=8, comments={"times_per_journey": "About 8 product pages a visit."}), "web")
+    journey = next(iter(generated.system.usage_patterns[0].usage_journeys))
+    assert {step.name: (weight.value.magnitude, weight.label, weight.comment)
+            for step, weight in journey.uj_steps.items()} == {
+        "View a product page": (8, "Times per journey", "About 8 product pages a visit."),
+        "Leave": (1, "Times per journey", None)}
+    assert journey.duration.value == 17 * u.min
+    assert not [resolution for resolution in generated.resolutions if resolution.kind == "comment"]
+    for refused in (0, -3):
+        with pytest.raises(ValidationError, match="greater than 0"):
+            build_answer(answer(times_per_journey=refused), "web")
+
+
 def test_bad_reference_is_rejected():
     with pytest.raises(ValueError, match="Unknown job"):
         build_answer(json.dumps({"system_name": "X", "journeys": [{"name": "J", "steps": [
@@ -176,6 +201,8 @@ def test_nested_groups_multiply_device_counts():
 
     assert groups["Building"].sub_group_counts[groups["Floor"]].value == 4 * u.dimensionless
     assert groups["Floor"].edge_device_counts[devices["Sensor"]].comment == "Ten a floor"
+    assert {weight.label for group in groups.values()
+            for weight in (*group.sub_group_counts.values(), *group.edge_device_counts.values())} == {"Count in group"}
     assert devices["Sensor"].total_nb_of_units.value == 40 * u.dimensionless
     assert devices["Gateway"].total_nb_of_units.value == 1 * u.dimensionless
 
@@ -298,6 +325,30 @@ def edge_answer(**deployment) -> str:
         "edge_functions": [{"name": "Show", "device": "Kiosk"}],
         "edge_journeys": [{"name": "Mall", "functions": ["Show"]}],
         "edge_deployments": [{"name": "Malls", "journey": "Mall", "new_units": {"value": 1, "per": "month"}, **deployment}]})
+
+
+@titled("a server call triggers each job the times its answer gives, a count that is not 1 carrying the call's "
+        "comment; a list of names triggers each listed job once, and a count that is not positive fails")
+def test_a_server_call_triggers_each_job_the_times_its_answer_gives():
+    def answer(call_jobs):
+        built = json.loads(edge_answer())
+        built["jobs"].append({"name": "Write", "server": "S"})
+        built["edge_functions"][0]["server_calls"] = [
+            {"jobs": call_jobs, "times_per_hour": 4, "comment": "A batch every 15 minutes, written as 3 rows."}]
+        return json.dumps(built)
+
+    def times_per_call(call_jobs):
+        [function] = build_answer(answer(call_jobs), "web_edge").system.edge_usage_journeys[0].edge_functions
+        [call] = function.recurrent_server_needs
+        return {job.name: (weight.value.magnitude, weight.label, weight.comment) for job, weight in call.jobs.items()}
+
+    assert times_per_call({"J": 1, "Write": 3}) == {
+        "J": (1, "Times per occurrence", None),
+        "Write": (3, "Times per occurrence", "A batch every 15 minutes, written as 3 rows.")}
+    assert {name: times for name, (times, _, _) in times_per_call(["J", "Write"]).items()} == {"J": 1, "Write": 1}
+    for refused in (0, -3):
+        with pytest.raises(ValidationError, match="greater than 0"):
+            build_answer(answer({"J": refused}), "web_edge")
 
 
 @titled("a growing web usage started in the past reaches its stated volume on "
