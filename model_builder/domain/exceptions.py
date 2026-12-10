@@ -6,13 +6,18 @@ system operations, independent of the web framework.
 
 from efootprint.logger import logger
 
+from model_builder.narrate import built
+
 
 class InputValidationError(ValueError):
     """Submitted inputs fail an identified authoring validation boundary."""
 
 
-# @planned object-library-picking#file-kinds-kept-apart:error-class FileKindError, a ValueError, carries the
-# message that names where the refused file belongs.
+built("object-library-picking#file-kinds-kept-apart:error-class")
+
+
+class FileKindError(ValueError):
+    """A file opened where its kind does not belong; the message names where it does."""
 
 
 class SessionExpiredError(Exception):

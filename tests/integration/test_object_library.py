@@ -1,5 +1,6 @@
 """A model's object library through the views: kept with its model, carried by its file, refused where it does not
 belong."""
+import html
 import json
 from unittest.mock import patch
 
@@ -82,10 +83,28 @@ def test_a_nameless_library_is_named_after_its_file():
     pass
 
 
-@planned_test("object-library-picking#file-kinds-kept-apart: Open a file refuses a library file, the library load "
-              "a comparison or library-less model's file, each naming its place [file-kinds-kept-apart]")
-def test_each_file_kind_is_refused_where_it_does_not_belong():
-    pass
+@titled("object-library-picking#file-kinds-kept-apart: Open a file refuses a library file, the library load "
+        "a comparison or library-less model's file, each naming its place [file-kinds-kept-apart]")
+@pytest.mark.django_db
+def test_each_file_kind_is_refused_where_it_does_not_belong(client, minimal_system_data, settings):
+    settings.STORAGES = {**settings.STORAGES,
+                         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
+    repository = _model_with_library(client, minimal_system_data)
+    stored_model = repository.get_system_data()
+
+    opened = client.post("/model_builder/upload-json/",
+                         {"import-json-input": _library_file("team-hardware.json", "Team server")})
+
+    message = opened.content.decode()
+    assert "An object library file loads in Object library" in message and "Not a valid" not in message
+    refusals = [client.post("/model_builder/load-object-library/", {"object-library-input": SimpleUploadedFile(
+        "file.e-f.json", json.dumps(document).encode(), content_type="application/json")}).content.decode()
+        for document in ({"models": [minimal_system_data]}, minimal_system_data)]
+    refusals = [html.unescape(refusal) for refusal in refusals]
+    assert "This file is a comparison of models: it opens with Open a file." in refusals[0]
+    assert "This file is a model's file that carries no object library: it opens with Open a file." in refusals[1]
+    active = SessionWorkspaceRepository(client.session).active_repository()
+    assert (active.object_library, active.get_system_data()) == (LIBRARY, stored_model)
 
 
 def _library_file(file_name, *server_names, model_data=None):

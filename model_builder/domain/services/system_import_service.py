@@ -15,7 +15,7 @@ from efootprint import __version__ as efootprint_version
 
 from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.domain.all_efootprint_classes import MODELING_OBJECT_CLASSES_DICT
-from model_builder.domain.exceptions import PayloadSizeLimitExceeded
+from model_builder.domain.exceptions import FileKindError, PayloadSizeLimitExceeded
 from model_builder.narrate import built, planned
 
 built("object-library-picking#slot-metadata-keys:keys")
@@ -59,8 +59,10 @@ class SystemImportService:
         Raises:
             PayloadSizeLimitExceeded: If the final payload exceeds max_payload_size_mb.
         """
-        planned("object-library-picking#file-kinds-kept-apart:refuse-library-file",
-                "A document without System raises FileKindError, which says a library file loads in Object library.")
+        if "System" not in system_data:
+            built("object-library-picking#file-kinds-kept-apart:refuse-library-file")
+            raise FileKindError("This file holds no model. An object library file loads in Object library, under "
+                                "Modeling actions.")
         response_objs, flat_efootprint_objs_dict, upgraded_system_data = load_system_document(
             system_data, efootprint_classes_dict=MODELING_OBJECT_CLASSES_DICT)
         upgraded_system_data["efootprint_version"] = efootprint_version
