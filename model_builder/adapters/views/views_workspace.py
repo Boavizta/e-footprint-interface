@@ -111,7 +111,6 @@ def _restore_workspace(workspace, data: dict, file_name: str) -> None:
     prepared = []
     system_ids = set()
     for model in models:
-        built("object-library-picking#library-in-model-file:restore-name")
         incoming = import_service.import_system(
             SessionSystemRepository.upgrade_system_data(deepcopy(model)), model_file_library_name(file_name))
         if system_id_of(incoming) in system_ids:
@@ -179,7 +178,6 @@ def add_model(request):
     import_service = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
     raw_system_data = _system_data_for_add(request, workspace)
     added_file = request.FILES.get("import-json-input")
-    built("object-library-picking#library-in-model-file:add-name")
     with_calc = import_service.import_system(
         raw_system_data, model_file_library_name(added_file.name) if added_file else None)
     new_slot = workspace.add_slot(with_calc)

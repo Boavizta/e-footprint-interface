@@ -16,7 +16,7 @@ from efootprint import __version__ as efootprint_version
 from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.domain.all_efootprint_classes import MODELING_OBJECT_CLASSES_DICT
 from model_builder.domain.exceptions import FileKindError, PayloadSizeLimitExceeded
-from model_builder.narrate import built, planned
+from model_builder.narrate import built
 
 built("object-library-picking#slot-metadata-keys:keys")
 built("object-library-picking#library-in-model-file:keys")
@@ -74,7 +74,6 @@ class SystemImportService:
         final_system_data = self.serialize_system_and_orphans(system, flat_efootprint_objs_dict)
         self._preserve_interface_metadata(upgraded_system_data, final_system_data)
         if "object_library" in final_system_data and "object_library_file_name" not in final_system_data:
-            built("object-library-picking#library-in-model-file:name-library")
             # e-footprint writes object_library alone.
             final_system_data["object_library_file_name"] = library_file_name
         self._validate_payload_size(final_system_data)
