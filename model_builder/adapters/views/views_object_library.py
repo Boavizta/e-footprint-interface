@@ -10,7 +10,7 @@ from model_builder.adapters.repositories import SessionWorkspaceRepository
 from model_builder.adapters.views.exception_handling import render_exception_modal, render_exception_modal_if_error
 from model_builder.adapters.views.views_workspace import rendered_download_menu_oob
 from model_builder.application.use_cases.object_library import add_library_entry, load_library_file
-from model_builder.domain.exceptions import PayloadSizeLimitExceeded
+from model_builder.domain.exceptions import FileKindError, PayloadSizeLimitExceeded
 from model_builder.narrate import built, planned
 
 
@@ -35,6 +35,8 @@ def load_object_library_file(request):
         return render_exception_modal(request, ValueError(
             f"This library file ({file_size_label(file.size)}) would take your modeling past the size budget of "
             f"this instance ({error.limit_mb} MB). The library was not loaded."), status=413, preserve_panels=True)
+    except FileKindError as error:
+        return render_exception_modal(request, error, status=400, preserve_panels=True)
     built("object-library-picking#library-download:after-load")
     panel = render_to_string("model_builder/side_panels/object_library.html",
                              context=library_panel_context(repository.object_library), request=request)
