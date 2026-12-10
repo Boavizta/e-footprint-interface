@@ -157,6 +157,26 @@ def test_each_file_kind_is_refused_where_it_does_not_belong(client, minimal_syst
     assert (active.object_library, active.get_system_data()) == (LIBRARY, stored_model)
 
 
+@titled("object-library-picking#file-kinds-kept-apart: +Add refuses a comparison file, saying it opens with Open a "
+        "file, and adds no model")
+@pytest.mark.django_db
+def test_add_model_refuses_a_comparison_file(client, minimal_system_data, settings, monkeypatch):
+    monkeypatch.delenv("RAISE_EXCEPTIONS", raising=False)
+    settings.STORAGES = {**settings.STORAGES,
+                         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
+    repository = _model_with_library(client, minimal_system_data)
+    stored_model = repository.get_system_data()
+
+    response = client.post("/model_builder/add-model/", {
+        "source": "import", "import-json-input": _upload("team.e-f.json", {"models": [minimal_system_data]})})
+
+    message = html.unescape(response.content.decode())
+    assert "This file is a comparison of several models: it opens with Open a file." in message
+    workspace = SessionWorkspaceRepository(client.session)
+    assert workspace.list_slots() == [repository.slot]
+    assert workspace.active_repository().get_system_data() == stored_model
+
+
 def _library_file(file_name, *server_names, model_data=None):
     """An upload of a library file holding a server per name, or of ``model_data`` carrying that library."""
     document = object_library_to_json(ObjectLibrary([
