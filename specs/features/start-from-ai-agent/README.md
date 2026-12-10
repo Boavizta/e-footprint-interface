@@ -39,8 +39,8 @@ Both are library features, specified in `e-footprint/specs/features/`:
 
 - **`agent-guidance`**: the guide and its command. Without it, this feature would have to carry modeling
   instructions itself.
-- **`comparison-file`**: the library exports several systems to one file with `systems_to_json`, and loads it back
-  with `json_to_systems`. With it, an agent can hand over a reference and a variant that open here in comparison
+- **`comparison-file`**: the library exports several systems to one file with `workspace_to_json` (named
+  `systems_to_json` in 27.2 and 27.3), and loads it back with `load_systems`. With it, an agent can hand over a reference and a variant that open here in comparison
   mode. That feature is library-only: it changed nothing in the interface and tested nothing here.
 
 ## To check in this feature
@@ -48,7 +48,7 @@ Both are library features, specified in `e-footprint/specs/features/`:
 - **A file written by the library opens here as a comparison**, its systems in the order of the file, the first as
   the first model. It should: the library writes its documents under the `models` key that `_restore_workspace`
   reads, and a file with no active model given opens on the first. No test holds it today, and this path depends on
-  it, so this feature owns the test. It needs an `efootprint` that has `systems_to_json`: a release after 27.1.0,
+  it, so this feature owns the test. It needs an `efootprint` that writes workspace files: a release after 27.1.0,
   or the editable path dependency.
 - **Optional: the interface saves and opens its comparisons through the library's two functions**, adding its own
   keys to what they write, instead of building the file by itself. It removes a second writer of the format; it is
