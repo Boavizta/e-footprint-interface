@@ -16,10 +16,11 @@ from efootprint import __version__ as efootprint_version
 from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.domain.all_efootprint_classes import MODELING_OBJECT_CLASSES_DICT
 from model_builder.domain.exceptions import PayloadSizeLimitExceeded
-from model_builder.narrate import planned
+from model_builder.narrate import built, planned
 
-# @planned object-library-picking#slot-metadata-keys:keys SLOT_METADATA_KEYS names once the keys a slot's
-# document carries beside the model: interface_config and efootprint_interface_version.
+built("object-library-picking#slot-metadata-keys:keys")
+# The keys a slot's stored document carries beside the model.
+SLOT_METADATA_KEYS = ("interface_config", "efootprint_interface_version")
 
 # @planned object-library-picking#library-in-model-file:keys object_library and object_library_file_name join
 # SLOT_METADATA_KEYS.
@@ -104,10 +105,8 @@ class SystemImportService:
 
     @staticmethod
     def _object_ids_in_system_data(system_data: Dict[str, Any]) -> set[str]:
-        planned("object-library-picking#slot-metadata-keys:object-ids",
-                "The keys passed over are SLOT_METADATA_KEYS, the version, Sources and the calculation graph.")
-        metadata_keys = {"efootprint_version", "efootprint_interface_version", "Sources", "interface_config",
-                         CALCULATION_GRAPH_KEY}
+        built("object-library-picking#slot-metadata-keys:object-ids")
+        metadata_keys = {*SLOT_METADATA_KEYS, "efootprint_version", "Sources", CALCULATION_GRAPH_KEY}
         return {
             object_id
             for class_key, class_dict in system_data.items()
@@ -140,8 +139,8 @@ class SystemImportService:
 
     @staticmethod
     def _preserve_interface_metadata(source: Dict[str, Any], target: Dict[str, Any]) -> None:
-        planned("object-library-picking#slot-metadata-keys:preserve", "Every key of SLOT_METADATA_KEYS is copied.")
-        for metadata_key in ("interface_config", "efootprint_interface_version"):
+        built("object-library-picking#slot-metadata-keys:preserve")
+        for metadata_key in SLOT_METADATA_KEYS:
             if metadata_key in source:
                 target[metadata_key] = source[metadata_key]
 

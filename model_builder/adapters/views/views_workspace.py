@@ -32,9 +32,10 @@ from model_builder.adapters.repositories.workspace_base import (
 from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.domain.entities.web_core.model_web import ModelWeb
-from model_builder.narrate import planned
+from model_builder.narrate import built, planned
 from model_builder.domain.services import (
     ComparisonService, SystemImportService, SCRATCH_ID, get_example_system_data)
+from model_builder.domain.services.system_import_service import SLOT_METADATA_KEYS
 
 
 def _rendered_shared_chrome_oob(model_web) -> str:
@@ -112,9 +113,8 @@ def _restore_workspace(workspace, data: dict) -> None:
         raise PayloadSizeLimitExceeded(size_mb, SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
 
     first_recovery = ModelWeb(InMemorySystemRepository(prepared[0])).to_json(save_computed_state=False)
-    planned("object-library-picking#slot-metadata-keys:first-recovery",
-            "The first model's recovery copy takes every key of SLOT_METADATA_KEYS.")
-    for key in ("interface_config", "efootprint_interface_version"):
+    built("object-library-picking#slot-metadata-keys:first-recovery")
+    for key in SLOT_METADATA_KEYS:
         if key in prepared[0]:
             first_recovery[key] = deepcopy(prepared[0][key])
 
