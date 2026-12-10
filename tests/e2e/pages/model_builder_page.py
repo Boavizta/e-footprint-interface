@@ -1,6 +1,7 @@
 """Model builder page object - main page for the e-footprint interface."""
 from playwright.sync_api import Page, expect
 
+from tests.e2e.pages.object_library_panel import ObjectLibraryPanel
 from tests.e2e.pages.side_panel_page import SidePanelPage
 from tests.e2e.pages.components.object_card import ObjectCard
 from tests.e2e.utils import click_and_wait_for_htmx, wait_for_htmx_idle
@@ -182,6 +183,19 @@ class ModelBuilderPage:
         if toggle.get_attribute("aria-expanded") != "true":
             toggle.click()
         return self
+
+    def close_modeling_actions(self):
+        toggle = self.page.locator("#modeling-actions-toggle")
+        if toggle.get_attribute("aria-expanded") == "true":
+            toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        return self
+
+    def open_object_library(self) -> ObjectLibraryPanel:
+        """Open the Object library panel from Modeling actions, the menu left open."""
+        self.open_modeling_actions()
+        click_and_wait_for_htmx(self.page, self.page.locator("#btn-open-object-library"))
+        return ObjectLibraryPanel(self.page)
 
     def start_ai_bootstrap(self, entry="toolbar"):
         if entry == "toolbar":

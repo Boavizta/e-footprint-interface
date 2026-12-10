@@ -13,7 +13,6 @@ from playwright.sync_api import expect
 from comprehension_harness.python.declare import titled
 from comprehension_harness.python.journey import journey, screen, seeded
 from tests.e2e.pages import card_id_selector
-from tests.e2e.utils import click_and_wait_for_htmx
 
 pytestmark = [pytest.mark.e2e, pytest.mark.django_db(transaction=True), pytest.mark.usefixtures("isolated_bootstrap")]
 
@@ -32,33 +31,6 @@ def team_library(tmp_path):
     return path
 
 
-def open_object_library(builder):
-    builder.open_modeling_actions()
-    click_and_wait_for_htmx(builder.page, builder.page.locator("#btn-open-object-library"))
-    return builder.page.locator("#sidePanel")
-
-
-def load_library(page, path):
-    with page.expect_response("**/load-object-library/"):
-        page.locator("#object-library-input").set_input_files(path)
-    expect(page.locator("#object-library-file-name")).to_have_text(path.name)
-
-
-def library_entry(page, name):
-    return page.locator(f'[data-library-entry="{name.lower()}"]')
-
-
-def unfold(page, name):
-    entry = library_entry(page, name)
-    entry.locator("summary").click()
-    expect(entry.get_by_role("button", name="Add to model")).to_be_visible()
-    return entry
-
-
-def add_to_model(page, name):
-    click_and_wait_for_htmx(page, library_entry(page, name).get_by_role("button", name="Add to model"))
-
-
 def seeded_ecommerce(builder):
     builder.page.goto("/example/ecommerce/")
     expect(builder.canvas.locator(card_id_selector("UsageJourney")).first).to_be_visible()
@@ -70,15 +42,15 @@ def seeded_ecommerce(builder):
          wants="One of the team's servers in their model, after checking it is the right one",
          now="2026-12-07T10:00:00Z")
 class TestAddAServerFromTheLibrary:
-    @titled("object-library-picking#add-from-library: loads the team's library, checks a server's values and adds it to the model")
+    @titled("object-library-picking#add-from-library: loads the team's library, checks a server's values "
+            "and adds it to the model")
     def test_adds_the_team_server_from_the_library(self, model_builder_page, team_library):
         builder, page = model_builder_page, model_builder_page.page
 
         seeded_ecommerce(builder)
         screen(page, "canvas", why="The model in progress is on the canvas, with the servers described for it.")
 
-        open_object_library(builder)
-        load_library(page, team_library)
+        library = builder.open_object_library().load(team_library)
         screen(page, "library", why="The Object library of Modeling actions lists the team's servers and edge "
                                     "devices, each kind counted, each entry folded.",
                planned={
@@ -89,7 +61,7 @@ class TestAddAServerFromTheLibrary:
                            "edge devices by name and kind, each kind with its count, each entry folded.",
                })
 
-        unfold(page, "Team database server")
+        library.unfold("Team database server")
         screen(page, "library-entry", why="The team's server unfolds to Add to model, then its values and its "
                                           "storage, read-only.",
                planned={
@@ -99,7 +71,7 @@ class TestAddAServerFromTheLibrary:
                            "read-only. Nothing is typed.",
                })
 
-        add_to_model(page, "Team database server")
+        library.add_to_model("Team database server")
         builder.object_should_exist("Server", "Team database server")
         screen(page, "server-added", why="The server is on the canvas, ready to run jobs, and the library stays "
                                          "open.")
@@ -109,41 +81,41 @@ class TestAddAServerFromTheLibrary:
         builder, page = model_builder_page, model_builder_page.page
         seeded_ecommerce(builder)
 
-        open_object_library(builder)
-        expect(page.locator("#object-library-input")).to_be_visible()
+        library = builder.open_object_library()
+        expect(library.file_input).to_be_visible()
+        builder.close_modeling_actions()
         screen(page, "library", why="No library is loaded yet: the panel offers to choose a file.")
 
     @titled("Typing in the filter leaves only the entries whose name matches, with their kinds' counts")
     def test_filter_leaves_only_matching_entries(self, model_builder_page, team_library):
         builder, page = model_builder_page, model_builder_page.page
         seeded_ecommerce(builder)
-        open_object_library(builder)
-        load_library(page, team_library)
+        library = builder.open_object_library().load(team_library)
 
-        page.locator("[data-library-filter]").fill("database")
-        expect(library_entry(page, "Team web server")).to_be_hidden()
+        library.filter.fill("database")
+        expect(library.entry("Team web server")).to_be_hidden()
+        builder.close_modeling_actions()
         screen(page, "library", why="Only the database server is left, each kind counting the entries it shows.")
 
     @titled("An unfolded edge device shows its components")
     def test_unfolded_edge_device_shows_its_components(self, model_builder_page, team_library):
         builder, page = model_builder_page, model_builder_page.page
         seeded_ecommerce(builder)
-        open_object_library(builder)
-        load_library(page, team_library)
+        library = builder.open_object_library().load(team_library)
 
-        entry = unfold(page, "Team sensor")
+        entry = library.unfold("Team sensor")
         expect(entry).to_contain_text("Sensor CPU")
+        library.scroll_to_last_part("Team sensor")
         screen(page, "library-entry", why="The edge device unfolds to its values, then each of its components.")
 
     @titled("A server added from the library is on the canvas under its entry's name")
     def test_added_server_is_on_the_canvas_under_its_entry_name(self, model_builder_page, team_library):
         builder, page = model_builder_page, model_builder_page.page
         seeded_ecommerce(builder)
-        open_object_library(builder)
-        load_library(page, team_library)
+        library = builder.open_object_library().load(team_library)
 
-        unfold(page, "Team web server")
-        add_to_model(page, "Team web server")
+        library.unfold("Team web server")
+        library.add_to_model("Team web server")
         builder.object_should_exist("Server", "Team web server")
         screen(page, "server-added", why="The server's card carries the entry's name.")
 
@@ -151,12 +123,11 @@ class TestAddAServerFromTheLibrary:
     def test_entry_added_twice_gives_two_servers(self, model_builder_page, team_library):
         builder, page = model_builder_page, model_builder_page.page
         seeded_ecommerce(builder)
-        open_object_library(builder)
-        load_library(page, team_library)
+        library = builder.open_object_library().load(team_library)
 
-        unfold(page, "Team database server")
-        add_to_model(page, "Team database server")
-        add_to_model(page, "Team database server")
+        library.unfold("Team database server")
+        library.add_to_model("Team database server")
+        library.add_to_model("Team database server")
         expect(page.locator(card_id_selector("Server")).filter(has_text="Team database server")).to_have_count(2)
         screen(page, "server-added", why="Each add puts a copy of its own in the model.")
 
@@ -164,11 +135,10 @@ class TestAddAServerFromTheLibrary:
     def test_adding_an_edge_device_switches_edge_modeling_on(self, model_builder_page, team_library):
         builder, page = model_builder_page, model_builder_page.page
         seeded_ecommerce(builder)
-        open_object_library(builder)
-        load_library(page, team_library)
+        library = builder.open_object_library().load(team_library)
 
-        unfold(page, "Team sensor")
-        add_to_model(page, "Team sensor")
+        library.unfold("Team sensor")
+        library.add_to_model("Team sensor")
         expect(page.locator("#edge-modeling-toggle")).to_be_checked()
         builder.ungrouped_edge_device_should_exist("Team sensor")
         screen(page, "server-added", why="The first edge device turns Edge modeling on, and its card is drawn.")
