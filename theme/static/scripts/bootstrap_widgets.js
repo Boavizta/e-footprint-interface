@@ -5,8 +5,8 @@
 
    This module exposes `initBootstrapWidgets(root)`, wired to DOMContentLoaded and
    `htmx:afterSettle` so any swap-target subtree gets its widgets wired up, and
-   `disposeShownWidgets(root)`, wired to `htmx:beforeSwap` to clean up tips left orphaned
-   when a swap removes their trigger (see below).
+   `disposeShownWidgets(root)`, wired to `htmx:beforeSwap` and `htmx:oobBeforeSwap` to clean up
+   tips left orphaned when a swap, out of band included, removes their trigger (see below).
 
    `.truncated-text-tooltip` elements are skipped here: `model_builder_main.js` owns them
    because they need a truncation-guard listener and a zero-delay config; calling
@@ -110,10 +110,13 @@
     document.body.addEventListener("htmx:afterSettle", (event) => {
         initBootstrapWidgets(event.detail && event.detail.elt ? event.detail.elt : document);
     });
-    document.body.addEventListener("htmx:beforeSwap", (event) => {
+    function disposeInSwapTarget(event) {
         const target = event.detail && event.detail.target;
         if (target) disposeShownWidgets(target);
-    });
+    }
+    document.body.addEventListener("htmx:beforeSwap", disposeInSwapTarget);
+    // An out-of-band swap (the export menu after a library load) replaces its own target.
+    document.body.addEventListener("htmx:oobBeforeSwap", disposeInSwapTarget);
 
     if (typeof module !== "undefined" && module.exports) {
         module.exports = { initBootstrapWidgets, disposeShownWidgets, hardenAgainstDisposedTipEvents };

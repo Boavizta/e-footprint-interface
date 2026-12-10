@@ -109,6 +109,16 @@ test("disposeShownWidgets disposes the scope element itself when it matches", ()
     expect(disposeCalls).toEqual(["tooltip:root"]);
 });
 
+test("object-library-picking#library-download: an out-of-band swap disposes the tooltip shown on the element it replaces", () => {
+    // htmx fires htmx:oobBeforeSwap on the element an out-of-band swap is about to replace.
+    document.body.innerHTML = `
+        <li id="download-menu"><a id="download-model" aria-describedby="tooltip42"></a></li>
+        <button id="outside" aria-describedby="tooltip7"></button>`;
+    const replaced = document.getElementById("download-menu");
+    replaced.dispatchEvent(new CustomEvent("htmx:oobBeforeSwap", { bubbles: true, detail: { target: replaced } }));
+    expect(disposeCalls).toEqual(["tooltip:download-model"]);
+});
+
 test("disposeShownWidgets ignores aria-describedby unrelated to bootstrap tips", () => {
     document.body.innerHTML = `
         <div id="target"><input id="field" aria-describedby="help-text"></div>`;
