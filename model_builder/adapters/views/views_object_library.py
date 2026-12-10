@@ -1,11 +1,14 @@
 """The Object library panel of Modeling actions: open it, load a library file into it, add an entry to the model."""
 import json
 
+from django.http import HttpResponse
 from django.shortcuts import render
+from django.template.loader import render_to_string
 
 from model_builder.adapters.presenters.object_library_presenter import library_panel_context
 from model_builder.adapters.repositories import SessionWorkspaceRepository
 from model_builder.adapters.views.exception_handling import render_exception_modal, render_exception_modal_if_error
+from model_builder.adapters.views.views_workspace import rendered_download_menu_oob
 from model_builder.application.use_cases.object_library import add_library_entry, load_library_file
 from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.narrate import built, planned
@@ -23,7 +26,8 @@ def load_object_library_file(request):
     built("object-library-picking#load-library-file:view")
     file = request.FILES["object-library-input"]
     document = json.load(file)
-    repository = SessionWorkspaceRepository(request.session).active_repository()
+    workspace = SessionWorkspaceRepository(request.session)
+    repository = workspace.active_repository()
     try:
         load_library_file(repository, file.name, document)
     except PayloadSizeLimitExceeded as error:
@@ -31,10 +35,10 @@ def load_object_library_file(request):
         return render_exception_modal(request, ValueError(
             f"This library file ({file_size_label(file.size)}) would take your modeling past the size budget of "
             f"this instance ({error.limit_mb} MB). The library was not loaded."), status=413, preserve_panels=True)
-    planned("object-library-picking#library-download:after-load",
-            "The download menu, now offering the library, is rendered out of band with the panel.")
-    return render(request, "model_builder/side_panels/object_library.html",
-                  context=library_panel_context(repository.object_library))
+    built("object-library-picking#library-download:after-load")
+    panel = render_to_string("model_builder/side_panels/object_library.html",
+                             context=library_panel_context(repository.object_library), request=request)
+    return HttpResponse(panel + rendered_download_menu_oob(workspace, repository))
 
 
 def file_size_label(size_bytes: int) -> str:

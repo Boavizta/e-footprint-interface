@@ -9,6 +9,7 @@ import os
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST
 from openpyxl import Workbook
 from efootprint import __version__ as efootprint_version
@@ -341,10 +342,12 @@ def download_json(request):
 
 
 def download_object_library(request):
-    planned("object-library-picking#library-download:download",
-            "Answers the requested slot's library document as an attachment under its stored file name, at "
-            "download-object-library/.")
-    raise NotImplementedError("planned: object-library-picking#library-download")
+    built("object-library-picking#library-download:download")
+    workspace = SessionWorkspaceRepository(request.session)
+    file_name, document = workspace.repository_for(_requested_slot(request, workspace)).object_library
+    response = HttpResponse(json.dumps(document, indent=4), content_type="application/json")
+    response["Content-Disposition"] = content_disposition_header(as_attachment=True, filename=file_name)
+    return response
 
 
 def download_workspace(request):

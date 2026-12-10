@@ -224,14 +224,39 @@ def test_a_library_edge_device_joins_the_model_with_its_components():
     pass
 
 
-@planned_test("object-library-picking#library-download: the library downloads as the document its slot stores, under "
-              "its stored file name")
-def test_the_library_downloads_as_stored_under_its_file_name():
-    pass
+@titled("object-library-picking#library-download: the library downloads as the document its slot stores, under "
+        "its stored file name")
+@pytest.mark.django_db
+def test_the_library_downloads_as_stored_under_its_file_name(client, minimal_system_data):
+    _model_with_library(client, minimal_system_data)
+
+    response = client.get("/model_builder/download-object-library/")
+
+    assert response["Content-Disposition"] == 'attachment; filename="team-hardware.json"'
+    assert json.loads(response.content) == LIBRARY[1]
 
 
 # The menu is drawn by the page, by a load and by a switch: a path left out shows the other model's menu.
-@planned_test("object-library-picking#library-download: the download menu offers the library once loaded, and follows "
-              "a switch between a model with one and one without")
-def test_the_download_menu_follows_the_library_of_the_active_model():
-    pass
+@titled("object-library-picking#library-download: the download menu offers the library once loaded, and follows "
+        "a switch between a model with one and one without")
+@pytest.mark.django_db
+def test_the_download_menu_follows_the_library_of_the_active_model(client, minimal_system_data, settings):
+    settings.STORAGES = {**settings.STORAGES,
+                         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
+    session = client.session
+    load_system_into_session(SessionWorkspaceRepository(session).active_repository(), minimal_system_data)
+    session.save()
+    library_link = 'href="download-object-library/"'
+    assert library_link not in client.get("/model_builder/").content.decode()
+
+    client.post("/model_builder/add-model/", {"source": "blank"})
+    loaded = client.post("/model_builder/load-object-library/",
+                         {"object-library-input": _library_file("team-hardware.json", "Team server")})
+    loaded = loaded.content.decode()
+    assert library_link in loaded and 'hx-swap-oob="outerHTML:#download-menu"' in loaded
+    assert library_link in client.get("/model_builder/").content.decode()
+
+    to_first = client.post("/model_builder/switch-model/", {"slot": 0}).content.decode()
+    to_second = client.post("/model_builder/switch-model/", {"slot": 1}).content.decode()
+    assert 'id="download-workspace"' in to_first and library_link not in to_first
+    assert library_link in to_second

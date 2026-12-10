@@ -33,7 +33,7 @@ from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.application.use_cases.object_library import model_file_library_name
 from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.domain.entities.web_core.model_web import ModelWeb
-from model_builder.narrate import built, planned
+from model_builder.narrate import built
 from model_builder.domain.services import (
     ComparisonService, SystemImportService, SCRATCH_ID, get_example_system_data)
 from model_builder.domain.services.system_import_service import SLOT_METADATA_KEYS
@@ -64,15 +64,21 @@ def _rendered_active_model_role_oob(workspace, active_slot) -> str:
          "active_slot": active_slot, "oob": True})
 
 
+def rendered_download_menu_oob(workspace, repository) -> str:
+    """OOB rebind of the export control for the active model: its library and the number of models."""
+    return render_to_string("model_builder/components/download_menu.html", {
+        "workspace_slots": workspace.list_slots(), "object_library": repository.object_library, "oob": True})
+
+
 @require_POST
 @time_it
 def switch_model(request):
     """Flip the active slot and rebind the shared chrome; the canvas toggle is client-side.
 
-    The small shared chrome (#system-name, the results buttons, the edge toggle) is OOB-rebound for the
-    now-active model, and the ``switchModelCanvas`` trigger drives the client-side canvas reveal. Every
-    switch lands on the resident builder (the Compare view is dismissed client-side first, revealing the
-    builder), so the chrome targets are always present.
+    The small shared chrome (#system-name, the results buttons, the edge toggle, the export control) is
+    OOB-rebound for the now-active model, and the ``switchModelCanvas`` trigger drives the client-side canvas
+    reveal. Every switch lands on the resident builder (the Compare view is dismissed client-side first,
+    revealing the builder), so the chrome targets are always present.
     """
     workspace = SessionWorkspaceRepository(request.session)
     slot = int(request.POST["slot"])
@@ -80,11 +86,12 @@ def switch_model(request):
         return HttpResponse(status=400)
     workspace.set_active_slot(slot)
 
-    planned("object-library-picking#library-download:switch",
-            "The download menu of the now-active model joins the out-of-band chrome.")
+    repository = workspace.repository_for(slot)
+    built("object-library-picking#library-download:switch")
     response = HttpResponse(
-        _rendered_shared_chrome_oob(ModelWeb(workspace.repository_for(slot)))
-        + _rendered_active_model_role_oob(workspace, slot))
+        _rendered_shared_chrome_oob(ModelWeb(repository))
+        + _rendered_active_model_role_oob(workspace, slot)
+        + rendered_download_menu_oob(workspace, repository))
     response["HX-Trigger"] = json.dumps({"switchModelCanvas": {"slot": slot}})
     return response
 
