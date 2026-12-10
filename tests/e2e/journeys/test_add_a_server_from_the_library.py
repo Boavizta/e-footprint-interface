@@ -70,7 +70,7 @@ def seeded_ecommerce(builder):
          wants="One of the team's servers in their model, after checking it is the right one",
          now="2026-12-07T10:00:00Z")
 class TestAddAServerFromTheLibrary:
-    @titled("loads the team's library, checks a server's values and adds it to the model")
+    @titled("object-library-picking#add-from-library: loads the team's library, checks a server's values and adds it to the model")
     def test_adds_the_team_server_from_the_library(self, model_builder_page, team_library):
         builder, page = model_builder_page, model_builder_page.page
 
