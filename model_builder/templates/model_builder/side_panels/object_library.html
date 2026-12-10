@@ -20,7 +20,8 @@ The Object library panel. Every entry is rendered when the panel opens: the name
 <div class="px-2 mb-3">
     <div class="d-flex align-items-center justify-content-between gap-2 border rounded-2 px-3 py-2">
         <span class="text-truncate"><small class="text-muted">Library file</small><br><b id="object-library-file-name">{{ file_name }}</b></span>
-        <label for="object-library-input" class="btn btn-sm btn-outline-primary rounded-pill text-nowrap mb-0">Load another file</label>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill text-nowrap"
+                _="on click call #object-library-input.click()">Load another file</button>
     </div>
     <p class="small text-muted mt-1 mb-0">Loading another file replaces this library. What was added to the model stays.</p>
 </div>

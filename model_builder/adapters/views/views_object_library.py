@@ -23,19 +23,25 @@ def load_object_library_file(request):
     built("object-library-picking#load-library-file:view")
     file = request.FILES["object-library-input"]
     document = json.load(file)
+    repository = SessionWorkspaceRepository(request.session).active_repository()
     try:
-        load_library_file(SessionWorkspaceRepository(request.session).active_repository(), file.name, document)
+        load_library_file(repository, file.name, document)
     except PayloadSizeLimitExceeded as error:
         built("object-library-picking#load-library-file:too-large")
         return render_exception_modal(request, ValueError(
-            f"This library file ({file.size / (1024 * 1024):.2g} MB) would take your modeling past the size budget "
-            f"of this instance ({error.limit_mb} MB). The library was not loaded."), status=413, preserve_panels=True)
+            f"This library file ({file_size_label(file.size)}) would take your modeling past the size budget of "
+            f"this instance ({error.limit_mb} MB). The library was not loaded."), status=413, preserve_panels=True)
     planned("object-library-picking#library-download:after-load",
             "The download menu, now offering the library, is rendered out of band with the panel.")
-    # A refused save leaves its library held by the repository that tried it: the panel reads a fresh one.
-    repository = SessionWorkspaceRepository(request.session).active_repository()
     return render(request, "model_builder/side_panels/object_library.html",
                   context=library_panel_context(repository.object_library))
+
+
+def file_size_label(size_bytes: int) -> str:
+    """A file's size as a user reads it: in KB below 1 MB, in MB with one decimal above."""
+    if size_bytes < 1024 * 1024:
+        return f"{size_bytes / 1024:.1f} KB"
+    return f"{size_bytes / (1024 * 1024):.1f} MB"
 
 
 def add_object_library_entry(request):

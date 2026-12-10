@@ -141,9 +141,9 @@ def test_a_library_file_beyond_the_budget_is_refused(client, minimal_system_data
                                {"object-library-input": _library_file("big-hardware.json", "Big server")})
 
     assert response.status_code == 413
-    file_size_mb = len(_library_file("big-hardware.json", "Big server").read()) / (1024 * 1024)
+    file_size_kb = len(_library_file("big-hardware.json", "Big server").read()) / 1024
     message = response.content.decode()
-    assert f"This library file ({file_size_mb:.2g} MB)" in message and f"({budget_mb} MB)" in message
+    assert f"This library file ({file_size_kb:.1f} KB)" in message and f"({budget_mb} MB)" in message
     assert SessionWorkspaceRepository(client.session).active_repository().object_library == LIBRARY
 
 
