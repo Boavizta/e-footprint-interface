@@ -73,7 +73,7 @@ fails the repository's own check before any write, and its modal gives the file'
 
 Changed: **The route to load_object_library_file is a place of this piece, in model_builder/urls.py.** The approved plan gave the view its address, load-object-library/, and named no place in the file that declares it: the delivery's check refuses a product file no place names. The piece's commit adds the route with the view. → affects #load-library-file "is routed to"
 
-Changed: **The planned journey case "Loading another library file leaves only its entries in the panel" is deleted from tests/e2e/journeys/test_add_a_server_from_the_library.py; a new test of the load view holds it instead.** A second load shows the same panel with other entries, no state of its own to capture, and a journey shows screens where a view test holds a rule. The new test loads a file over a library and reads the panel's entries and file name. → affects #load-library-file "a library file replaces the model's library"
+Changed: **The planned journey case "Loading another library file leaves only its entries in the panel" is deleted from tests/e2e/journeys/test_add_a_server_from_the_library.py; a new test of the load view holds it instead.** A second load shows the same panel with other entries, no state of its own to capture, and a journey shows screens where a view test holds a rule. The new test loads a file over a library and reads the panel's entries and file name. → affects @library "Loading another library file"; affects #load-library-file "a library file replaces the model's library"
 
 ## #library-download
 
