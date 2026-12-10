@@ -111,6 +111,8 @@ panel is not replaced. Refused: CreateObjectUseCase, whose hooks build an object
 
 Changed: **The journey's reference run is retitled: it loads the team's library, checks a server's values and adds it to the model.** The approved plan planned the six cases of the journey's screens and said nothing of its first test, which told today's flow: no place for reference hardware, and the team's server described by hand. The last lot captures the journey on the finished panel, so that test now runs the new flow under a title that says so. → test "loads the team's library"; test "finds no place for reference hardware"; commit 8dfa8f4d; commit e51c47a8
 
+Changed: **CreateObjectUseCase and add_library_entry end on one function, persist_created_object, in create_object.py.** The approved plan refused the use case for the add, whose hooks build an object from posted values, and named no place in its file. Built that way, the add repeated the use case's end: the persisted change, its side effects and the output's ten fields, one already computed differently. The use case's behaviour is unchanged. → code create_object.py; commit 8dcf3be5
+
 ## Delivery
 
 - **slot-store** #slot-metadata-keys #save-slot-metadata #library-slot-store — The library's place in a slot's stored document, after the two refactorings it stands on; the rename's commit is reviewed in person. Every later lot reads or writes the library through it.

@@ -130,6 +130,23 @@ From library-files:
 - `model_builder/adapters/views/views_object_library.py`: it imports
   `rendered_download_menu_oob` from `views_workspace`.
 
+From add-and-journey:
+
+- `model_builder/application/use_cases/object_library.py`: an add runs `load_object_library` on
+  the whole document, which rebuilds every entry to copy one. `ObjectLibrary.make` needs a loaded
+  library: a make of one entry from the document would be the library's to offer.
+- `model_builder/adapters/views/views_object_library.py`: an add from a panel gone stale in a
+  second tab (an entry no longer there, a library taken off) reaches the generic modal on a
+  `KeyError` or a `TypeError`. The other views answer a stale tab the same way.
+- `model_builder/templates/model_builder/side_panels/object_library.html`: the button's
+  `hx-target` is chosen by `kind.id == 'servers'`, a second spelling of which list a kind's card
+  joins, beside the add forms' `#server-list` and `#edge-devices-list`.
+- `tests/e2e/journeys/test_add_a_server_from_the_library.py`: the add has no browser test but the
+  journey. That the panel stays open is held by the second click of "An entry added twice"; that
+  an edge device joins its own list is masked by the first edge device's redraw of the canvas.
+- `tests/integration/test_object_library.py`: the add's test reads the library back through a
+  fresh repository, Redis first, never the Postgres payload. A probe saw both keep it.
+
 ## End-of-run gate
 
 ## Spend
