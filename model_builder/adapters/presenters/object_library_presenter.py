@@ -62,4 +62,4 @@ def _parts(modeling_object: ModelingObject) -> list:
 def _inputs(modeling_object: ModelingObject):
     for attr_name in get_init_signature_params(modeling_object.efootprint_class):
         if attr_name not in ("self", "name"):
-            yield attr_name, getattr(modeling_object, attr_name, None)
+            yield attr_name, getattr(modeling_object, attr_name)
