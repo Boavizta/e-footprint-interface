@@ -89,6 +89,8 @@ describe('planned(…) at run time', () => {
     installNarrateCollector((hit) => hits.push(hit));
     narrate.planned('checkout:read', 'The input is **read**.', { changes: ['demo#cut:first-cut'] });
     expect(hits).toEqual([]);
+    narrate.planned.remove('checkout:read', { changes: ['demo#cut'] });
+    expect(hits).toEqual([]);
     narrate('The input is **read**.', undefined, { step: 'checkout:read' });
     narrate('The result is **written**.');
     expect(hits.map((h) => [h.kind, h.step])).toEqual([['step', 'checkout:read'], ['step', undefined]]);
@@ -226,6 +228,15 @@ describe('the steps of a narrative', () => {
     ]);
   });
 
+  it('reads the mark of a step a plan removes, and a step linked to a piece that has no place for it', () => {
+    expect(sites(`narrate.planned.remove('checkout:send', { changes: ['demo#cut:one'] });`, `narrate.planned.remove('checkout:end');`, `narrate.planned('checkout:read', 'It is read.', { changes: ['demo#cut'] });`)
+      .map((s) => [s.kind, s.sentence, s.narration])).toEqual([
+      ['step', '', { id: 'checkout:send', planned: true, changes: ['demo#cut:one'], removes: true }],
+      ['step', '', { id: 'checkout:end', planned: true, changes: [], removes: true }],
+      ['step', 'It is read.', { id: 'checkout:read', planned: true, changes: ['demo#cut'] }],
+    ]);
+  });
+
   it('reads an arrival by its name, and what a step says it comes after, with an id or none', () => {
     const after = { arrivals: ['the-rows', 'the-total'], via: 'The answers render the page.' };
     const said = `after: ['the-rows', 'the-total'], via: 'The answers render the page.'`;
@@ -263,7 +274,8 @@ describe('the steps of a narrative', () => {
     [`narrate.planned(String(rows), 'A step.');`, /its strings literal/],
     [`narrate.planned('checkout', 'A step.');`, /a step's id is a literal, two kebab-case names/],
     [`narrate.planned('checkout:read', 'A step.', { changes: rows as never });`, /changes is an array of literals/],
-    [`narrate.planned('checkout:read', 'A step.', { changes: ['demo#cut'] });`, /"demo#cut" names none/],
+    [`narrate.planned('checkout:read', 'A step.', { changes: ['demo#cut:Not_A_Place'] });`, /names its place after the colon/],
+    [`narrate.planned.remove('checkout:read', 'A step.');`, /narrate\.planned\.remove\('<flow>:<step>'/],
     [`narrate.planned('checkout:read', 'A step.', { changes: ['demo#cut:one', 'demo#cut:one'] });`, /changes names one twice/],
     [`narrate('A step.', undefined, { step: String(rows) });`, /a step's id is a literal/],
     [`narrate(String(rows), undefined, { step: 'checkout:read' });`, /its strings literal/],
@@ -297,6 +309,14 @@ describe('what a narrative declares', () => {
     const intended = { steps: ['checkout:read', 'checkout:write'], test: 'demo#cut: reads then writes' };
     expect(declared(`narrative('A checkout', ${steps}, () => { ${todo} it('another', () => {}); });`).intended).toEqual({ ...intended, planned: true });
     expect(declared(`narrative('A checkout', ${steps}, () => { it('demo#cut: reads then writes', () => { canonical(); }); });`).intended).toEqual({ ...intended, planned: false });
+  });
+
+  it('is, on a written reference case, the order a plan leaves beside the one that runs', () => {
+    const orders = `{ steps: ['checkout:read', 'checkout:write'], planned: ['checkout:read', 'checkout:check'] }`;
+    expect(declared(`narrative('A checkout', ${orders}, () => { it('demo#cut: reads then writes', () => {}); });`).intended)
+      .toEqual({ steps: ['checkout:read', 'checkout:write'], test: 'demo#cut: reads then writes', planned: false, plannedSteps: ['checkout:read', 'checkout:check'] });
+    expect(() => declared(`narrative('A checkout', ${orders}, () => { ${todo} });`)).toThrow(/a case to write declares its one order in steps/);
+    expect(() => declared(`narrative('A checkout', { planned: ['checkout:read'] }, () => { it('reads', () => {}); });`)).toThrow(/beside steps, the order that runs/);
   });
 
   it.each([

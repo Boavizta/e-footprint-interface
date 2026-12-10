@@ -42,6 +42,8 @@ export interface NarrativeOptions {
   ridesOn?: readonly string[];
   tags?: readonly NarrativeTag[];
   steps?: readonly string[];
+  /** Beside `steps` on a narrative that runs: the whole order a plan leaves. Read from the source alone. */
+  planned?: readonly string[];
 }
 
 /** Declared narratives of this test file, by title: what a story says of each, and its intended order. */

@@ -183,8 +183,13 @@ function narrateStep(sentence: string, watch?: NarrateWatch, said?: NarrateOptio
  * Annotated pure as `planned` is, below.
  */
 export const narrate = /* @__PURE__ */ Object.assign(narrateStep, {
-  /** An intended step, read from the source alone: even a test run records no crossing of it. */
-  planned(_step: string, _sentence: string, _links?: { changes: readonly string[] }): void {},
+  /** An intended step, read from the source alone: even a test run records no crossing of it. In a narrative
+   *  that runs, it is a step a plan adds, or under the id of a step that runs what that step will say and where;
+   *  `narrate.planned.remove(…)` marks a step the plan takes off. */
+  planned: /* @__PURE__ */ Object.assign(
+    (_step: string, _sentence: string, _links?: { changes: readonly string[] }): void => {},
+    { remove(_step: string, _links?: { changes: readonly string[] }): void {} },
+  ),
 });
 
 /** A cause: the action or the world event the steps that follow answer. */

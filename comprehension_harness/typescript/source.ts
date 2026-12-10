@@ -168,12 +168,14 @@ export class TypeScriptSource implements SourceReader {
     return { file: relative(this.project.root, sf.fileName), line: line + 1, column: character + 1 };
   }
 
-  /** Whether a call's callee is `narrate`, `narrate.planned`, `event`, `arrival`, `planned`, `planned.remove`,
-   *  `planned.evidence` or `built` from the calls' file (`project.calls`), not any function of that name. */
+  /** Whether a call's callee is `narrate`, `narrate.planned`, `narrate.planned.remove`, `event`, `arrival`,
+   *  `planned`, `planned.remove`, `planned.evidence` or `built` from the calls' file (`project.calls`), not any
+   *  function of that name. */
   private narrateKind(call: ts.CallExpression): SiteKind | null {
     const callee = call.expression;
     const ident = ts.isIdentifier(callee) ? callee
       : ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && MEMBERS.get(callee.expression.text)?.has(callee.name.text) ? callee.expression
+      : isStepRemoval(callee) ? callee.expression.expression
       : null;
     if (!ident) return null;
     const kind = KINDS.get(ident.text);
@@ -242,6 +244,16 @@ export class TypeScriptSource implements SourceReader {
     const where = `${relative(this.project.root, sf.fileName)}:${this.locate(sf, call).line}`;
     const refuse: Refuse = (what) => { throw new Error(`comprehension-render: the narrate call at ${where} — ${what}`); };
     const planned = this.isIntendedStep(call);
+    if (planned && isStepRemoval(call.expression)) {
+      const [id, links] = call.arguments;
+      const form = "narrate.planned.remove('<flow>:<step>', { changes: ['<feature>#<slug>:<place>'] })";
+      if (call.arguments.length > 2 || !id) refuse(`it is written ${form}, its strings literal`);
+      const named = links ? optionsOf(links, ['changes'], () => refuse(`its last argument is an object literal holding changes alone: ${form}`)).get('changes') : undefined;
+      if (links && !named) refuse(`its last argument holds changes: ${form}`);
+      const changes = named ? literalStrings(named, 'changes', refuse) : [];
+      for (const change of changes) placedTag(change, 'a change of narrate.planned.remove(…)', where);
+      return { narration: { id: stepId(id, refuse), planned: true, changes, removes: true } };
+    }
     if (!planned && call.arguments.length < 3) return {};
     const [first, second, third] = call.arguments;
     const names = planned ? ['changes'] : ['step', 'after', 'via'];
@@ -252,7 +264,7 @@ export class TypeScriptSource implements SourceReader {
     if (planned) {
       const named = options.get('changes');
       const changes = named ? literalStrings(named, 'changes', refuse) : [];
-      for (const change of changes) if (placedTag(change, 'a change of narrate.planned(…)', where).place === undefined) refuse(`a step links to a place of a plan, '<feature>#<slug>:<place>', and "${change}" names none`);
+      for (const change of changes) placedTag(change, 'a change of narrate.planned(…)', where);
       return { narration: { id: stepId(first!, refuse), planned: true, changes } };
     }
     const id = options.get('step');
@@ -292,7 +304,7 @@ export class TypeScriptSource implements SourceReader {
         const watch = narration?.planned ? undefined : node.arguments[told + 1];
         const hasWatch = watch !== undefined && !(ts.isIdentifier(watch) && watch.text === 'undefined');
         sites!.push({
-          ...at, kind, fn: enclosingFunctionName(node), sentence: planned?.change === 'built' ? '' : arg && ts.isStringLiteralLike(arg) ? arg.text : null,
+          ...at, kind, fn: enclosingFunctionName(node), sentence: planned?.change === 'built' || narration?.removes ? '' : arg && ts.isStringLiteralLike(arg) ? arg.text : null,
           ...(narration ? { narration } : {}), ...(after ? { after } : {}), ...(arrival ? { arrival } : {}), ...(hasWatch ? { hasWatch } : {}), ...(planned ? { planned } : {}),
         });
         this.calls.set(`${at.file}:${at.line}`, node);
@@ -693,6 +705,11 @@ const MEMBERS = new Map([['planned', new Set(['remove', 'evidence'])], ['narrate
 
 type Refuse = (what: string) => never;
 
+/** `narrate.planned.remove` as a callee: the mark of a step a plan takes off its narrative. */
+const isStepRemoval = (callee: ts.Expression): callee is ts.PropertyAccessExpression & { expression: ts.PropertyAccessExpression & { expression: ts.Identifier } } =>
+  ts.isPropertyAccessExpression(callee) && callee.name.text === 'remove' && ts.isPropertyAccessExpression(callee.expression)
+  && callee.expression.name.text === 'planned' && ts.isIdentifier(callee.expression.expression) && callee.expression.expression.text === 'narrate';
+
 /** A tag of a place: its piece, then the place of the piece it is, `<feature>#<slug>:<place>`. */
 function placedTag(text: string, what: string, where: string) {
   const m = /^([^:]*)(?::(.*))?$/.exec(text)!;
@@ -771,7 +788,7 @@ const isNarrativeCallee = (callee: ts.Expression): boolean => ts.isIdentifier(ca
 function narrativeOptionsOf(call: ts.CallExpression, where: string): Pick<Declaration, 'ridesOn' | 'tags' | 'intended'> {
   const refuse: Refuse = (what) => { throw new Error(`comprehension-render: the narrative at ${where} — ${what}`); };
   if (call.arguments.length < 3) return {};
-  const options = optionsOf(call.arguments[1], ['ridesOn', 'tags', 'steps'], () => refuse("its options are an object literal: { ridesOn: ['<title>', …], tags: ['doc'], steps: ['<flow>:<step>', …] }"));
+  const options = optionsOf(call.arguments[1], ['ridesOn', 'tags', 'steps', 'planned'], () => refuse("its options are an object literal: { ridesOn: ['<title>', …], tags: ['doc'], steps: ['<flow>:<step>', …], planned: ['<flow>:<step>', …] }"));
   const out: Pick<Declaration, 'ridesOn' | 'tags' | 'intended'> = {};
   const ridden = options.get('ridesOn');
   if (ridden) {
@@ -784,10 +801,17 @@ function narrativeOptionsOf(call: ts.CallExpression, where: string): Pick<Declar
     out.tags = said.length && said.every((tag): tag is NarrativeTag => (NARRATIVE_TAGS as readonly string[]).includes(tag)) ? said : refuse(`its tags are among ${NARRATIVE_TAGS.join(', ')}`);
   }
   const declared = options.get('steps');
+  const after = options.get('planned');
+  if (after && !declared) refuse('planned is the order a plan leaves, beside steps, the order that runs');
   if (!declared) return out;
-  const steps = literalStrings(declared, 'steps', refuse);
-  if (steps.length === 0) refuse('steps names at least one');
-  for (const element of (declared as ts.ArrayLiteralExpression).elements) stepId(element, refuse);
+  const sequence = (node: ts.Expression, what: string) => {
+    const ids = literalStrings(node, what, refuse);
+    if (ids.length === 0) refuse(`${what} names at least one`);
+    for (const element of (node as ts.ArrayLiteralExpression).elements) stepId(element, refuse);
+    return ids;
+  };
+  const steps = sequence(declared, 'steps');
+  const plannedSteps = after ? sequence(after, 'planned') : undefined;
 
   const tests: ts.CallExpression[] = [];
   const marks: ts.CallExpression[] = [];
@@ -805,7 +829,8 @@ function narrativeOptionsOf(call: ts.CallExpression, where: string): Pick<Declar
   const plain = reference && !isReproduction(reference.expression) && (ts.isIdentifier(reference.expression) || ts.isPropertyAccessExpression(reference.expression));
   if (!plain) refuse('it declares steps, so its first test is its reference case: an it(…) or an it.todo(…) with a literal title, no table and no reproduction');
   if (marks.some((mark) => mark.pos < reference.pos || mark.end > reference.end)) refuse('it declares steps, so its first test is its reference case: canonical() marks no other');
-  return { ...out, intended: { steps, planned: isTodo(reference.expression), test: (reference.arguments[0] as ts.StringLiteralLike).text } };
+  if (plannedSteps && isTodo(reference.expression)) refuse('planned is the order a plan leaves a written reference case: a case to write declares its one order in steps');
+  return { ...out, intended: { steps, planned: isTodo(reference.expression), test: (reference.arguments[0] as ts.StringLiteralLike).text, ...(plannedSteps ? { plannedSteps } : {}) } };
 }
 
 /** The title of the first `it(…)` under a narrative call, in source order; null when the body has none. */
