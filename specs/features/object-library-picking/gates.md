@@ -26,6 +26,12 @@
 
 ## Watch in normal use
 
+- **A flaky browser test.** Under `-n 4`, during the gate of panel-and-load,
+  `tests/e2e/test_toolbar.py` gave two Playwright timeouts
+  (`test_import_json_into_empty_model_adds_objects`, and `test_change_system_name` at its setup).
+  The file alone passed (8), and the same set under `-n 4` passed on a second run (58). Not
+  retried to pass: flagged here, as `specs/testing.md` § "Flakiness" asks.
+
 ## Parked
 
 ## Found on the way
@@ -43,6 +49,15 @@
   held for `interface_config` before the lot; the lot adds the library to it. Only the
   integration tests use that repository.
 
+- **The library sorts its entries case-sensitively.** `ObjectLibrary.entries`
+  (`../e-footprint/efootprint/api_utils/object_library.py`) uses a plain `sorted`, so the panel
+  lists "Team GPU inference server" before "Team database server". Seen in a browser by the
+  reviewer of panel-and-load. The panel takes the library's order as it comes: a re-sort here
+  would differ from the order the library saves and downloads in. The fix is the library's
+  (`key=str.casefold` in `entries`), with mixed-case names in
+  `tests/unit_tests/adapters/presenters/test_object_library_presenter.py`, whose names all open
+  with the same case today.
+
 ## Leads for the global review
 
 From slot-store:
@@ -56,12 +71,26 @@ From slot-store:
 - `tests/unit_tests/domain/services/test_empty_model_predicate.py`,
   `tests/unit_tests/adapters/views/test_views_simplified_inputs.py`: still spell the old key pair
   by hand.
-- `model_builder/adapters/repositories/session_system_repository.py`: `save_slot_metadata`
-  writing the library alone, with `interface_config` unread, has no test until panel-and-load's
-  load test. Check that it crosses it.
 - `model_builder/adapters/repositories/session_system_repository.py`: a save from a repository
   that read earlier writes its held library back, so a load in one tab is lost to a save in
   another. The race `interface_config` already has.
+
+From panel-and-load:
+
+- `model_builder/urls.py`: the four routes are appended after `urlpatterns`, each under its
+  `built` call, which cannot sit in the list literal. Fold them back into the list at the archive,
+  once the strip took the calls off.
+- `model_builder/adapters/presenters/object_library_presenter.py`: a render of the panel runs
+  `load_object_library` and one `make` an entry. Accepted for a few entries; check that the add
+  response of add-and-journey does not render the panel again.
+- `model_builder/adapters/views/views_object_library.py`: the open view and the load view render
+  the same template from the same context. One render helper once the add view is in? No
+  integration test calls `open_object_library_panel` itself.
+- `js_tests/build_fixtures.py`: one blank line before `def render_toolbar`, and the continuation
+  indent of `OBJECT_LIBRARY_CASES`.
+- ~~slot-store: `save_slot_metadata` writing the library alone has no test.~~ Crossed by
+  `test_a_library_file_replaces_the_model_library`, whose fresh repository leaves
+  `interface_config` unread (`37781758`).
 
 ## End-of-run gate
 

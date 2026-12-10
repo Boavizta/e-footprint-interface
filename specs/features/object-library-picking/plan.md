@@ -19,7 +19,7 @@ To confirm: **A library loaded between Start with AI and its generation stays wi
 
 Note: **A repository that has not read its slot writes the incoming document's library keys as they come.** A duplicate, an added model and a restored comparison keep their library that way; a reset has none because its repository is fresh.
 
-Note: **A refused save_slot_metadata leaves the refused library held by that repository instance, and object_library gives the stored document itself.** The load renders its panel from a fresh repository, and no reader mutates the document.
+Note: **A refused save_slot_metadata leaves the refused library held by that repository instance, and object_library gives the stored document itself.** The load answers a refusal with its modal alone, rendering nothing from that instance, and no reader mutates the document.
 
 ## #slot-metadata-keys
 
@@ -72,6 +72,8 @@ object_library_to_json writes it, and the panel is rendered again.
 Written again, the library is at the current e-footprint version, so no read upgrades it. load_object_library reads
 both kinds of file; a model's file only changes the name. A file that would take the workspace past the budget
 fails the repository's own check before any write, and its modal gives the file's size and the budget.
+
+To confirm: **A file named alice.e-f.json gives its library the name alice-library.e-f.json.** The interface downloads its own files under .e-f.json, and a library file carries the same ending. The approved clause, written for alice-model.json, would give alice.e-f-library.json. A name ending in .json alone is named as approved. The alternative: -library before the last .json, whatever stands before it. → commit 6b058929
 
 ## #library-download
 
