@@ -48,7 +48,11 @@ def test_a_reset_model_has_no_library(client, minimal_system_data):
 
     repository = SessionWorkspaceRepository(client.session).active_repository()
     assert repository.object_library is None
-    assert "object_library" not in repository.get_system_data()
+    cache_key = repository._cache_key(create_if_missing=False)
+    for alias in (CacheBackend.REDIS_CACHE_ALIAS, CacheBackend.POSTGRES_CACHE_ALIAS):
+        payload = caches[alias].get(cache_key)
+        assert "object_library" not in payload
+        assert "object_library_file_name" not in payload
 
 
 @planned_test("object-library-picking#library-in-model-file: a downloaded model carries its library, and opening "

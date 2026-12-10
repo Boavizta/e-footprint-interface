@@ -361,6 +361,7 @@ class SessionSystemRepository(ISystemRepository):
         self._session.pop(self.INTERFACE_VERSION_SESSION_KEY, None)
         self._session.modified = True
         self._interface_config = None
+        self._object_library = _UNREAD
         self._system_id = None
 
     @property

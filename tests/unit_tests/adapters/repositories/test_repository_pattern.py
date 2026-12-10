@@ -290,4 +290,5 @@ def test_in_memory_repository_keeps_its_library_through_a_save():
 
     assert (kept_given["object_library_file_name"], kept_given["object_library"]) == ("given.json", given)
     assert repository.object_library == ("set.json", {"name": "Set"})
-    assert repository.get_system_data()["object_library_file_name"] == "set.json"
+    kept_set = repository.get_system_data()
+    assert (kept_set["object_library_file_name"], kept_set["object_library"]) == ("set.json", {"name": "Set"})

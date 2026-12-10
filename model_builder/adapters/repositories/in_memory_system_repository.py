@@ -81,7 +81,7 @@ class InMemorySystemRepository(ISystemRepository):
         self._interface_config = value
 
     def save_slot_metadata(self) -> None:
-        """Merge interface-only metadata into the stored payload without rebuilding a model."""
+        """Merge the slot metadata (interface config and library) into the stored payload without rebuilding a model."""
         if self._data is not None:
             self.save_data(deepcopy(self._data))
 
@@ -130,6 +130,7 @@ class InMemorySystemRepository(ISystemRepository):
         """Clear system data from memory."""
         self._data = None
         self._interface_config = None
+        self._object_library = _UNSET
 
 
 class InMemoryWorkspaceRepository(WorkspaceRepositoryBase):

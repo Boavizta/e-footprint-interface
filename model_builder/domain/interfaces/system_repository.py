@@ -68,7 +68,7 @@ class ISystemRepository(ABC):
 
     @abstractmethod
     def save_slot_metadata(self) -> None:
-        """Persist interface-only metadata without rebuilding the modeling system."""
+        """Persist the slot metadata (interface config and library) without rebuilding the modeling system."""
         pass
 
     @staticmethod
