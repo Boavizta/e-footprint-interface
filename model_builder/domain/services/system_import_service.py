@@ -19,11 +19,10 @@ from model_builder.domain.exceptions import FileKindError, PayloadSizeLimitExcee
 from model_builder.narrate import built, planned
 
 built("object-library-picking#slot-metadata-keys:keys")
+built("object-library-picking#library-in-model-file:keys")
 # The keys a slot's stored document carries beside the model.
-SLOT_METADATA_KEYS = ("interface_config", "efootprint_interface_version")
-
-# @planned object-library-picking#library-in-model-file:keys object_library and object_library_file_name join
-# SLOT_METADATA_KEYS.
+SLOT_METADATA_KEYS = (
+    "interface_config", "efootprint_interface_version", "object_library", "object_library_file_name")
 
 
 class SystemImportService:
@@ -41,7 +40,7 @@ class SystemImportService:
         """
         self.max_payload_size_mb = max_payload_size_mb
 
-    def import_system(self, system_data: Dict[str, Any]) -> Dict[str, Any]:
+    def import_system(self, system_data: Dict[str, Any], library_file_name: str | None = None) -> Dict[str, Any]:
         """Import system data, compute it, and return the canonical (with-computed-state) payload.
 
         Loads without computing (the pull engine defers all computation), then pulls the whole model —
@@ -52,6 +51,7 @@ class SystemImportService:
 
         Args:
             system_data: The raw system data dictionary (already upgraded).
+            library_file_name: The name a library carried without one takes, made of its file's by the caller.
 
         Returns:
             Computed system data.
@@ -73,9 +73,10 @@ class SystemImportService:
         start = perf_counter()
         final_system_data = self.serialize_system_and_orphans(system, flat_efootprint_objs_dict)
         self._preserve_interface_metadata(upgraded_system_data, final_system_data)
-        planned("object-library-picking#library-in-model-file:name-library",
-                "A library that comes without object_library_file_name takes the library_file_name its caller gives: "
-                "e-footprint writes object_library alone.")
+        if "object_library" in final_system_data and "object_library_file_name" not in final_system_data:
+            built("object-library-picking#library-in-model-file:name-library")
+            # e-footprint writes object_library alone.
+            final_system_data["object_library_file_name"] = library_file_name
         self._validate_payload_size(final_system_data)
         elapsed_ms = (perf_counter() - start) * 1000
         logger.info(f"Serialized final system data in {round(elapsed_ms, 1)} ms.")

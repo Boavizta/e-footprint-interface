@@ -63,24 +63,71 @@ def test_a_reset_model_has_no_library(client, minimal_system_data):
         assert "object_library_file_name" not in payload
 
 
-@planned_test("object-library-picking#library-in-model-file: a downloaded model carries its library, and opening "
-              "that file brings back the model and the library [travels-with-the-model]")
-def test_a_downloaded_model_carries_its_library():
-    pass
+def _upload(file_name, document):
+    return SimpleUploadedFile(file_name, json.dumps(document).encode(), content_type="application/json")
+
+
+def _slot_libraries(client):
+    workspace = SessionWorkspaceRepository(client.session)
+    return [workspace.repository_for(slot).object_library for slot in workspace.list_slots()]
+
+
+@titled("object-library-picking#library-in-model-file: a downloaded model carries its library, and opening "
+        "that file brings back the model and the library [travels-with-the-model]")
+@pytest.mark.django_db
+def test_a_downloaded_model_carries_its_library(client, minimal_system_data):
+    _model_with_library(client, minimal_system_data)
+
+    downloaded = json.loads(client.get("/model_builder/download-json/").content)
+    assert (downloaded["object_library_file_name"], downloaded["object_library"]) == LIBRARY
+    fresh = client.__class__()
+    response = fresh.post("/model_builder/upload-json/", {"import-json-input": _upload("model.e-f.json", downloaded)})
+
+    assert response.status_code == 302
+    opened = SessionWorkspaceRepository(fresh.session).active_repository()
+    assert opened.object_library == LIBRARY
+    assert opened.get_system_data()["System"].keys() == minimal_system_data["System"].keys()
+    # A file without library leaves the model it replaces none.
+    client.post("/model_builder/upload-json/", {"import-json-input": _upload("other.json", minimal_system_data)})
+    assert _slot_libraries(client) == [None]
 
 
 # The copy's fresh System id and the restore of a comparison file each rebuild a model's document: a key left out of
 # either, or a save that strips the keys its repository does not hold yet, loses the library in silence.
-@planned_test("object-library-picking#library-in-model-file: a duplicate keeps its model's library, and a comparison "
-              "file brings each model's library back")
-def test_a_duplicate_and_a_comparison_file_keep_each_model_library():
-    pass
+@titled("object-library-picking#library-in-model-file: a duplicate keeps its model's library, and a comparison "
+        "file brings each model's library back")
+@pytest.mark.django_db
+def test_a_duplicate_and_a_comparison_file_keep_each_model_library(client, minimal_system_data):
+    _model_with_library(client, minimal_system_data)
+
+    client.post("/model_builder/add-model/", {"source": "duplicate"})
+    assert _slot_libraries(client) == [LIBRARY, LIBRARY]
+    client.post("/model_builder/load-object-library/",
+                {"object-library-input": _library_file("copy-hardware.json", "Copy server")})
+    comparison = json.loads(client.get("/model_builder/download-workspace/").content)
+    fresh = client.__class__()
+    fresh.post("/model_builder/upload-json/", {"import-json-input": _upload("comparison.e-f.json", comparison)})
+
+    first, second = _slot_libraries(fresh)
+    assert first == LIBRARY
+    assert (second[0], list(second[1]["Server"].values())[0]["name"]) == ("copy-hardware.json", "Copy server")
 
 
-@planned_test("object-library-picking#library-in-model-file: a library that comes without a file name, in an opened, "
-              "added or comparison file, is named after that file")
-def test_a_nameless_library_is_named_after_its_file():
-    pass
+@titled("object-library-picking#library-in-model-file: a library that comes without a file name, in an opened, "
+        "added or comparison file, is named after that file")
+@pytest.mark.django_db
+def test_a_nameless_library_is_named_after_its_file(client, minimal_system_data):
+    nameless = {**minimal_system_data, "object_library": object_library_to_json(ObjectLibrary([
+        Server.from_defaults("Team server", storage=Storage.from_defaults("Team SSD"))]))}
+
+    client.post("/model_builder/upload-json/", {"import-json-input": _upload("alice.e-f.json", nameless)})
+    assert [library[0] for library in _slot_libraries(client)] == ["alice-library.e-f.json"]
+    client.post("/model_builder/add-model/",
+                {"source": "import", "import-json-input": _upload("bob.json", nameless)})
+    assert [library[0] for library in _slot_libraries(client)] == ["alice-library.e-f.json", "bob-library.json"]
+    client.post("/model_builder/upload-json/",
+                {"import-json-input": _upload("team.e-f.json", {"models": [nameless, nameless]})})
+    assert [library[0] for library in _slot_libraries(client)] == ["team-library.e-f.json"] * 2
 
 
 @titled("object-library-picking#file-kinds-kept-apart: Open a file refuses a library file, the library load "

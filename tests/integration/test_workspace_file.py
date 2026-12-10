@@ -476,8 +476,8 @@ def test_workspace_preflight_measures_final_metadata_and_remapped_payload(
     imported_models = []
     real_import = SystemImportService.import_system
 
-    def record_import(service, model):
-        imported = real_import(service, model)
+    def record_import(service, model, library_file_name=None):
+        imported = real_import(service, model, library_file_name)
         imported_models.append(deepcopy(imported))
         return imported
 

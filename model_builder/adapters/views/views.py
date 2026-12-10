@@ -21,7 +21,9 @@ from e_footprint_interface import __version__ as interface_version
 
 from model_builder.adapters.repositories import (
     SessionSystemRepository, SessionWorkspaceRepository, SessionCacheRepository)
-from model_builder.adapters.repositories.workspace_base import system_id_of
+from model_builder.adapters.repositories.workspace_base import (
+    object_library_of, system_id_of, write_object_library)
+from model_builder.application.use_cases.object_library import model_file_library_name
 from model_builder.adapters.card_order import CARD_ORDER_LIST_IDS, ordered_card_lists
 from model_builder.adapters.label_resolver import LabelResolver
 from model_builder.adapters.ui_config.canvas_help_info import build_canvas_class_help_info
@@ -45,7 +47,7 @@ from model_builder.domain.services import (
 from utils import htmx_render, sanitize_filename, smart_truncate
 
 
-def prepare_system_for_session(repository, raw_system_data, workspace=None):
+def prepare_system_for_session(repository, raw_system_data, workspace=None, library_file_name=None):
     """Upgrade, recompute and wrap a raw system dict without publishing it.
 
     Shared by reboot, example loading, and the empty-model initialization — the one place that
@@ -57,15 +59,16 @@ def prepare_system_for_session(repository, raw_system_data, workspace=None):
     """
     system_data = SessionSystemRepository.upgrade_system_data(raw_system_data)
     import_service = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
-    system_data = import_service.import_system(system_data)
+    system_data = import_service.import_system(system_data, library_file_name)
     if workspace is not None:
         system_data = workspace.distinctify_against_siblings(system_data, repository.slot)
     return ModelWeb(repository, system_data)
 
 
-def load_system_into_session(repository, raw_system_data, workspace=None):
+def load_system_into_session(repository, raw_system_data, workspace=None, library_file_name=None):
     """Prepare a raw system and publish it through the normal persistence boundary."""
-    model_web = prepare_system_for_session(repository, raw_system_data, workspace=workspace)
+    model_web = prepare_system_for_session(
+        repository, raw_system_data, workspace=workspace, library_file_name=library_file_name)
     model_web.persist_to_cache()
     return model_web
 
@@ -316,8 +319,9 @@ def _single_model_document(repository, model_web=None) -> dict:
     if model_web is None:
         model_web = ModelWeb(repository)
     document = model_web.export_json()
-    planned("object-library-picking#library-in-model-file:download",
-            "The slot's library, when it has one, is written under object_library and object_library_file_name.")
+    if repository.object_library is not None:
+        built("object-library-picking#library-in-model-file:download")
+        write_object_library(document, repository.object_library)
     if repository.interface_config:
         document["interface_config"] = repository.interface_config
         document["efootprint_interface_version"] = interface_version
@@ -407,23 +411,23 @@ def upload_json(request):
                     # distinct-system-id invariant), deferred-imported to avoid the views_workspace →
                     # views import cycle.
                     from model_builder.adapters.views.views_workspace import _restore_workspace
-                    _restore_workspace(workspace, data)
+                    _restore_workspace(workspace, data, file.name)
                     request.session["simplified_inputs_opening_ids"] = [
                         system_id_of(workspace.repository_for(slot).get_system_data()) for slot in workspace.list_slots()]
                     return redirect("model-builder")
 
                 system_data = SessionSystemRepository.upgrade_system_data(data)
                 import_service = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
-                system_data_with_calculated_attributes = import_service.import_system(system_data)
+                system_data_with_calculated_attributes = import_service.import_system(
+                    system_data, model_file_library_name(file.name))
                 # Replacing the active model: distinctify so importing the same file the sibling slot
                 # already holds doesn't produce two slots with one system id.
                 system_data_with_calculated_attributes = workspace.distinctify_against_siblings(
                     system_data_with_calculated_attributes, repository.slot)
                 model_web = ModelWeb(repository, system_data_with_calculated_attributes)
                 repository.interface_config = system_data_with_calculated_attributes.get("interface_config", {})
-                planned("object-library-picking#library-in-model-file:open",
-                        "The opened file's library, or none, is set as `SessionSystemRepository.object_library`; the "
-                        "import is given `model_file_library_name` of the file's name.")
+                built("object-library-picking#library-in-model-file:open")
+                repository.object_library = object_library_of(system_data_with_calculated_attributes)
                 model_web.persist_to_cache()
                 request.session["simplified_inputs_opening_ids"] = [model_web.system.efootprint_id]
                 return redirect("model-builder")

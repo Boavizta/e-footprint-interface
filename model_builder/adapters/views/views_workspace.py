@@ -30,6 +30,7 @@ from model_builder.adapters.views.views import render_model_builder, build_works
 from model_builder.adapters.repositories.workspace_base import (
     MAX_SLOTS, system_id_of, with_fresh_system_id)
 from e_footprint_interface.json_payload_utils import compute_json_size
+from model_builder.application.use_cases.object_library import model_file_library_name
 from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from model_builder.narrate import built, planned
@@ -94,7 +95,7 @@ def open_add_model_import_panel(request):
         "header_name": "Add a model from a file", "save_button_label": "Add this model"})
 
 
-def _restore_workspace(workspace, data: dict) -> None:
+def _restore_workspace(workspace, data: dict, file_name: str) -> None:
     """Prepare every model and its aggregate size before replacing any live slot."""
     models = data.get("models")
     if not isinstance(models, list) or not 1 <= len(models) <= MAX_SLOTS:
@@ -103,10 +104,9 @@ def _restore_workspace(workspace, data: dict) -> None:
     prepared = []
     system_ids = set()
     for model in models:
-        planned("object-library-picking#library-in-model-file:restore-name",
-                "Each model's import is given `model_file_library_name` of the comparison file's name, which "
-                "upload_json passes in.")
-        incoming = import_service.import_system(SessionSystemRepository.upgrade_system_data(deepcopy(model)))
+        built("object-library-picking#library-in-model-file:restore-name")
+        incoming = import_service.import_system(
+            SessionSystemRepository.upgrade_system_data(deepcopy(model)), model_file_library_name(file_name))
         if system_id_of(incoming) in system_ids:
             incoming = with_fresh_system_id(incoming)
         system_ids.add(system_id_of(incoming))
@@ -171,9 +171,10 @@ def add_model(request):
     workspace = SessionWorkspaceRepository(request.session)
     import_service = SystemImportService(SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
     raw_system_data = _system_data_for_add(request, workspace)
-    planned("object-library-picking#library-in-model-file:add-name",
-            "The import is given `model_file_library_name` of the added file's name.")
-    with_calc = import_service.import_system(raw_system_data)
+    added_file = request.FILES.get("import-json-input")
+    built("object-library-picking#library-in-model-file:add-name")
+    with_calc = import_service.import_system(
+        raw_system_data, model_file_library_name(added_file.name) if added_file else None)
     new_slot = workspace.add_slot(with_calc)
 
     workspace.set_active_slot(new_slot)
