@@ -69,6 +69,12 @@ def test_a_duplicate_and_a_comparison_file_keep_each_model_library():
     pass
 
 
+@planned_test("object-library-picking#library-in-model-file: a library that comes without a file name, in an opened, "
+              "added or comparison file, is named after that file")
+def test_a_nameless_library_is_named_after_its_file():
+    pass
+
+
 @planned_test("object-library-picking#file-kinds-kept-apart: Open a file refuses a library file, the library load "
               "a comparison or library-less model's file, each naming its place [file-kinds-kept-apart]")
 def test_each_file_kind_is_refused_where_it_does_not_belong():

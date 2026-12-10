@@ -15,6 +15,12 @@ stored payloads without hydrating the model. The in-memory repository follows, f
 
 Confirmed: **The library is kept in its model's stored document, written again with each save of the model.**
 
+To confirm: **A library loaded between Start with AI and its generation stays with the generated model.** The generation reads the slot before it saves the generated model, so the repository writes back the library it read. The alternative: the generated model begins with no library, set where the generation replaces the started model. → commit bac7e7a0
+
+Note: **A repository that has not read its slot writes the incoming document's library keys as they come.** A duplicate, an added model and a restored comparison keep their library that way; a reset has none because its repository is fresh.
+
+Note: **A refused save_slot_metadata leaves the refused library held by that repository instance, and object_library gives the stored document itself.** The load renders its panel from a fresh repository, and no reader mutates the document.
+
 ## #slot-metadata-keys
 
 Kind: refactoring
@@ -46,6 +52,8 @@ document is stored as object_library_to_json writes it, so load_object_library r
 file without the keys has no library: no upgrade handler. Reset, an example and Start with AI begin with none.
 
 Confirmed: **A model's file holds its library inside the model's document, under object_library, with its file name beside it, and a duplicate keeps its model's library.** e-footprint writes and reads its files the same way: its spec of object-library-picking moves the workspace file's library from beside the models into each model's document, before the next release.
+
+Changed: **The import names a library that comes without a file name, after the file it came in.** The approved plan named one only in Open a file. e-footprint writes object_library alone, in a comparison file too: once the keys join SLOT_METADATA_KEYS, a comparison file or an added file from a script would store the library without its name, and every read of that model would fail. Each model of a comparison file takes the comparison file's name. → affects #library-in-model-file:name-library; affects #library-in-model-file:open; affects #library-in-model-file:restore-name; affects #library-in-model-file:add-name; affects #library-in-model-file:local-name; affects #library-in-model-file "comes without a file name"
 
 ## #library-panel
 

@@ -17,6 +17,7 @@ from model_builder.adapters.repositories import SessionWorkspaceRepository
 from model_builder.adapters.views.views import load_system_into_session, render_model_builder
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from model_builder.domain.services import SCRATCH_ID, get_example_system_data
+from model_builder.narrate import planned
 
 
 def open_example_picker(request):
@@ -86,5 +87,7 @@ def load_local_file(request):
     with open(path) as file:
         raw_system_data = json.load(file)
     workspace = SessionWorkspaceRepository(request.session)
+    planned("object-library-picking#library-in-model-file:local-name",
+            "The import is given `model_file_library_name` of the local file's name.")
     load_system_into_session(workspace.active_repository(), raw_system_data, workspace=workspace)
     return redirect("model-builder")

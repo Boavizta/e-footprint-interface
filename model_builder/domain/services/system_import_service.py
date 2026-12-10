@@ -71,6 +71,9 @@ class SystemImportService:
         start = perf_counter()
         final_system_data = self.serialize_system_and_orphans(system, flat_efootprint_objs_dict)
         self._preserve_interface_metadata(upgraded_system_data, final_system_data)
+        planned("object-library-picking#library-in-model-file:name-library",
+                "A library that comes without object_library_file_name takes the library_file_name its caller gives: "
+                "e-footprint writes object_library alone.")
         self._validate_payload_size(final_system_data)
         elapsed_ms = (perf_counter() - start) * 1000
         logger.info(f"Serialized final system data in {round(elapsed_ms, 1)} ms.")

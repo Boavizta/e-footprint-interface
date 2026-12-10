@@ -421,8 +421,8 @@ def upload_json(request):
                 model_web = ModelWeb(repository, system_data_with_calculated_attributes)
                 repository.interface_config = system_data_with_calculated_attributes.get("interface_config", {})
                 planned("object-library-picking#library-in-model-file:open",
-                        "The opened file's library, or none, is set as `SessionSystemRepository.object_library`, named "
-                        "by its object_library_file_name, else `model_file_library_name` of the file.")
+                        "The opened file's library, or none, is set as `SessionSystemRepository.object_library`; the "
+                        "import is given `model_file_library_name` of the file's name.")
                 model_web.persist_to_cache()
                 request.session["simplified_inputs_opening_ids"] = [model_web.system.efootprint_id]
                 return redirect("model-builder")
