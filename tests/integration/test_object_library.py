@@ -19,7 +19,8 @@ from model_builder.adapters.repositories import SessionSystemRepository, Session
 from model_builder.adapters.repositories.cache_backend import CacheBackend
 from model_builder.adapters.views.views import load_system_into_session
 
-LIBRARY = ("team-hardware.json", {"Server": {"server-1": {"name": "Reference server"}}})
+LIBRARY = ("team-hardware.json", object_library_to_json(ObjectLibrary([
+    Server.from_defaults("Reference server", storage=Storage.from_defaults("Reference SSD"))])))
 
 
 def _model_with_library(client, system_data):
@@ -223,6 +224,10 @@ def test_a_model_file_loads_the_library_it_carries(client, minimal_system_data):
     assert file_name == "alice-library.e-f.json"
 
 
+# More servers than the model's library holds: the file must outweigh the library it would replace.
+BIG_SERVERS = ("Big server", "Bigger server")
+
+
 @titled("object-library-picking#load-library-file: a library file beyond the session budget is refused with its "
         "size and the budget, the library unchanged [library-within-budget]")
 @pytest.mark.django_db
@@ -232,10 +237,10 @@ def test_a_library_file_beyond_the_budget_is_refused(client, minimal_system_data
 
     with patch.object(SessionSystemRepository, "MAX_PAYLOAD_SIZE_MB", budget_mb):
         response = client.post("/model_builder/load-object-library/",
-                               {"object-library-input": _library_file("big-hardware.json", "Big server")})
+                               {"object-library-input": _library_file("big-hardware.json", *BIG_SERVERS)})
 
     assert response.status_code == 413
-    file_size_kb = len(_library_file("big-hardware.json", "Big server").read()) / 1024
+    file_size_kb = len(_library_file("big-hardware.json", *BIG_SERVERS).read()) / 1024
     message = response.content.decode()
     assert f"This library file ({file_size_kb:.1f} KB)" in message and f"({budget_mb} MB)" in message
     assert SessionWorkspaceRepository(client.session).active_repository().object_library == LIBRARY

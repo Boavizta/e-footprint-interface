@@ -8,6 +8,7 @@ from time import perf_counter
 from typing import Dict, Any, Optional, Tuple
 
 from efootprint.api_utils.json_to_system import load_system_document
+from efootprint.api_utils.object_library import load_object_library, object_library_to_json
 from efootprint.api_utils.system_to_json import (
     CALCULATION_GRAPH_KEY, calculation_graph_section, materialize_serialized_state, system_to_json)
 from efootprint.logger import logger
@@ -69,7 +70,8 @@ class SystemImportService:
         the connected graph via the system, plus any orphan objects being imported so their computed
         sources are attached and hoisted — serializes with the computed state, and checks the final
         payload against the size budget. The minimal serialization contract keeps that payload small,
-        so one size check on the final payload replaces the former per-object progressive tracking.
+        so one size check on the final payload replaces the former per-object progressive tracking. A library the
+        document carries is stored as e-footprint writes it, so one the library cannot read fails here.
 
         Args:
             system_data: The raw system data dictionary (already upgraded).
@@ -99,8 +101,11 @@ class SystemImportService:
         self._preserve_interface_metadata(upgraded_system_data, final_system_data)
         file_name_key, library_key = OBJECT_LIBRARY_KEYS
         if library_key in final_system_data:
-            # e-footprint writes object_library alone.
-            final_system_data.setdefault(file_name_key, library_file_name)
+            # e-footprint writes object_library alone, at its own version, which the model's upgrade leaves to the
+            # library's load: written again, the library is at this version and no later read upgrades it.
+            library = load_object_library(final_system_data[library_key])
+            write_object_library(final_system_data, (
+                final_system_data.get(file_name_key, library_file_name), object_library_to_json(library)))
         self._validate_payload_size(final_system_data)
         elapsed_ms = (perf_counter() - start) * 1000
         logger.info(f"Serialized final system data in {round(elapsed_ms, 1)} ms.")
