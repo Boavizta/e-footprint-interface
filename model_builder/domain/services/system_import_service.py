@@ -25,6 +25,11 @@ SLOT_METADATA_KEYS = (
     "interface_config", "efootprint_interface_version", "object_library", "object_library_file_name")
 
 
+def is_comparison_document(document: Any) -> bool:
+    """A comparison file is an envelope whose ``models`` key lists each model's document."""
+    return isinstance(document, dict) and "models" in document
+
+
 class SystemImportService:
     """Load, materialize, and validate an imported e-footprint system.
 
@@ -61,6 +66,8 @@ class SystemImportService:
         """
         if "System" not in system_data:
             built("object-library-picking#file-kinds-kept-apart:refuse-library-file")
+            if is_comparison_document(system_data):
+                raise FileKindError("This file is a comparison of several models: it opens with Open a file.")
             raise FileKindError("This file holds no model. An object library file loads in Object library, under "
                                 "Modeling actions.")
         response_objs, flat_efootprint_objs_dict, upgraded_system_data = load_system_document(

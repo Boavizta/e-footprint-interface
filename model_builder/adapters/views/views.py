@@ -45,6 +45,7 @@ from model_builder.adapters.presenters.example_picker_presenter import build_pic
 from model_builder.adapters.ui_config.tour_steps import build_tour_steps
 from model_builder.domain.services import (
     SystemImportService, SCRATCH_ID, get_example_system_data, is_empty_model)
+from model_builder.domain.services.system_import_service import is_comparison_document
 from utils import htmx_render, sanitize_filename, smart_truncate
 
 
@@ -409,7 +410,7 @@ def upload_json(request):
             # comparison file restores both slots, a single-model file replaces the active model. Both
             # share the `.e-f.json` extension, so detection is purely on the file's content.
             try:
-                if isinstance(data, dict) and "models" in data:
+                if is_comparison_document(data):
                     # Restore both slots through the workspace add-to-slot path (shared budget +
                     # distinct-system-id invariant), deferred-imported to avoid the views_workspace →
                     # views import cycle.

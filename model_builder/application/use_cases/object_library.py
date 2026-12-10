@@ -7,6 +7,7 @@ from efootprint.api_utils.object_library import NotALibraryError, load_object_li
 from model_builder.application.use_cases.create_object import CreateObjectOutput
 from model_builder.domain.exceptions import FileKindError
 from model_builder.domain.interfaces import ISystemRepository
+from model_builder.domain.services.system_import_service import is_comparison_document
 from model_builder.narrate import built, planned
 
 
@@ -17,7 +18,8 @@ def load_library_file(repository: ISystemRepository, file_name: str, document: D
         library = load_object_library(document)
     except NotALibraryError as error:
         built("object-library-picking#file-kinds-kept-apart:refuse-model-file")
-        kind = "a comparison of models" if "models" in document else "a model's file that carries no object library"
+        kind = ("a comparison of models" if is_comparison_document(document)
+                else "a model's file that carries no object library")
         raise FileKindError(f"This file is {kind}: it opens with Open a file.") from error
     if "System" in document:
         built("object-library-picking#load-library-file:model-file-name")
