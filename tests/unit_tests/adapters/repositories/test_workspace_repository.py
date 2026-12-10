@@ -68,7 +68,7 @@ def test_budget_failure_publishes_neither_config_nor_payload(config_only, redis_
                                                                _data("saved")]):
         with pytest.raises(PayloadSizeLimitExceeded):
             if config_only:
-                repository.save_interface_config()
+                repository.save_slot_metadata()
             else:
                 repository.save_data(_data("saved"))
         cache_set.assert_not_called()
@@ -91,7 +91,7 @@ def test_recovery_only_config_save_keeps_canonical_weight_in_shared_budget():
     with patch.object(CacheBackend, "get_from", side_effect=[None, recovery]), \
             patch.object(CacheBackend, "set") as cache_set:
         with pytest.raises(PayloadSizeLimitExceeded):
-            repository.save_interface_config()
+            repository.save_slot_metadata()
         cache_set.assert_not_called()
     assert session == before
 

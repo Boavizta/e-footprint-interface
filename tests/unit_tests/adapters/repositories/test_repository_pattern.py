@@ -72,7 +72,7 @@ class TestInMemoryRepository:
         repository = InMemorySystemRepository(initial_data={"System": {"sys-1": {"name": "Test System"}}})
         repository.interface_config = {"card_order": {"server-list": ["Server_a"]}}
 
-        repository.save_interface_config()
+        repository.save_slot_metadata()
 
         assert repository.get_system_data() == {
             "System": {"sys-1": {"name": "Test System"}},
@@ -148,7 +148,7 @@ class TestModelWebWithRepository:
         assert isinstance(repository, ISystemRepository)
         assert hasattr(repository, 'get_system_data')
         assert hasattr(repository, 'save_data')
-        assert hasattr(repository, 'save_interface_config')
+        assert hasattr(repository, 'save_slot_metadata')
         assert hasattr(repository, 'has_system_data')
         assert hasattr(repository, 'clear')
 
@@ -246,7 +246,7 @@ class TestSessionSystemRepositoryInterfaceConfigFallback:
 
         repository.interface_config = {"card_order": {"server-list": ["Server_a"]}}
         with patch.object(CacheBackend, "_get_cache", side_effect=get_cache):
-            repository.save_interface_config()
+            repository.save_slot_metadata()
 
         saved_canonical = redis_cache.set.call_args.args[1]
         saved_recovery = postgres_cache.set.call_args.args[1]

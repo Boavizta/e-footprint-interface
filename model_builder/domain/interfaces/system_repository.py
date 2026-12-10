@@ -57,7 +57,7 @@ class ISystemRepository(ABC):
     # slot's library file name and document or None, and its setter.
 
     @abstractmethod
-    def save_interface_config(self) -> None:
+    def save_slot_metadata(self) -> None:
         """Persist interface-only metadata without rebuilding the modeling system."""
         pass
 

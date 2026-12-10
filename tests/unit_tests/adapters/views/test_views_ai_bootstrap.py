@@ -157,7 +157,7 @@ def test_bad_answers_leave_saved_scratch_and_settings_intact(client, provider, a
     client.post(START)
     repo = repository(client)
     repo.interface_config = {"sankey": {"keep-setting": True}}
-    repo.save_interface_config()
+    repo.save_slot_metadata()
     before = saved(client)
     provider.return_value = Completion(answer)
     save = Mock(side_effect=AssertionError("must not save"))
@@ -217,7 +217,7 @@ def test_shared_budget_rejection_at_save_preserves_both_slots_and_settings(clien
     client.post(START)
     repo = repository(client)
     repo.interface_config = {"sankey": {"keep-setting": True}}
-    repo.save_interface_config()
+    repo.save_slot_metadata()
     repo.session.save()
     workspace = SessionWorkspaceRepository(client.session)
     before = {index: deepcopy(workspace.repository_for(index).get_system_data()) for index in workspace.list_slots()}

@@ -22,7 +22,7 @@ from model_builder.adapters.repositories.recovery_retention import (
 )
 from model_builder.adapters.repositories.workspace_index import WorkspaceIndex
 from model_builder.adapters.repositories.workspace_base import system_id_of
-from model_builder.narrate import planned
+from model_builder.narrate import built, planned
 
 
 class SessionSystemRepository(ISystemRepository):
@@ -181,11 +181,9 @@ class SessionSystemRepository(ISystemRepository):
     def interface_config(self, value: dict) -> None:
         self._interface_config = value
 
-    def save_interface_config(self) -> None:
+    def save_slot_metadata(self) -> None:
         """Persist UI metadata while preserving each backend's existing system representation."""
-        planned("object-library-picking#save-slot-metadata:rename",
-                "Renamed save_slot_metadata, on the port and the in-memory repository too; its callers, its tests and "
-                "the persistence page follow.")
+        built("object-library-picking#save-slot-metadata:rename")
         planned("object-library-picking#library-slot-store:shared-patch",
                 "save_slot_metadata writes every held slot key, the library's two with interface_config, into both "
                 "stored payloads.")

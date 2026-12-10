@@ -60,7 +60,7 @@ class TestSimplifiedViews:
         monkeypatch.delenv("RAISE_EXCEPTIONS", raising=False)
         model = self.save_model(client, minimal_system_data)
         before = deepcopy(SessionSystemRepository(client.session).interface_config)
-        with patch.object(SessionSystemRepository, "save_interface_config", side_effect=ValueError("Save rejected")):
+        with patch.object(SessionSystemRepository, "save_slot_metadata", side_effect=ValueError("Save rejected")):
             response = client.post("/model_builder/save-simplified-inputs/", {"definition": json.dumps({
                 "fields": {model.servers[0].efootprint_id: {
                     "lifespan": {"included": True, "help": "Keep Draft"}}}})})
@@ -108,7 +108,7 @@ class TestSimplifiedViews:
         repository = SessionSystemRepository(client.session)
         repository.interface_config = {"simplified_inputs": {"fields": {
             model.servers[0].efootprint_id: {"lifespan": {"included": True, "help": "Opening help"}}}}}
-        repository.save_interface_config()
+        repository.save_slot_metadata()
         session = client.session
         session["simplified_inputs_opening_ids"] = [model.system.efootprint_id]
         session.save()
@@ -566,7 +566,7 @@ class TestSimplifiedViews:
         model = self.save_model(client, minimal_system_data)
         before = deepcopy(SessionSystemRepository(client.session).interface_config)
         trigger = f"bookmark-{model.servers[0].efootprint_id}-lifespan-panel"
-        with patch.object(SessionSystemRepository, "save_interface_config", side_effect=ValueError("Save rejected")):
+        with patch.object(SessionSystemRepository, "save_slot_metadata", side_effect=ValueError("Save rejected")):
             response = self.patch_bookmarks(client, {"fields": {
                 model.servers[0].efootprint_id: {"lifespan": {"included": True}}}}, [trigger], trigger)
         assert response.status_code == 500

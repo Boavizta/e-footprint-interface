@@ -352,7 +352,7 @@ def test_duplicate_independent_definitions_remap_system_addresses_and_export(cli
     copied_fields[server_id]["lifespan"]["help"] = "Independent help"
     copied_repository = workspace.repository_for(1)
     copied_repository.interface_config = copied_config
-    copied_repository.save_interface_config()
+    copied_repository.save_slot_metadata()
     assert workspace.repository_for(0).interface_config["simplified_inputs"] == config["simplified_inputs"]
     envelope = _download(client, "/model_builder/download-workspace/")
     assert envelope["models"][0]["interface_config"]["simplified_inputs"] == config["simplified_inputs"]

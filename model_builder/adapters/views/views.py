@@ -242,7 +242,7 @@ def save_card_order(request):
                          not web_id.startswith("sys-") for ids in card_order.values() for web_id in ids)},
                      expect={"made_up_ids": 0})
     repository.interface_config["card_order"] = card_order
-    repository.save_interface_config()
+    repository.save_slot_metadata()
     return HttpResponse(status=204)
 
 

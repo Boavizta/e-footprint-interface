@@ -391,7 +391,8 @@ def test_creation_resolves_nested_settings_and_saves_model_once(minimal_reposito
     pending = [{"owner": "object", "attribute": "lifespan", "included": True, "help": "Server lifetime"},
                {"owner": "storage", "attribute": "storage_capacity", "included": False, "help": "Retained capacity"}]
     with (patch.object(minimal_repository, "save_data", wraps=minimal_repository.save_data) as save,
-          patch.object(minimal_repository, "save_interface_config", wraps=minimal_repository.save_interface_config) as config):
+          patch.object(
+              minimal_repository, "save_slot_metadata", wraps=minimal_repository.save_slot_metadata) as config):
         result = CreateObjectUseCase(minimal_repository, input_catalog).execute(CreateObjectInput(
             "Server", {"name": "New server", "type_object_available": "Server", "_parsed_Storage": {"name": "Nested storage"}},
             simplified_settings=pending))

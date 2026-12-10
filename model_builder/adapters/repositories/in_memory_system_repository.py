@@ -75,7 +75,7 @@ class InMemorySystemRepository(ISystemRepository):
     def interface_config(self, value: dict) -> None:
         self._interface_config = value
 
-    def save_interface_config(self) -> None:
+    def save_slot_metadata(self) -> None:
         """Merge interface-only metadata into the stored payload without rebuilding a model."""
         if self._data is not None:
             self.save_data(deepcopy(self._data))

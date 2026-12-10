@@ -121,7 +121,7 @@ class UpdateSimplifiedDefinitionUseCase:
         self.repository.interface_config = {**current_config, "simplified_inputs": candidate}
         try:
             if persist:
-                self.repository.save_interface_config()
+                self.repository.save_slot_metadata()
         except Exception:
             self.repository.interface_config = current_config
             raise
