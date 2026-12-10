@@ -384,6 +384,12 @@ export interface JourneyCase extends At {
   title: string;
 }
 
+/** A written case of a journey: a titled test of its class. */
+export interface JourneyTest {
+  journey: string;
+  title: string;
+}
+
 /** A `plan.md` section: a piece's own (`## #slug`), a bug's (`## Bug: <what is wrong>`), or a decision across
  *  pieces. */
 export interface PlanSection extends MdSection {
@@ -838,6 +844,10 @@ export interface UnitDelta {
   edits: UnitEdit[];
   /** The lines no edit names: all of them when the unit says no `Changed:`, a raised question always. */
   unclaimed: DeltaLine[];
+  /** For the journey cases, which have no section: the units whose `Changed:` name a case added or removed,
+   *  and the cases none names, which the check fails on. */
+  explainedIn?: string[];
+  unexplained?: string[];
 }
 
 /** A line that moved from a piece to another, unchanged: `from` and `to` are `#slug`s. */
@@ -885,10 +895,12 @@ export interface PlanSplit {
   remaining: SplitScope;
 }
 
-/** An affected annotation as approved or proposed. Source positions are current and never approval identity. */
+/** An affected annotation as approved or proposed. Source positions are current and never approval identity.
+ *  A journey case of the spec is one too: `piece` is then its screen, `@screen`, and `file` its journey test,
+ *  empty for a case that went with the last case of its journey. */
 export interface AffectedWorkVersion {
   piece: string;
-  facet: 'sites' | 'comments' | 'tests';
+  facet: 'sites' | 'comments' | 'tests' | 'cases';
   text: string;
   file: string;
   fn: string | null;
@@ -1260,6 +1272,11 @@ export function scanJourneyCases(file: string, text: string, titles: TitleReader
   return titles.read(file, text).journeyCases;
 }
 
+/** The cases of a journey test that are written, each titled under its journey. */
+export function scanJourneyTests(file: string, text: string, titles: TitleReader): JourneyTest[] {
+  return titles.read(file, text).tests.flatMap((t) => (t.journey !== undefined && !t.planned ? [{ journey: t.journey, title: t.title }] : []));
+}
+
 export function todosByTier(piece: PlanPiece): Record<Tier, PlanTodo[]> {
   return { narrative: piece.todos.filter((t) => t.tier === 'narrative'), server: piece.todos.filter((t) => t.tier === 'server'), unit: piece.todos.filter((t) => t.tier === 'unit') };
 }
@@ -1454,7 +1471,7 @@ const RESERVED_SECTIONS = [WAIVERS_SECTION, DELIVERY_SECTION, ELSEWHERE_SECTION]
 
 const LINE_CLAIM = new RegExp(`^(${CLAIM_KINDS.join('|')})\\s+(?:"([^"]+)"|(\\S+))$`);
 const COMMIT_CLAIM = new RegExp(`^${COMMIT}\\s+([0-9a-f]{7,40})$`);
-const AFFECTS_CLAIM = new RegExp(`^affects\\s+(#${KEBAB}(?::${KEBAB}|\\s+"[^"]+"))$`);
+const AFFECTS_CLAIM = new RegExp(`^affects\\s+(#${KEBAB}(?::${KEBAB}|\\s+"[^"]+")|@${KEBAB}\\s+"[^"]+")$`);
 const SPLIT_FROM_CLAIM = new RegExp(`^split-from\\s+(#${KEBAB})$`);
 const OPENS_A_CLAIM = new RegExp(`^(${[...CLAIM_KINDS, COMMIT, 'affects', 'split-from'].join('|')})\\s`);
 
@@ -1490,7 +1507,7 @@ function claimsOf(whole: string, file: string, line: number, linesToo = true): {
     else if (affected) throw new Error(`comprehension-plan: ${file}:${line} — affects belongs to Changed:, not To confirm:`);
     else if (named && linesToo) claims.push({ kind: named[1], fragment: named[2] ?? named[3] });
     else if (named) throw new Error(`comprehension-plan: ${file}:${line} — "${c}" names a line of a difference, and a "To confirm:" has none: after " → " it names commits, "${COMMIT} <hash>", parted by ";"`);
-    else throw new Error(`comprehension-plan: ${file}:${line} — "${c}" is no claim: after " → ", a kind (${CLAIM_KINDS.join(', ')}) and a fragment of the line, affects #piece:place or affects #piece "fragment", split-from #piece, or "${COMMIT}" and seven digits of its hash or more, claims parted by ";"`);
+    else throw new Error(`comprehension-plan: ${file}:${line} — "${c}" is no claim: after " → ", a kind (${CLAIM_KINDS.join(', ')}) and a fragment of the line, affects #piece:place, affects #piece "fragment" or affects @screen "fragment" for a journey case, split-from #piece, or "${COMMIT}" and seven digits of its hash or more, claims parted by ";"`);
   }
   return { text: whole.slice(0, arrow), claims, commits, affects, splitFrom };
 }
@@ -2070,9 +2087,20 @@ export function groupEdits(delta: UnitDelta, changes: PlanChange[], piece: PlanP
 }
 
 /** The annotations a decision can name. The approval's ids distinguish several planned calls in one function. */
-function affectedVersions(snapshot: PlanSnapshot, ids: NonNullable<PlanBaseline['ids']>, pieces: PlanPiece[] = []): AffectedWorkVersion[] {
+function affectedVersions(snapshot: PlanSnapshot, ids: NonNullable<PlanBaseline['ids']>, pieces: PlanPiece[] = [], journeyCases: JourneyCase[] = []): AffectedWorkVersion[] {
   const lots = snapshot.units.find((u) => u.kind === 'delivery')?.facets.lots ?? [];
-  return snapshot.units.filter((u) => u.kind === 'piece').flatMap((u) => {
+  const lotNamed = (index: number) => (index < 0 ? null : `${index + 1} · ${lots[index].split(' ')[0]}`);
+  // A journey case is named by its screen. Its test is where the case stands, or for one that went, where the
+  // other cases of its journey do.
+  const cases = (snapshot.units.find((u) => u.kind === 'journey')?.facets.cases ?? []).flatMap((text): AffectedWorkVersion[] => {
+    const read = new RegExp(`^(.*?) · (${KEBAB}) — `).exec(text);
+    if (!read) return [];
+    const at = journeyCases.find((c) => caseLineOf(c) === text);
+    const file = at?.file ?? journeyCases.find((c) => c.journey === read[1])?.file ?? '';
+    const lot = lotNamed(lots.findIndex((l) => new RegExp(`(?:^|\\s)@${read[2]}(?=\\s|$)`).test(l.split(' — ')[0])));
+    return [{ piece: `@${read[2]}`, facet: 'cases', text, file, fn: null, places: [], lot, ...(at ? { line: at.line, column: at.column } : {}) }];
+  });
+  return [...cases, ...snapshot.units.filter((u) => u.kind === 'piece').flatMap((u) => {
     const slug = u.name.slice(1);
     const piece = pieces.find((p) => p.slug === slug);
     const lotIndex = lots.findIndex((l) => slugRefs(l).includes(slug));
@@ -2097,7 +2125,7 @@ function affectedVersions(snapshot: PlanSnapshot, ids: NonNullable<PlanBaseline[
         };
       });
     }));
-  });
+  })];
 }
 
 /** Resolve exact ids or a unique quoted fragment on either side; never guess between same-function annotations. */
@@ -2117,8 +2145,8 @@ function affectedChanges(changes: PlanChange[], before: AffectedWorkVersion[], a
     const affected: AffectedWork[] = [];
     const invalidAffects: string[] = [];
     for (const reference of change.affects) {
-      const ref = new RegExp(`^#(${KEBAB})(?::(${KEBAB})|\\s+"([^"]+)")$`).exec(reference)!;
-      const matches = (v: AffectedWorkVersion) => v.piece === `#${ref[1]}` && (ref[2] ? v.places.includes(ref[2]) : `${v.text} ${v.on ?? ''}`.includes(ref[3]));
+      const ref = new RegExp(`^([#@]${KEBAB})(?::(${KEBAB})|\\s+"([^"]+)")$`).exec(reference)!;
+      const matches = (v: AffectedWorkVersion) => v.piece === ref[1] && (ref[2] ? v.places.includes(ref[2]) : `${v.text} ${v.on ?? ''}`.includes(ref[3]));
       let was = before.filter(matches);
       let now = after.filter(matches);
       if (was.length === 1 && now.length === 0) now = counterpart(was[0], after);
@@ -2223,6 +2251,9 @@ export interface PlanInput {
   todos: PlanTodo[];
   /** The journey tests' `todo` cases, of every feature. A feature these alone name has a spec and no plan yet. */
   journeyCases?: JourneyCase[];
+  /** The written cases of the journeys, each by its journey and its title: what tells a case of an approved
+   *  plan that was written from one that was deleted. */
+  journeyTests?: JourneyTest[];
   /** Every narrative with a canonical story, in any order. `steps` is its story as lines, a step each
    *  (`<function> — <sentence>`): what a plan landing in it is approved against. `stepPlaces` is the function
    *  each step stands in, in the order of `steps`: what puts a built place the approval froze nowhere on its
@@ -2350,9 +2381,11 @@ export function assemblePlans(input: PlanInput): Plan[] {
     // A piece the approved plan holds is still one once its last site is implemented: its section and its lot
     // go on naming it.
     const approvedSlugs = new Set(approvedPieces.map((u) => u.name.slice(1)));
-    // A journey case the approval held and that is no `todo` any more was written.
+    // A journey case the approval held, that is no `todo` any more and that a test of its journey is titled
+    // after, was written. One no test is titled after was deleted, or reworded: a case the plan lost.
     const openCases = journeyCases.map(caseLineOf);
-    const builtCases = implementing ? linesOver(approved!.baseline.units.find((u) => u.kind === 'journey')?.facets.cases ?? [], openCases) : [];
+    const writtenCase = (line: string) => (input.journeyTests ?? []).some((t) => line.startsWith(`${t.journey} · `) && line.endsWith(` — ${t.title}`));
+    const builtCases = implementing ? linesOver(approved!.baseline.units.find((u) => u.kind === 'journey')?.facets.cases ?? [], openCases).filter(writtenCase) : [];
     const known = (slug: string) => bySlug.has(slug) || approvedSlugs.has(slug);
     const pointers = (doc?.pointers ?? []).map((p) => ({ ...p, target: docs.pointed?.(p.repository, p.slug) ?? null }));
     // A section may name a piece planned elsewhere; a lot may not: it delivers what is planned here.
@@ -2448,8 +2481,9 @@ export function assemblePlans(input: PlanInput): Plan[] {
       beforePlan: docs.beforePlan ?? null,
       unknownRefs: doc ? doc.sections.flatMap((s) => [...new Set([...(s.piece === null ? [] : [s.piece]), ...s.slugs])].filter((slug) => !named(slug)).map((slug) => ({ slug, section: s.title, line: s.line }))) : [],
     };
-    const before = approved ? affectedVersions(approved.baseline, approved.baseline.ids ?? {}) : [];
-    const after = affectedVersions(snapshot, {}, pieces);
+    // The approval keeps a journey case by its words alone: where it stands is read from the cases that stand now.
+    const before = approved ? affectedVersions(approved.baseline, approved.baseline.ids ?? {}, [], journeyCases) : [];
+    const after = affectedVersions(snapshot, {}, pieces, journeyCases);
     // Unchanged clauses moved between existing pieces leave the ordinary delta. An explicit explanation
     // may still review that movement; unchanged context alone must not manufacture a plan change.
     for (const section of doc?.sections ?? []) {
@@ -2466,6 +2500,20 @@ export function assemblePlans(input: PlanInput): Plan[] {
       const changes = sectionOf(d.kind, d.name)?.changed ?? [];
       groupEdits(d, changes, d.kind === 'piece' ? bySlug.get(d.name.slice(1)) : undefined, affectedChanges(changes, before, after));
       for (const edit of d.edits) Object.assign(edit, splitOf(edit.change, d.kind, d.name, approved?.baseline ?? null, snapshot));
+    }
+    // The journey cases are the spec's criteria and have no section of `plan.md`: a case added or removed is
+    // explained by a `Changed:` that names it, `affects @screen "fragment"`, in the section of the piece that
+    // answers for it. One that none names fails the check.
+    const cases = result.delta?.find((d) => d.kind === 'journey');
+    if (cases) {
+      const namedIn = new Map<string, string[]>();
+      for (const d of result.delta!) for (const a of d.edits.flatMap((e) => e.affected)) for (const v of [a.before, a.after]) {
+        if (v?.facet === 'cases' && a.status !== 'unchanged') namedIn.set(v.text, [...(namedIn.get(v.text) ?? []), d.name]);
+      }
+      const moved = cases.facets.flatMap((f) => [...f.added, ...f.removed]);
+      cases.unexplained = moved.filter((line) => !namedIn.has(line));
+      cases.reason = cases.unexplained.length ? 'needed' : 'given';
+      cases.explainedIn = [...new Set(moved.flatMap((line) => namedIn.get(line) ?? []))];
     }
     return result;
   });
@@ -2583,7 +2631,8 @@ export function findings(plan: Plan, archive = false): { failures: string[]; inf
   // The approved plan: what differs from it says why, and a "Changed:" stands on a difference.
   const unitOf = unitNameOf;
   for (const d of plan.delta ?? []) {
-    if (d.reason === 'needed') failures.push(`planned: ${d.kind === 'piece' ? d.name : `"${d.name}"`} is not as approved (${plan.approved!.file}: ${d.state === 'new' ? 'new' : d.facets.map((f) => `${f.facet}${f.added.length ? ` +${f.added.length}` : ''}${f.removed.length ? ` −${f.removed.length}` : ''}`).join(', ')}) and its section of ${plan.doc?.file ?? 'plan.md'} holds no "Changed:" — one paragraph saying why, which the reviewer reads before approving again`);
+    if (d.reason === 'needed' && d.kind === 'journey') failures.push(`planned: the journey cases of the spec are not as approved (${plan.approved!.file}: ${d.facets.map((f) => `${f.facet}${f.added.length ? ` +${f.added.length}` : ''}${f.removed.length ? ` −${f.removed.length}` : ''}`).join(', ')}) and no "Changed:" of ${plan.doc?.file ?? 'plan.md'} names each case added or removed — in the section of the piece that answers for it, a paragraph saying why that ends ' → affects @screen "a fragment of its title"':${(d.unexplained ?? []).map((l) => `\n      ${l}`).join('')}`);
+    else if (d.reason === 'needed') failures.push(`planned: ${d.kind === 'piece' ? d.name : `"${d.name}"`} is not as approved (${plan.approved!.file}: ${d.state === 'new' ? 'new' : d.facets.map((f) => `${f.facet}${f.added.length ? ` +${f.added.length}` : ''}${f.removed.length ? ` −${f.removed.length}` : ''}`).join(', ')}) and its section of ${plan.doc?.file ?? 'plan.md'} holds no "Changed:" — one paragraph saying why, which the reviewer reads before approving again`);
   }
   for (const d of plan.delta ?? []) {
     const where = d.kind === 'piece' ? d.name : `"${d.name}"`;

@@ -315,6 +315,14 @@ references assign their corresponding local code or test changes; ordinary claim
 statement and reason edits. A moved annotation can have an explanation even when its clause is
 unchanged. Unchanged context alone does not justify a Changed paragraph.
 
+**A journey case added or removed is named by its screen.** The journey cases are the spec's
+criteria and have no section of `plan.md`: `affects @screen "unique fragment"`, the fragment taken
+from the case's title, names one in the `Changed:` of the piece that answers for it. The case is
+drawn under that paragraph, as added or removed, with its screen and the lot that writes the
+screen's cases; the journey cases' own block says where it is answered. The approval keeps a case by
+its words alone, so one that went opens its journey's test, and nothing once the journey holds no
+case.
+
 **A paragraph names the commits that did what it says**: `commit` and seven digits of the hash
 or more, after the same ` → `: `→ test "a wrapped order"; commit 1a2b3c4d`. A `To confirm:`
 names commits the same way, and no line: what was built the proposed way. The pages list under the paragraph what each
@@ -470,6 +478,10 @@ From then on the check lists every unit that is not as approved, and fails:
   decision that is new or reads differently, while its section holds no `Changed:`;
 - a reproduction whose lines, or a helper's, are not those approved, the same way (§ "A bug");
 - a commit that edited one, and that no `Changed:` of the piece's section names (§ "`plan.md`");
+- a journey case added or removed that no `Changed:` names (`affects @screen "fragment"`,
+  § "`plan.md`"). A case reworded is one removed and one added. Once the approval holds a delivery,
+  a case is written when a test of its journey holds its title: a case deleted, or written under
+  other words, is one the plan lost;
 - a `Changed:` that stands on no difference.
 
 What asks nothing:

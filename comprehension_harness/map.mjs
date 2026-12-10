@@ -595,13 +595,23 @@ function standsOn(p, unit, line) {
   return sites.length ? `   [on ${sites.map((x) => x.on).join(' · ')}]` : '';
 }
 
+/** What a unit that is not as approved still owes, or where it is explained. The journey cases have no section:
+ *  a case added or removed is explained by the `Changed:` that names it. */
+function owes(d) {
+  if (d.kind === 'journey') {
+    return d.reason === 'needed' ? '  — NO "Changed:" names each case added or removed: → affects @screen "a fragment of its title"'
+      : d.explainedIn?.length ? `  — explained under ${d.explainedIn.join(', ')}` : '';
+  }
+  return d.reason === 'needed' ? '  — NO "Changed:" in its section' : '';
+}
+
 /** What differs from the approved plan, a unit at a time: `+` a line the approval did not hold, `−` one it did. */
 function deltaText(p) {
   if (!p.approved) return [p.doc ? `Never approved. On the reviewer's word: ${typed(tool('render.ts'))} --approve ${p.feature}` : 'No plan.md to approve.'];
   const head = `Approved on ${p.approved.approvedOn} at ${p.approved.base.slice(0, 8)} (${p.approved.file})`;
   if (p.delta.length === 0) return [`${head} — as approved`];
   return [`${head} — ${plural(p.delta.length, 'unit')} not as approved`, ...p.delta.flatMap((d) => [
-    `  ${d.state} ${d.kind} ${d.name}${d.reason === 'needed' ? '  — NO "Changed:" in its section' : ''}`,
+    `  ${d.state} ${d.kind} ${d.name}${owes(d)}`,
     ...unitLines(p, d),
   ]), ...(p.moves?.length ? [`  moved between pieces, unchanged — nothing to answer:`, ...p.moves.map((m) => `    ${m.from} → ${m.to} — ${m.facet}: ${m.text}`)] : [])];
 }
@@ -656,7 +666,7 @@ function check(map, feature) {
   if (!p.approved) say(p.doc ? 'never approved' : 'no plan.md');
   else {
     say(`approved on ${p.approved.approvedOn} at ${p.approved.base.slice(0, 8)} — ${p.delta.length ? `${plural(p.delta.length, 'unit')} not as approved` : 'as approved'}`);
-    for (const d of p.delta) say(`  ${d.state} ${d.kind} ${d.name} — ${d.facets.map((f) => `${f.facet}${f.added.length ? ` +${f.added.length}` : ''}${f.removed.length ? ` −${f.removed.length}` : ''}`).join(', ')}${d.reason === 'needed' ? '  — NO "Changed:" in its section' : ''}`);
+    for (const d of p.delta) say(`  ${d.state} ${d.kind} ${d.name} — ${d.facets.map((f) => `${f.facet}${f.added.length ? ` +${f.added.length}` : ''}${f.removed.length ? ` −${f.removed.length}` : ''}`).join(', ')}${owes(d)}`);
   }
   for (const m of p.moves ?? []) say(`  moved, unchanged: ${m.from} → ${m.to} — ${m.facet}: ${m.text}`);
   for (const r of p.relocations ?? []) say(`  relocated, unchanged and still pending: ${r.piece}:${r.place}`, `    from: ${r.before}`, `    to:   ${r.after}`);

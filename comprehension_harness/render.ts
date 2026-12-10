@@ -122,7 +122,7 @@ import { loadPlanDiff, openSource, strip, titles } from './project-stack';
 import { reviewHtml } from './review-answers';
 import { SourceIndex, type SourceSite } from './source-index';
 import type { Declaration, Location, NarrativeTag, PlannedSite, Resolution, SourceReader, Story, StoryFrame, StoryHit, Stripped, SymbolContext, TestTitle } from './stack';
-import { affectedBehavior, approvalRefusal, assemblePlans, type BuiltComment, builtPlaceOf, markOfComment, scanBuiltComments, stripFile, idsToKeep, landingsToFreeze, markOf, namesLine, commentLineOf, commitBlocks, commitsNamed, editItems, filesNamed, glanceItems, IN_PERSON, findings, isOpenTest, isOwnNotice, namesFeature, isStoryOf, lotLeft, names, shared, siteLineOf, unexpected, type CommitBlock, type Crossing, type FrozenChain, type FunctionLines, BESIDE, HELPERS, NOTES, asksNoEdit, changedAway, REPRODUCTIONS, UNPLANNED, chainsToFreeze, fixedChains, isBuiltPlace, placesCrossed, helperLinesOf, reproductionKeyOf, reproductionLineOf, testLineOf, type PieceCommit, overArrivalBudget, overSentenceBudget, parseTag, pieceDocOf, pieceQuestion, planDocOf, reviewItems, waiverQuestion, writeAcceptedAnswers, type PointerTarget, replaceSlugRefs, scanJourneyCases, scanPlannedComments, scanTodos, todosByTier, TIERS, type FeatureDocs, type JourneyCase, type PlanBaseline, type DeltaLine, type PlanChange, type PlanSplit, type PlanFeedback, type PlanLot, type PlanMove, type ReviewItem, type UnitDelta, type Plan, type PlanGroup, type PlanSite, type PlanSection, type PlanPiece, type PlanTodo, type StaticSite, unitNameOf } from './plan';
+import { affectedBehavior, approvalRefusal, assemblePlans, type BuiltComment, builtPlaceOf, markOfComment, scanBuiltComments, stripFile, idsToKeep, landingsToFreeze, markOf, namesLine, commentLineOf, commitBlocks, commitsNamed, editItems, filesNamed, glanceItems, IN_PERSON, findings, isOpenTest, isOwnNotice, namesFeature, isStoryOf, lotLeft, names, shared, siteLineOf, unexpected, type CommitBlock, type Crossing, type FrozenChain, type FunctionLines, BESIDE, HELPERS, NOTES, asksNoEdit, changedAway, REPRODUCTIONS, UNPLANNED, chainsToFreeze, fixedChains, isBuiltPlace, placesCrossed, helperLinesOf, reproductionKeyOf, reproductionLineOf, testLineOf, type PieceCommit, overArrivalBudget, overSentenceBudget, parseTag, pieceDocOf, pieceQuestion, planDocOf, reviewItems, waiverQuestion, writeAcceptedAnswers, type PointerTarget, replaceSlugRefs, scanJourneyCases, scanJourneyTests, scanPlannedComments, scanTodos, todosByTier, TIERS, type FeatureDocs, type JourneyCase, type JourneyTest, type PlanBaseline, type DeltaLine, type PlanChange, type PlanSplit, type PlanFeedback, type PlanLot, type PlanMove, type ReviewItem, type UnitDelta, type Plan, type PlanGroup, type PlanSite, type PlanSection, type PlanPiece, type PlanTodo, type StaticSite, unitNameOf } from './plan';
 import { commitBeforePlan, commitsOfLines, hunkReader, readPieceCommits, textAt, type HunkReader } from './commits';
 import { buildBacklinks, describeEntry, markersFor, unresolvedDeclaredLooking, untracedEntries, type BacklinkIndex, type Marker, type PageEntry, type StepKeys } from './backlinks';
 
@@ -1366,6 +1366,8 @@ export interface PlanSources {
   todos: PlanTodo[];
   /** The `todo` cases of the journey tests: the spec's criteria nobody has written yet. */
   journeyCases: JourneyCase[];
+  /** The written cases of the journey tests: what tells a case that was written from one that was deleted. */
+  journeyTests: JourneyTest[];
 }
 
 /** Read from the working tree: the tracked files and the new ones git does not ignore, so never `node_modules`
@@ -1383,17 +1385,21 @@ export function readPlanSources(): PlanSources {
   const marks: BuiltComment[] = [];
   const todos: PlanTodo[] = [];
   const journeyCases: JourneyCase[] = [];
+  const journeyTests: JourneyTest[] = [];
   for (const f of files) {
     const t = text(f);
     statics.push(...scanPlannedComments(f, t, titles));
     marks.push(...scanBuiltComments(f, t));
-    if (layout.isJourneyTest(f)) journeyCases.push(...scanJourneyCases(f, t, titles));
+    if (layout.isJourneyTest(f)) {
+      journeyCases.push(...scanJourneyCases(f, t, titles));
+      journeyTests.push(...scanJourneyTests(f, t, titles));
+    }
     // A written test counts when its tag names a feature in flight: titles such as `auth#login: …` open the same way.
     if (layout.isTestFile(f)) todos.push(...scanTodos(f, t, titles)
       .filter((todo) => !todo.written || existsSync(join(ROOT, featureFolder(todo.feature))))
       .map((todo) => ({ ...todo, tier: layout.tierOf(f, truths) })));
   }
-  return { statics, marks, todos, journeyCases };
+  return { statics, marks, todos, journeyCases, journeyTests };
 }
 
 /** The test files that hold a reproduction of a plan, each with the command that runs it once (`testCommandOf`):
@@ -1704,6 +1710,7 @@ export function derivePlans(stories: Story[], narratives: Narrative[], index: So
     statics: sources.statics,
     todos,
     journeyCases: sources.journeyCases,
+    journeyTests: sources.journeyTests,
     narratives: narratives.filter((n) => n.canonical).map((n) => ({ title: n.title, tags: n.tags, steps: n.steps.map((step) => `${label(step, index)} — ${step.sentence}`), stepPlaces: n.steps.map((step) => ({ file: step.source.file, fn: step.source.fn })) })),
     // A place of an approved plan is read by its function: what it gained since the approval. So is what a
     // lot changed beside its places.
@@ -2339,7 +2346,8 @@ export function renderPlanPage(plan: Plan, stories: Story[], narratives: Narrati
   // A bug is fixed once every piece under it is built: no place left, and its reproductions tests like others.
   const isFixed = (bug: PlanSection) => fixing(bug).length > 0 && fixing(bug).every((s) => pieceState(s).done);
   const drawnUnits = new Set([...plan.pieces.map((x) => `piece #${x.slug}`), ...[...across, ...bugs.filter((bug) => fixing(bug).length)].map((s) => `decision ${unitNameOf(s)}`)]);
-  const undrawn = (plan.delta ?? []).filter((d) => d.edits.length && !drawnUnits.has(`${d.kind} ${d.name}`));
+  // The journey cases have no section, so no edit of their own: what they gained or lost is drawn with where it is explained.
+  const undrawn = (plan.delta ?? []).filter((d) => (d.edits.length || d.kind === 'journey') && !drawnUnits.has(`${d.kind} ${d.name}`));
   const bugHead = (bug: PlanSection) => `<section class="abug${isFixed(bug) ? ' fixed' : ''}" id="${bug.anchor}"><h3>${isFixed(bug) ? '<span class="mark done">fixed</span>' : '<span class="mark failing">bug</span>'} ${planInline(bug.title, plan)} <small>${srcLink(doc!.file, bug.line, 1, 'plan.md')}</small></h3>${sectionBody(bug)}<p class="also">${isFixed(bug) ? 'Fixed by' : 'To be fixed by'} ${fixing(bug).map(pieceChip).join(' ')}${isFixed(bug) ? ': each is built, and its reproductions pass as tests.' : ''}</p></section>`;
   const byBug = <T>(pieces: PlanPiece[], piece: (s: PlanPiece) => T, head: (bug: PlanSection) => T): T[] => [
     ...pieces.filter((s) => s.bug === null).map(piece),
@@ -2619,19 +2627,25 @@ function unitDeltaHtml(d: UnitDelta, plan: Plan, index: SourceIndex, shown: (lin
   const files = filesOf(piece);
   const items = editItems(d);
   const said = (c: PlanChange) => `<p class="chg"><span class="askmark">changed</span> ${c.what ? `<b>${codeInline(c.what, plan, files, index)}.</b> ` : ''}${codeInline(c.why, plan, files, index)} <small>${srcLink(plan.doc!.file, c.line, 1, 'plan.md')}</small></p>`;
-  const need = d.reason === 'needed' ? `<p class="note red">Not as approved, and its section of plan.md says no <code>Changed:</code> — <code>--check</code> fails on it.</p>` : '';
+  // The journey cases have no section: a case added or removed is explained where a `Changed:` names it.
+  const unitRef = (name: string) => (name.startsWith('#') ? `<a class="slug" href="#piece-${esc(name.slice(1))}">${esc(name)}</a>` : `<a href="#unit-${anchorFor(name)}">${esc(name)}</a>`);
+  const need = d.reason !== 'needed' ? ''
+    : d.kind === 'journey' ? `<p class="note red">A journey case of the spec was added or removed, and no <code>Changed:</code> of plan.md names it (<code>→ affects @screen "a fragment of its title"</code>, in the section of the piece that answers for it) — <code>--check</code> fails on it.</p>`
+    : `<p class="note red">Not as approved, and its section of plan.md says no <code>Changed:</code> — <code>--check</code> fails on it.</p>`;
+  const elsewhere = d.explainedIn?.length ? `<p class="note">Explained, and answered, under ${d.explainedIn.map(unitRef).join(', ')}.</p>` : '';
   const edits = d.edits.map((e, n) => {
     const own = e.lines.filter((l) => !shown(l, true));
     const renderAffected = (a: typeof e.affected[number]) => {
       const v = a.after ?? a.before!;
       const at = v.line ? { file: v.file, line: v.line, column: v.column ?? 1 } : v.fn ? functionPlace(index, v.file, v.fn) : null;
-      const label = `${v.file}${v.fn && v.fn !== '(module)' ? ` · ${v.fn}` : ''}`;
-      const location = at ? srcLink(at.file, at.line, at.column, label) : srcLink(v.file, 1, 1, label);
+      // A journey case stands in no function, and one that went with its journey's last case in no file.
+      const label = v.facet === 'cases' ? `journey case${v.file ? ` · ${v.file}` : ''}` : `${v.file}${v.fn && v.fn !== '(module)' ? ` · ${v.fn}` : ''}`;
+      const location = at ? srcLink(at.file, at.line, at.column, label) : v.file ? srcLink(v.file, 1, 1, label) : esc(label);
       const unchanged = a.before && a.after && affectedBehavior(a.before) === affectedBehavior(a.after);
       const version = (x: typeof a.before) => {
         if (!x) return '<span class="note">Not planned</span>';
         const relocated = a.before && a.after && (a.before.file !== a.after.file || a.before.fn !== a.after.fn);
-        return `${relocated ? `<code>${esc(x.file)}${x.fn ? ` · ${esc(x.fn)}` : ''}</code><br>` : ''}<a class="slug" href="#piece-${esc(x.piece.slice(1))}">${esc(x.piece)}</a> · ${x.lot ? `lot ${esc(x.lot)}` : 'no delivery recorded'}${unchanged ? '' : `<br>${codeInline(affectedBehavior(x), plan, [{ file: x.file, line: x.line ?? 1 }], index)}`}`;
+        return `${relocated ? `<code>${esc(x.file)}${x.fn ? ` · ${esc(x.fn)}` : ''}</code><br>` : ''}${x.piece.startsWith('@') ? `<span class="slug">${esc(x.piece)}</span>` : `<a class="slug" href="#piece-${esc(x.piece.slice(1))}">${esc(x.piece)}</a>`} · ${x.lot ? `lot ${esc(x.lot)}` : 'no delivery recorded'}${unchanged ? '' : `<br>${codeInline(affectedBehavior(x), plan, [{ file: x.file, line: x.line ?? 1 }], index)}`}`;
       };
       return `<div class="affected-item"><p><b>${location}</b> <span class="badge">${esc(a.status)}</span> <code>${esc(a.reference)}</code></p><table><tbody><tr><th scope="row">Approved</th><td>${version(a.before)}</td></tr><tr><th scope="row">Proposed</th><td>${version(a.after)}</td></tr></tbody></table>${unchanged ? `<p class="shared-behavior"><b>Planned behavior unchanged:</b> ${codeInline(affectedBehavior(v), plan, [{ file: v.file, line: v.line ?? 1 }], index)}</p>` : ''}</div>`;
     };
@@ -2660,7 +2674,7 @@ function unitDeltaHtml(d: UnitDelta, plan: Plan, index: SourceIndex, shown: (lin
   const owed = d.edits.length > 1 && unclaimed.some((l) => !asksNoEdit(l.facet));
   const lines = owed ? unclaimed : unclaimed.filter((l) => !shown(l, false));
   const loose = lines.length ? `${owed ? '<p class="note red">Lines no edit names:</p>' : ''}<div class="plines">${deltaLinesHtml(lines, d, plan, index)}</div>` : '';
-  return `${need}${edits}${glances}${loose}`;
+  return `${need}${elsewhere}${edits}${glances}${loose}`;
 }
 
 /** The plan is approved, and the tasks stage has written a delivery the approval does not hold yet. While it does

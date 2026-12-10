@@ -1124,7 +1124,7 @@ describe('the approved plan', () => {
     expect(edit.change.text).not.toContain('affects');
     expect(edit.affected.map((a) => [a.status, a.after?.file])).toEqual([['unchanged', 'src/reader.ts'], ['unchanged', 'tests/x.test.ts']]);
     expect(findings(changed).failures).toEqual([]);
-    for (const bad of ['affects #cut', 'affects #cut:', 'affects src/reader.ts']) {
+    for (const bad of ['affects #cut', 'affects #cut:', 'affects src/reader.ts', 'affects @review-rule', 'affects @review-rule:at-151']) {
       expect(() => now({}, says(MD, `Why. → ${bad}`))).toThrow(/is no claim/);
     }
     expect(() => now({}, says(MD, 'Why. → affects #cut:at-151; affects #cut:at-151'))).toThrow(/named twice/);
@@ -1933,9 +1933,53 @@ describe('a plan being implemented', () => {
     const theCase = { feature: 'demo', journey: 'Change the rule', screen: 'review-rule', title: 'the row reads 2', file: 'tests/e2e/journeys/a.journey.spec.ts', line: 9, column: 5 };
     const md = MD.replace('#cut — first', '#cut @review-rule — first');
     const approved: PlanBaseline = { ...BASELINE, ...approvalOf(assemble({ ...planned, journeyCases: [theCase], docs: docs(md, null) })[0]) };
-    const plan = assemble({ ...built, docs: (feature) => ({ ...docs(md, null)(feature), approved: { file: 'x', baseline: approved }, commits: { list: [commit('1111111122', ['cut'])], baseKnown: true, history: [] } }) })[0];
+    const delivering = (input: Partial<PlanInput>, text = md) => assemble({ ...built, ...input, docs: (feature) => ({ ...docs(text, null)(feature), approved: { file: 'x', baseline: approved }, commits: { list: [commit('1111111122', ['cut'])], baseKnown: true, history: [] } }) })[0];
+    // Written: a test of its journey is titled after it.
+    const plan = delivering({ journeyTests: [{ journey: 'Change the rule', title: 'the row reads 2' }] });
     expect(plan.builtCases).toEqual(['Change the rule · review-rule — the row reads 2']);
     expect(plan.delta).toEqual([]);
+    // Deleted, or written under other words: no test of its journey holds its title, and the plan lost a case.
+    for (const journeyTests of [[], [{ journey: 'Change the rule', title: 'the row reads two' }], [{ journey: 'Another', title: 'the row reads 2' }]]) {
+      const lost = delivering({ journeyTests });
+      expect(lost.builtCases).toEqual([]);
+      expect(lost.delta!.map((d) => [d.kind, d.reason, d.unexplained])).toEqual([['journey', 'needed', ['Change the rule · review-rule — the row reads 2']]]);
+    }
+  });
+
+  it('asks, for a journey case added or removed, a Changed: that names it by its screen', () => {
+    const theCase = { feature: 'demo', journey: 'Change the rule', screen: 'review-rule', title: 'the row reads 2', file: 'tests/e2e/journeys/a.journey.spec.ts', line: 9, column: 5 };
+    const other = { ...theCase, title: 'the row is last', line: 14 };
+    const md = MD.replace('#cut — first', '#cut @review-rule — first');
+    const approved: PlanBaseline = { ...BASELINE, ...approvalOf(assemble({ ...planned, journeyCases: [theCase], docs: docs(md, null) })[0]) };
+    const read = (journeyCases: typeof theCase[], text = md) => assemble({ ...planned, journeyCases, docs: (feature) => ({ ...docs(text, null)(feature), approved: { file: 'specs/features/demo/plan.approved.json', baseline: approved } }) })[0];
+    const says = (claims: string) => md.replace('The reader cuts.\n', `The reader cuts.\n\nChanged: **The cases of the screen change.** A test of the reader holds the row. → ${claims}\n`);
+    const journey = (plan: ReturnType<typeof read>) => plan.delta!.find((d) => d.kind === 'journey')!;
+
+    // Removed, and nothing said: the journey cases have no section, so the check says where the paragraph goes.
+    const silent = read([]);
+    expect(journey(silent)).toMatchObject({ state: 'gone', reason: 'needed', unexplained: ['Change the rule · review-rule — the row reads 2'] });
+    expect(findings(silent).failures).toEqual([expect.stringMatching(/^planned: the journey cases of the spec are not as approved .*affects @screen "a fragment of its title"':\n {6}Change the rule · review-rule — the row reads 2$/s)]);
+
+    // Named by a paragraph of the piece that answers for it: drawn under that paragraph, as removed.
+    const said = read([], says('affects @review-rule "the row reads"'));
+    expect(journey(said)).toMatchObject({ reason: 'given', explainedIn: ['#cut'], unexplained: [] });
+    expect(said.delta!.find((d) => d.name === '#cut')!.edits[0].affected).toEqual([
+      { reference: '@review-rule "the row reads"', status: 'removed', after: null, before: { piece: '@review-rule', facet: 'cases', text: 'Change the rule · review-rule — the row reads 2', file: '', fn: null, places: [], lot: '1 · a' } },
+    ]);
+    expect(findings(said).failures).toEqual([]);
+
+    // Added beside the one approved: the paragraph names the new case alone, which is found where it stands.
+    const added = read([theCase, other], says('affects @review-rule "is last"'));
+    expect(journey(added)).toMatchObject({ state: 'changed', reason: 'given', explainedIn: ['#cut'] });
+    expect(added.delta!.find((d) => d.name === '#cut')!.edits[0].affected).toMatchObject([{ status: 'added', before: null, after: { file: 'tests/e2e/journeys/a.journey.spec.ts', line: 14, lot: '1 · a' } }]);
+    expect(findings(read([theCase, other])).failures).toEqual([expect.stringContaining('Change the rule · review-rule — the row is last')]);
+
+    // A case that stands as approved is context, and explains nothing; one of two that moved leaves the other owed.
+    expect(journey(read([other], says('affects @review-rule "the row reads"')))).toMatchObject({ reason: 'needed', unexplained: ['Change the rule · review-rule — the row is last'] });
+    // A case that went is opened at its journey's test while another case of the journey stands there.
+    expect(read([other], says('affects @review-rule "the row reads"')).delta!.find((d) => d.name === '#cut')!.edits[0].affected[0].before).toMatchObject({ file: 'tests/e2e/journeys/a.journey.spec.ts' });
+    expect(findings(read([theCase], says('affects @review-rule "the row reads"'))).failures).toEqual([expect.stringContaining('is as approved')]);
+    expect(findings(read([], says('affects @no-such-screen "the row reads"'))).failures).toEqual(expect.arrayContaining([expect.stringContaining('names no approved or proposed annotation')]));
   });
 });
 
