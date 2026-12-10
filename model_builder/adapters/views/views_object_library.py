@@ -56,5 +56,9 @@ def file_size_label(size_bytes: int) -> str:
 def add_object_library_entry(request):
     built("object-library-picking#add-from-library:view")
     repository = SessionWorkspaceRepository(request.session).active_repository()
-    output = add_library_entry(repository, input_catalog, request.POST["entry_name"])
-    return HtmxPresenter(request, output.model_web).present_created_object(output)
+    try:
+        output = add_library_entry(repository, input_catalog, request.POST["entry_name"])
+    except PayloadSizeLimitExceeded as error:
+        return render_exception_modal(request, error, status=413, preserve_panels=True)
+    recompute = bool(request.POST.get("recomputation", False))
+    return HtmxPresenter(request, output.model_web).present_created_object(output, recompute=recompute)

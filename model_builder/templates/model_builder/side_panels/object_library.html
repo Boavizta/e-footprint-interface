@@ -44,7 +44,7 @@ The Object library panel. Every entry is rendered when the panel opens: the name
                     <summary><b>{{ entry.name }}</b> <small class="text-muted">· {{ entry.class_label }}</small></summary>
                     {% built "object-library-picking#add-from-library:button" %}
                     <button type="button" class="btn btn-primary rounded-pill w-100 mt-3"
-                            hx-post="{% url 'add-object-library-entry' %}" hx-vals='{"entry_name": "{{ entry.name|escapejs }}"}'
+                            hx-post="{% url 'add-object-library-entry' %}" hx-vals='js:{entry_name: "{{ entry.name|escapejs }}", ...recomputationVals()}'
                             hx-target="{% if kind.id == 'servers' %}#server-list{% else %}#edge-devices-list{% endif %}"
                             hx-swap="beforeend" hx-disabled-elt="this">Add to model</button>
                     <table class="table table-sm small mt-3 mb-1"><tbody>
