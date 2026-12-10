@@ -1,0 +1,437 @@
+{
+  "feature": "object-library-picking",
+  "base": "d3268fa6d3e7a15bf2c26da8cefe293265c9bfaa",
+  "approvedOn": "2026-12-10",
+  "units": [
+    {
+      "kind": "piece",
+      "name": "#file-kinds-kept-apart",
+      "facets": {
+        "statement": [
+          "Open a file refuses a document without System, saying it loads in Object library; the library load words e-footprint's NotALibraryError as a file that opens with Open a file."
+        ],
+        "reason": [
+          "Today a library file in Open a file fails with the generic invalid-file message, on a bare KeyError. The refusal sits in the import, which every path that opens a model's document crosses, +Add's import included. The library load checks no key itself: e-footprint refuses a comparison file and a model's file without library, in messages naming Python calls."
+        ],
+        "sites": [
+          "changed model_builder/adapters/views/views.py in upload_json — A FileKindError shows its own message alone, without the invalid-file preamble.",
+          "changed model_builder/application/use_cases/object_library.py in load_library_file — load_object_library's NotALibraryError, of a comparison file or a model's file carrying no library, is raised again as FileKindError: the file opens with Open a file.",
+          "changed model_builder/domain/services/system_import_service.py in SystemImportService.import_system — A document without System raises FileKindError, which says a library file loads in Object library."
+        ],
+        "comments": [
+          "changes model_builder/domain/exceptions.py — FileKindError, a ValueError, carries the message that names where the refused file belongs."
+        ],
+        "tests": [
+          "unit tests/integration/test_object_library.py — Open a file refuses a library file, the library load a comparison or library-less model's file, each naming its place [file-kinds-kept-apart]"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#slot-metadata-keys",
+      "facets": {
+        "kind": [
+          "refactoring"
+        ],
+        "statement": [
+          "SLOT_METADATA_KEYS names once the keys a slot's document carries beside the model; the import, the System re-id and the restore of a comparison file copy them from it."
+        ],
+        "reason": [
+          "Four places spell interface_config and efootprint_interface_version by hand. The library adds two keys: four more edits, and a key forgotten in one is lost in silence. #library-in-model-file depends on it. Each repository's own handling of interface_config stays as it is."
+        ],
+        "sites": [
+          "changed model_builder/adapters/repositories/workspace_base.py in with_fresh_system_id — Every key of SLOT_METADATA_KEYS crosses the re-mint.",
+          "changed model_builder/adapters/views/views_workspace.py in _restore_workspace — The first model's recovery copy takes every key of SLOT_METADATA_KEYS.",
+          "changed model_builder/domain/services/system_import_service.py in SystemImportService._object_ids_in_system_data — The keys passed over are SLOT_METADATA_KEYS, the version, Sources and the calculation graph.",
+          "changed model_builder/domain/services/system_import_service.py in SystemImportService._preserve_interface_metadata — Every key of SLOT_METADATA_KEYS is copied."
+        ],
+        "comments": [
+          "changes model_builder/domain/services/system_import_service.py — SLOT_METADATA_KEYS names once the keys a slot's document carries beside the model: interface_config and efootprint_interface_version."
+        ],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#library-slot-store",
+      "facets": {
+        "statement": [
+          "A model's library is two keys of its slot's stored document, object_library and object_library_file_name. The repository holds them with the payload, keeps them on every save, and replaces them alone."
+        ],
+        "reason": [
+          "Kept with the model, the library shares its expiry, its recovery copy, its clearing and the slot's size, so the shared budget counts it with nothing added. A load is written as settings are, by rewriting the held keys of both stored payloads without hydrating the model. The in-memory repository follows, for the integration tests.",
+          "The library is kept in its model's stored document, written again with each save of the model."
+        ],
+        "sites": [
+          "changed model_builder/adapters/repositories/in_memory_system_repository.py in InMemorySystemRepository.save_data — The library keys of the data already held, or of a library set, are added: the model's JSON lacks them.",
+          "changed model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.get_system_data_with_source — The payload's two library keys are kept in memory for the next save, as interface_config is.",
+          "changed model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.save_interface_config — Renamed save_slot_metadata, its callers with it, it writes every held slot key, the library's two with interface_config, into both stored payloads.",
+          "added model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.object_library — Gives the held pair (object_library_file_name, object_library), read with the payload as interface_config is.",
+          "added model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.object_library — Sets the file name and library document the next save writes, None for no library.",
+          "changed model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.save_data — The kept library keys are added to both payloads: the model's JSON lacks them, as it lacks interface_config."
+        ],
+        "comments": [
+          "changes model_builder/adapters/repositories/in_memory_system_repository.py — object_library and its setter hold the library as SessionSystemRepository does.",
+          "changes model_builder/domain/interfaces/system_repository.py — The port gains an object_library property, the slot's library file name and document or None, and its setter."
+        ],
+        "tests": [
+          "unit tests/integration/test_object_library.py — an edit of the model keeps its library in the Redis and Postgres payloads"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#library-panel",
+      "facets": {
+        "statement": [
+          "Modeling actions gains Object library, a side panel: the library's file, a name filter, then servers and edge devices by name, each kind counted, each entry unfolding to its values."
+        ],
+        "reason": [
+          "An entry's values are read from a copy that make gives, the library's only way to them. All entries are rendered when the panel opens, so the filter and the unfolding run in the browser with no request: a library is a team's reference hardware, a few entries. Refused: a request for each unfolded entry."
+        ],
+        "sites": [
+          "added model_builder/adapters/presenters/object_library_presenter.py in library_panel_context — Gives the file name, then servers and edge devices, each kind counted, entries by name with their values, parts and sources.",
+          "added model_builder/adapters/views/views_object_library.py in open_object_library_panel — Renders the side panel from `library_panel_context` of the active slot's `SessionSystemRepository.object_library`, at object-library/.",
+          "changed model_builder/templates/model_builder/side_panels/object_library.html in (template) — Draws the file name with Load another file, the name filter, then each kind with its count and each entry as a details element.",
+          "changed model_builder/templates/model_builder/upload_download_reboot_model_tooltips.html in (template) — Modeling actions gains Object library after Open a file, whose `open_object_library_panel` opens in the side panel.",
+          "changed theme/templates/base.html in (template) — The page loads object_library.js with its standalone scripts."
+        ],
+        "comments": [
+          "changes theme/static/scripts/object_library.js — A delegated input listener hides the entries whose name lacks the filter's text and counts each kind's entries left."
+        ],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#library-download",
+      "facets": {
+        "statement": [
+          "Download offers the active model's library when it has one, beside this model and all models, under its stored file name; the menu follows each switch and load."
+        ],
+        "reason": [
+          "The export control already turns from a link into a dropdown with a second model; a library is the other reason. switch_model sends it out of band with the shared chrome; open, reset and a model's addition render the whole page. A swapped menu is always a dropdown, so no tooltip bound at page load is lost."
+        ],
+        "sites": [
+          "changed model_builder/adapters/views/views_object_library.py in load_object_library_file — The download menu, now offering the library, is rendered out of band with the panel.",
+          "changed model_builder/adapters/views/views_workspace.py in switch_model — The download menu of the now-active model joins the out-of-band chrome.",
+          "added model_builder/adapters/views/views.py in download_object_library — Answers the requested slot's library document as an attachment under its stored file name, at download-object-library/.",
+          "changed model_builder/templates/model_builder/components/download_menu.html in (template) — Holds the export control, a dropdown once there are two models or a library, whose This modeling's library links `download_object_library`.",
+          "changed model_builder/templates/model_builder/upload_download_reboot_model_tooltips.html in (template) — The export control is drawn by download_menu.html, which out-of-band swaps replace."
+        ],
+        "comments": [],
+        "tests": [],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#load-library-file",
+      "facets": {
+        "statement": [
+          "Load another file posts a library file or a model's file; the library it holds replaces the slot's, stored as object_library_to_json writes it, and the panel is rendered again."
+        ],
+        "reason": [
+          "Written again, the library is at the current e-footprint version, so no read upgrades it. load_object_library reads both kinds of file; a model's file only changes the name. A file that would take the workspace past the budget fails the repository's own check before any write, and its modal gives the file's size and the budget."
+        ],
+        "sites": [
+          "added model_builder/adapters/views/views_object_library.py in load_object_library_file — Passes the posted file's name and JSON to `load_library_file`, then renders the panel again, at load-object-library/.",
+          "changed model_builder/adapters/views/views_object_library.py in load_object_library_file — PayloadSizeLimitExceeded shows a modal giving the file's size and the budget.",
+          "added model_builder/application/use_cases/object_library.py in load_library_file — The document is read by load_object_library; object_library_to_json of it, with file_name, is set as `SessionSystemRepository.object_library` and written by save_slot_metadata.",
+          "changed model_builder/application/use_cases/object_library.py in load_library_file — A model's file gives its library the name `model_file_library_name` makes of the file's.",
+          "added model_builder/application/use_cases/object_library.py in model_file_library_name — The file's name gains -library before .json: alice-model.json gives alice-model-library.json.",
+          "changed model_builder/templates/model_builder/side_panels/object_library.html in (template) — The file input, shown alone with no library and behind Load another file otherwise, posts the chosen file to `load_object_library_file`, which swaps the panel."
+        ],
+        "comments": [],
+        "tests": [
+          "unit tests/integration/test_object_library.py — a model's file loads the library it carries, named after the file",
+          "unit tests/integration/test_object_library.py — a library file beyond the session budget is refused with its size and the budget, the library unchanged [library-within-budget]"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#add-from-library",
+      "facets": {
+        "statement": [
+          "Add to model posts the entry's name; the library's copy joins the model with its storage or components, drawn as a created object, and the panel stays open."
+        ],
+        "reason": [
+          "The created-object response already draws the card, switches Edge modeling on for a first edge device and refreshes the storage status. The button targets the server or edge device list, as the add forms do, so the side panel is not replaced. Refused: CreateObjectUseCase, whose hooks build an object from posted values."
+        ],
+        "sites": [
+          "added model_builder/adapters/views/views_object_library.py in add_object_library_entry — Gives the posted entry name to `add_library_entry` and answers with HtmxPresenter's created-object response, at add-object-library-entry/.",
+          "added model_builder/application/use_cases/object_library.py in add_library_entry — ObjectLibrary.make gives a copy, which joins the model with its parts and is persisted as a created object is.",
+          "changed model_builder/templates/model_builder/side_panels/object_library.html in (template) — Each entry's Add to model posts its name to `add_object_library_entry`, targeting the server or edge device list."
+        ],
+        "comments": [],
+        "tests": [
+          "unit tests/integration/test_object_library.py — `add_object_library_entry` adds a library edge device to the model with its components, under fresh ids"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "piece",
+      "name": "#library-in-model-file",
+      "facets": {
+        "statement": [
+          "A downloaded model carries its library under object_library and object_library_file_name, and opening the file restores both. Duplication, System re-id and comparison files carry them through SLOT_METADATA_KEYS."
+        ],
+        "reason": [
+          "A comparison file is an envelope of complete model documents, so each model's library travels in its own. The document is stored as object_library_to_json writes it, so load_object_library reads it from a downloaded file. A file without the keys has no library: no upgrade handler. Reset, an example and Start with AI begin with none.",
+          "A model's file holds its library inside the model's document, under object_library, with its file name beside it, and a duplicate keeps its model's library. e-footprint writes and reads its files the same way: its spec of object-library-picking moves the workspace file's library from beside the models into each model's document, before the next release."
+        ],
+        "sites": [
+          "changed model_builder/adapters/views/views.py in _single_model_document — The slot's library, when it has one, is written under object_library and object_library_file_name.",
+          "changed model_builder/adapters/views/views.py in upload_json — The opened file's library, or none, is set as `SessionSystemRepository.object_library`, named by its object_library_file_name, else `model_file_library_name` of the file."
+        ],
+        "comments": [
+          "changes model_builder/domain/services/system_import_service.py — object_library and object_library_file_name join SLOT_METADATA_KEYS."
+        ],
+        "tests": [
+          "unit tests/integration/test_object_library.py — a downloaded model carries its library, and opening that file brings back the model and the library [travels-with-the-model]"
+        ],
+        "reproductions": [],
+        "helpers": [],
+        "question": [],
+        "notes": []
+      }
+    },
+    {
+      "kind": "journey",
+      "name": "Journey cases",
+      "facets": {
+        "cases": [
+          "Add a server from the team's library · library — With no library loaded, the panel says so and offers to load a file",
+          "Add a server from the team's library · library — Loading another library file leaves only its entries in the panel",
+          "Add a server from the team's library · library — Typing in the filter leaves only the entries whose name matches, with their kinds' counts",
+          "Add a server from the team's library · library-entry — An unfolded edge device shows its components",
+          "Add a server from the team's library · server-added — A server added from the library is on the canvas under its entry's name",
+          "Add a server from the team's library · server-added — An entry added twice gives two servers on the canvas",
+          "Add a server from the team's library · server-added — Adding an edge device switches Edge modeling on and shows its card"
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "name": "The user bootstraps a modeling from a description",
+      "facets": {
+        "steps": [
+          "start_ai_bootstrap#2 — The active slot **restarts from an empty modeling**, loaded by `load_system_into_session` like any other, its interface settings dropped. The other slot keeps its own.",
+          "start_ai_bootstrap#3 — The builder comes back with **the description panel open and empty on Web only**, marked so that the browser's Edge modeling toggle, when on, selects Web + edge once, and no example picker.",
+          "generate_ai_bootstrap#2 — A generation **never overwrites work**: it goes on only while `is_empty_model` still reads the active slot's saved modeling as empty, and with a description to send and the scope it is asked in.",
+          "generate#1 — The first request carries the scope's `system_prompt` and the description to the provider.",
+          "_build_answer — The answer is read as JSON and **held to the schema of its scope** by `validate_tolerating_extras`: a noisy key with one matching field is renamed; remaining unknown fields are dropped. The summary lists both changes. Other schema errors refuse the answer.",
+          "build_system#1 — **One period for people and devices**: deployments run to their end date, else the web year's end, keeping at most the editor's 10 years, those nearest the web year. Web usage runs from the earliest start after those cuts, or its own, no earlier than 2018-01-03, until the last device retires, within 10 years.",
+          "build_system#2 — A fresh library system is built **in dependency order**: servers and external APIs, the jobs that run on them, the journeys made of those jobs, the usage patterns. Each name the answer gives a catalog is snapped to an entry the library knows, and each snap kept as a `Resolution`.",
+          "generate_ai_bootstrap#3 — The graph is serialized without its computed state and **prepared as any imported modeling is**, by `prepare_system_for_session`: upgraded, recomputed, its id kept distinct from the other slot's.",
+          "generate_ai_bootstrap#4 — `SystemValidationService` says whether the modeling **is complete enough to compute**. An incomplete one is refused, and nothing is saved.",
+          "generate_ai_bootstrap#5 — `ModelWeb` **saves the modeling once**, through the normal persistence boundary. Until this line the slot still held the empty one.",
+          "generate_ai_bootstrap#6 — The generation's cost and impact are estimated by `estimate_call` **after the save**. A failed estimate leaves the modeling saved.",
+          "generate_ai_bootstrap#7 — The response alone carries the description, the scope and the summary panel, whose checklist follows the scope: **nothing of the generation is stored**, in the session or in the saved modeling."
+        ]
+      }
+    }
+  ],
+  "landings": {
+    "file-kinds-kept-apart": [
+      {
+        "line": "changed model_builder/domain/services/system_import_service.py in SystemImportService.import_system — A document without System raises FileKindError, which says a library file loads in Object library.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "start_ai_bootstrap#2",
+              "sentence": "The active slot **restarts from an empty modeling**, loaded by `load_system_into_session` like any other, its interface settings dropped. The other slot keeps its own.",
+              "how": "after"
+            }
+          }
+        ]
+      }
+    ],
+    "slot-metadata-keys": [
+      {
+        "line": "changed model_builder/domain/services/system_import_service.py in SystemImportService._object_ids_in_system_data — The keys passed over are SLOT_METADATA_KEYS, the version, Sources and the calculation graph.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "start_ai_bootstrap#2",
+              "sentence": "The active slot **restarts from an empty modeling**, loaded by `load_system_into_session` like any other, its interface settings dropped. The other slot keeps its own.",
+              "how": "after"
+            }
+          }
+        ]
+      },
+      {
+        "line": "changed model_builder/domain/services/system_import_service.py in SystemImportService._preserve_interface_metadata — Every key of SLOT_METADATA_KEYS is copied.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "start_ai_bootstrap#2",
+              "sentence": "The active slot **restarts from an empty modeling**, loaded by `load_system_into_session` like any other, its interface settings dropped. The other slot keeps its own.",
+              "how": "after"
+            }
+          }
+        ]
+      }
+    ],
+    "library-slot-store": [
+      {
+        "line": "changed model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.get_system_data_with_source — The payload's two library keys are kept in memory for the next save, as interface_config is.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "start_ai_bootstrap#3",
+              "sentence": "The builder comes back with **the description panel open and empty on Web only**, marked so that the browser's Edge modeling toggle, when on, selects Web + edge once, and no example picker.",
+              "how": "after"
+            }
+          }
+        ]
+      },
+      {
+        "line": "changed model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.save_data — The kept library keys are added to both payloads: the model's JSON lacks them, as it lacks interface_config.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "start_ai_bootstrap#2",
+              "sentence": "The active slot **restarts from an empty modeling**, loaded by `load_system_into_session` like any other, its interface settings dropped. The other slot keeps its own.",
+              "how": "after"
+            }
+          }
+        ]
+      }
+    ],
+    "library-panel": [
+      {
+        "line": "changed model_builder/templates/model_builder/upload_download_reboot_model_tooltips.html in (template) — Modeling actions gains Object library after Open a file, whose `open_object_library_panel` opens in the side panel.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "start_ai_bootstrap#3",
+              "sentence": "The builder comes back with **the description panel open and empty on Web only**, marked so that the browser's Edge modeling toggle, when on, selects Web + edge once, and no example picker.",
+              "how": "after"
+            }
+          }
+        ]
+      },
+      {
+        "line": "changed theme/templates/base.html in (template) — The page loads object_library.js with its standalone scripts.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "generate_ai_bootstrap#7",
+              "sentence": "The response alone carries the description, the scope and the summary panel, whose checklist follows the scope: **nothing of the generation is stored**, in the session or in the saved modeling.",
+              "how": "after"
+            }
+          }
+        ]
+      }
+    ],
+    "library-download": [
+      {
+        "line": "changed model_builder/templates/model_builder/upload_download_reboot_model_tooltips.html in (template) — The export control is drawn by download_menu.html, which out-of-band swaps replace.",
+        "crossedBy": [
+          {
+            "narrative": "The user bootstraps a modeling from a description",
+            "step": {
+              "label": "start_ai_bootstrap#3",
+              "sentence": "The builder comes back with **the description panel open and empty on Web only**, marked so that the browser's Edge modeling toggle, when on, selects Web + edge once, and no example picker.",
+              "how": "after"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "ids": {
+    "file-kinds-kept-apart": {
+      "open-message": "changed model_builder/adapters/views/views.py in upload_json — A FileKindError shows its own message alone, without the invalid-file preamble.",
+      "refuse-model-file": "changed model_builder/application/use_cases/object_library.py in load_library_file — load_object_library's NotALibraryError, of a comparison file or a model's file carrying no library, is raised again as FileKindError: the file opens with Open a file.",
+      "refuse-library-file": "changed model_builder/domain/services/system_import_service.py in SystemImportService.import_system — A document without System raises FileKindError, which says a library file loads in Object library.",
+      "error-class": "changes model_builder/domain/exceptions.py — FileKindError, a ValueError, carries the message that names where the refused file belongs."
+    },
+    "slot-metadata-keys": {
+      "re-id": "changed model_builder/adapters/repositories/workspace_base.py in with_fresh_system_id — Every key of SLOT_METADATA_KEYS crosses the re-mint.",
+      "first-recovery": "changed model_builder/adapters/views/views_workspace.py in _restore_workspace — The first model's recovery copy takes every key of SLOT_METADATA_KEYS.",
+      "object-ids": "changed model_builder/domain/services/system_import_service.py in SystemImportService._object_ids_in_system_data — The keys passed over are SLOT_METADATA_KEYS, the version, Sources and the calculation graph.",
+      "preserve": "changed model_builder/domain/services/system_import_service.py in SystemImportService._preserve_interface_metadata — Every key of SLOT_METADATA_KEYS is copied.",
+      "keys": "changes model_builder/domain/services/system_import_service.py — SLOT_METADATA_KEYS names once the keys a slot's document carries beside the model: interface_config and efootprint_interface_version."
+    },
+    "library-slot-store": {
+      "keep-in-memory": "changed model_builder/adapters/repositories/in_memory_system_repository.py in InMemorySystemRepository.save_data — The library keys of the data already held, or of a library set, are added: the model's JSON lacks them.",
+      "adopt": "changed model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.get_system_data_with_source — The payload's two library keys are kept in memory for the next save, as interface_config is.",
+      "shared-patch": "changed model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.save_interface_config — Renamed save_slot_metadata, its callers with it, it writes every held slot key, the library's two with interface_config, into both stored payloads.",
+      "read": "added model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.object_library — Gives the held pair (object_library_file_name, object_library), read with the payload as interface_config is.",
+      "set": "added model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.object_library — Sets the file name and library document the next save writes, None for no library.",
+      "keep": "changed model_builder/adapters/repositories/session_system_repository.py in SessionSystemRepository.save_data — The kept library keys are added to both payloads: the model's JSON lacks them, as it lacks interface_config.",
+      "in-memory": "changes model_builder/adapters/repositories/in_memory_system_repository.py — object_library and its setter hold the library as SessionSystemRepository does.",
+      "port": "changes model_builder/domain/interfaces/system_repository.py — The port gains an object_library property, the slot's library file name and document or None, and its setter."
+    },
+    "library-panel": {
+      "context": "added model_builder/adapters/presenters/object_library_presenter.py in library_panel_context — Gives the file name, then servers and edge devices, each kind counted, entries by name with their values, parts and sources.",
+      "open": "added model_builder/adapters/views/views_object_library.py in open_object_library_panel — Renders the side panel from `library_panel_context` of the active slot's `SessionSystemRepository.object_library`, at object-library/.",
+      "panel": "changed model_builder/templates/model_builder/side_panels/object_library.html in (template) — Draws the file name with Load another file, the name filter, then each kind with its count and each entry as a details element.",
+      "menu-entry": "changed model_builder/templates/model_builder/upload_download_reboot_model_tooltips.html in (template) — Modeling actions gains Object library after Open a file, whose `open_object_library_panel` opens in the side panel.",
+      "script-tag": "changed theme/templates/base.html in (template) — The page loads object_library.js with its standalone scripts.",
+      "filter": "changes theme/static/scripts/object_library.js — A delegated input listener hides the entries whose name lacks the filter's text and counts each kind's entries left."
+    },
+    "library-download": {
+      "after-load": "changed model_builder/adapters/views/views_object_library.py in load_object_library_file — The download menu, now offering the library, is rendered out of band with the panel.",
+      "switch": "changed model_builder/adapters/views/views_workspace.py in switch_model — The download menu of the now-active model joins the out-of-band chrome.",
+      "download": "added model_builder/adapters/views/views.py in download_object_library — Answers the requested slot's library document as an attachment under its stored file name, at download-object-library/.",
+      "menu": "changed model_builder/templates/model_builder/components/download_menu.html in (template) — Holds the export control, a dropdown once there are two models or a library, whose This modeling's library links `download_object_library`.",
+      "include": "changed model_builder/templates/model_builder/upload_download_reboot_model_tooltips.html in (template) — The export control is drawn by download_menu.html, which out-of-band swaps replace."
+    },
+    "load-library-file": {
+      "view": "added model_builder/adapters/views/views_object_library.py in load_object_library_file — Passes the posted file's name and JSON to `load_library_file`, then renders the panel again, at load-object-library/.",
+      "too-large": "changed model_builder/adapters/views/views_object_library.py in load_object_library_file — PayloadSizeLimitExceeded shows a modal giving the file's size and the budget.",
+      "load": "added model_builder/application/use_cases/object_library.py in load_library_file — The document is read by load_object_library; object_library_to_json of it, with file_name, is set as `SessionSystemRepository.object_library` and written by save_slot_metadata.",
+      "model-file-name": "changed model_builder/application/use_cases/object_library.py in load_library_file — A model's file gives its library the name `model_file_library_name` makes of the file's.",
+      "name": "added model_builder/application/use_cases/object_library.py in model_file_library_name — The file's name gains -library before .json: alice-model.json gives alice-model-library.json.",
+      "form": "changed model_builder/templates/model_builder/side_panels/object_library.html in (template) — The file input, shown alone with no library and behind Load another file otherwise, posts the chosen file to `load_object_library_file`, which swaps the panel."
+    },
+    "add-from-library": {
+      "view": "added model_builder/adapters/views/views_object_library.py in add_object_library_entry — Gives the posted entry name to `add_library_entry` and answers with HtmxPresenter's created-object response, at add-object-library-entry/.",
+      "add": "added model_builder/application/use_cases/object_library.py in add_library_entry — ObjectLibrary.make gives a copy, which joins the model with its parts and is persisted as a created object is.",
+      "button": "changed model_builder/templates/model_builder/side_panels/object_library.html in (template) — Each entry's Add to model posts its name to `add_object_library_entry`, targeting the server or edge device list."
+    },
+    "library-in-model-file": {
+      "download": "changed model_builder/adapters/views/views.py in _single_model_document — The slot's library, when it has one, is written under object_library and object_library_file_name.",
+      "open": "changed model_builder/adapters/views/views.py in upload_json — The opened file's library, or none, is set as `SessionSystemRepository.object_library`, named by its object_library_file_name, else `model_file_library_name` of the file.",
+      "keys": "changes model_builder/domain/services/system_import_service.py — object_library and object_library_file_name join SLOT_METADATA_KEYS."
+    }
+  }
+}
