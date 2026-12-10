@@ -14,7 +14,7 @@ from the reason the library exists, reusing one's own infrastructure across mode
 ## Why parked
 
 Loading and picking are one interaction on forms that exist. Managing adds a screen of its own where the user acts
-on a second state beside the model: add from the canvas, edit, delete, download the library alone. It ships after
+on a second state beside the model: add from the canvas, edit, delete. It ships after
 the core, and starts from it.
 
 ## Constraints and questions
