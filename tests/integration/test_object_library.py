@@ -128,6 +128,11 @@ def test_a_model_file_loads_the_library_it_carries(client, minimal_system_data):
     file_name, document = SessionWorkspaceRepository(client.session).active_repository().object_library
     assert (file_name, list(document["Server"].values())[0]["name"]) == ("alice-model-library.json", "Alice server")
 
+    interface_file = _library_file("alice.e-f.json", "Alice server", model_data=minimal_system_data)
+    client.post("/model_builder/load-object-library/", {"object-library-input": interface_file})
+    file_name, _ = SessionWorkspaceRepository(client.session).active_repository().object_library
+    assert file_name == "alice-library.e-f.json"
+
 
 @titled("object-library-picking#load-library-file: a library file beyond the session budget is refused with its "
         "size and the budget, the library unchanged [library-within-budget]")

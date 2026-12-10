@@ -27,8 +27,11 @@ def load_library_file(repository: ISystemRepository, file_name: str, document: D
 def model_file_library_name(file_name: str) -> str:
     """The name of the library a model's file carries, made of the file's own."""
     built("object-library-picking#load-library-file:name")
-    stem = file_name[:-len(".json")] if file_name.endswith(".json") else file_name
-    return f"{stem}-library.json"
+    # The interface's files end with .e-f.json, a library's as a model's: the library keeps that extension.
+    for extension in (".e-f.json", ".json"):
+        if file_name.endswith(extension):
+            return f"{file_name[:-len(extension)]}-library{extension}"
+    return f"{file_name}-library.json"
 
 
 def add_library_entry(repository: ISystemRepository, catalog_factory, entry_name: str) -> CreateObjectOutput:
