@@ -28,13 +28,14 @@ Return only the JSON object, no prose, no code fence. All numeric fields are opt
   "servers": [{"name", "kind": "cpu"|"gpu", "cores", "ram_gb", "gpus", "storage_gb", "cloud_provider": "aws"|"azure"|"gcp"|"ovhcloud"|"scaleway", "instance_type", "carbon_intensity_g_per_kwh", "comments": {<field name>: string}}],
   "genai_apis": [{"name", "provider": "openai"|"anthropic"|"mistralai"|"google_genai"|"cohere"|"huggingface_hub", "model_name", "comments": {<field name>: string}}],
   "jobs": [{"name", "server": <server name> OR "genai_api": <api name>, "data_transferred_kb", "data_stored_kb", "request_duration_s", "cpu_cores", "gpus", "ram_mb", "output_tokens", "comments": {<field name>: string}}],
-  "journeys": [{"name", "steps": [{"name", "user_time_spent_min", "jobs": [<job names>], "comments": {<field name>: string}}]}],
+  "journeys": [{"name", "steps": [{"name", "user_time_spent_min", "jobs": {<job name>: <times per step>}, "comments": {<field name or job name>: string}}]}],
   "usage_patterns": [{"name", "journey": <journey name>, "device": "smartphone"|"laptop"|"screen"|"box"|"none", "network": "wifi"|"mobile", "country": <UPPER_SNAKE country, e.g. FRANCE, UNITED_STATES, GERMANY>, "volume": {"value", "per": "hour"|"day"|"week"|"month"|"year"}, "growth_pct_per_year", "comments": {<field name>: string}}]
 }
 
 Field notes:
 - `volume` on a usage pattern is the number of journeys started per period (required). It is a count of journeys, never a count of users: 200,000 monthly users who each open the app 3 times a week start about 2,600,000 journeys per month. When the description gives users but no frequency, pick a plausible frequency and say so in the comment.
 - Batch or background journeys with no human have `"device": "none"`.
+- `jobs` on a step maps each job it triggers to how many times one occurrence of the step triggers it. An editing session of about 20 saves is `{"Save model": 20}`; a weekly batch of 250 API calls is a journey run once a week whose step calls the job 250 times, never one call carrying the whole week's tokens. Comment every count other than 1 under the job's name.
 - A job references exactly one of `server` or `genai_api`. `gpus` is only for jobs on `gpu` servers, `cpu_cores` only on `cpu` servers, `output_tokens` only on GenAI API jobs.
 - `cloud_provider` is optional. The tool picks a real general-purpose instance that fits `cores` and `ram_gb` on that cloud, or on a default cloud when it is unset; set it only when the description names a cloud, and `instance_type` only if the description states it.
 - `model_name` for GenAI APIs: when the description names a model, copy that name exactly as the description writes it, even if you do not recognise it. The tool matches it against the current EcoLogits catalog, which lists models released after your training, so never replace it with a model you know. When the description does not say which model, omit `model_name` and the tool picks the provider's default.

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections import Counter
 from copy import deepcopy
 from datetime import date, timedelta
 from typing import Annotated, Literal, Optional, get_args
@@ -75,8 +76,14 @@ def _drop_null_comments(value):
     return value
 
 
+def _list_as_single_calls(value):
+    """A step's jobs written as a list of names, the shape a model may fall back to, call each listed job once."""
+    return dict(Counter(value)) if isinstance(value, list) else value
+
+
 Comment = Annotated[str, BeforeValidator(_number_as_text)]
 Comments = Annotated[dict[str, Comment], BeforeValidator(_drop_null_comments)]
+StepJobs = Annotated[dict[str, Annotated[float, Field(gt=0)]], BeforeValidator(_list_as_single_calls)]
 
 
 class ServerSpec(Strict):
@@ -116,8 +123,8 @@ class JobSpec(Strict):
 class StepSpec(Strict):
     name: str
     user_time_spent_min: Optional[float] = None
-    jobs: list[str] = Field(default_factory=list)
-    comments: Comments = Field(default_factory=dict)
+    jobs: StepJobs = Field(default_factory=dict)  # job name -> times one occurrence of the step triggers it
+    comments: Comments = Field(default_factory=dict)  # field or job name -> why that number
 
 
 class JourneySpec(Strict):
@@ -561,7 +568,9 @@ def build_job(j: JobSpec, servers: dict, apis: dict, resolutions: list[Resolutio
 
 def build_step(st: StepSpec, jobs: dict, resolutions: list[Resolution]) -> UsageJourneyStep:
     c = _Comments(st, resolutions)
-    kwargs = {"jobs": [_lookup(jobs, name, "job") for name in st.jobs]}
+    times_label = UsageJourneyStep.weight_labels["jobs"]
+    kwargs = {"jobs": {_lookup(jobs, name, "job"): SourceValue(
+        times * u.dimensionless, comment=c.take(name)).set_label(times_label) for name, times in st.jobs.items()}}
     _apply_fields(kwargs, c, STEP_FIELDS)
     step = UsageJourneyStep.from_defaults(_label(st.name, resolutions), **kwargs)
     c.close()

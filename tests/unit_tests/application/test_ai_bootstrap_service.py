@@ -62,6 +62,31 @@ def test_duplicate_declarations_fail_before_construction(section):
         build_answer(json.dumps({"system_name": "X", section: [obj, obj]}), "web_edge" if "edge" in section else "web")
 
 
+@titled("a step calls each job the times its answer gives, with the comment written under the job's name; a list "
+        "of names calls each listed job once, and a count that is not positive fails")
+def test_a_step_calls_each_job_the_times_its_answer_gives():
+    def answer(step_jobs):
+        return json.dumps({
+            "system_name": "X", "servers": [{"name": "S"}],
+            "jobs": [{"name": "Save", "server": "S"}, {"name": "Load", "server": "S"}],
+            "journeys": [{"name": "Edit", "steps": [
+                {"name": "Edit", "jobs": step_jobs, "comments": {"Save": "About 20 saves in one editing session."}}]}],
+            "usage_patterns": [{"name": "P", "journey": "Edit", "volume": {"value": 10, "per": "day"}}]})
+
+    def times_per_step(step_jobs):
+        journey = next(iter(build_answer(answer(step_jobs), "web").system.usage_patterns[0].usage_journeys))
+        step = next(iter(journey.uj_steps))
+        return {job.name: (weight.value.magnitude, weight.label, weight.comment) for job, weight in step.jobs.items()}
+
+    assert times_per_step({"Save": 20, "Load": 1}) == {
+        "Save": (20, "Times per step", "About 20 saves in one editing session."), "Load": (1, "Times per step", None)}
+    assert {name: times for name, (times, _, _) in times_per_step(["Save", "Load", "Save"]).items()} == {
+        "Save": 2, "Load": 1}
+    for refused in (0, -3):
+        with pytest.raises(ValidationError, match="greater than 0"):
+            build_answer(answer({"Save": refused}), "web")
+
+
 def test_bad_reference_is_rejected():
     with pytest.raises(ValueError, match="Unknown job"):
         build_answer(json.dumps({"system_name": "X", "journeys": [{"name": "J", "steps": [
