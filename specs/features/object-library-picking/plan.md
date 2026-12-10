@@ -13,7 +13,7 @@ Kept with the model, the library shares its expiry, its recovery copy, its clear
 shared budget counts it with nothing added. A load is written as settings are, by rewriting the held keys of both
 stored payloads without hydrating the model. The in-memory repository follows, for the integration tests.
 
-To confirm: **The library is kept in its model's stored document, written again with each save of the model.** The plan draft's direction, a cache entry of its own per slot, would spare model saves the library's bytes. It would cost an expiry kept in step with the model's, a size in the workspace index, and handling of its own in clearing, removal, duplication, file restore and recovery retention. A library holds inputs only, small beside a model's computed payload.
+Confirmed: **The library is kept in its model's stored document, written again with each save of the model.**
 
 ## #slot-metadata-keys
 
@@ -82,10 +82,3 @@ a created object, and the panel stays open.
 The created-object response already draws the card, switches Edge modeling on for a first edge device and
 refreshes the storage status. The button targets the server or edge device list, as the add forms do, so the side
 panel is not replaced. Refused: CreateObjectUseCase, whose hooks build an object from posted values.
-
-## Planned elsewhere
-
-- **e-footprint** #library-load — load_object_library gives a model's document's library, and refuses a comparison
-  file and a model's file without library with NotALibraryError: #load-library-file and #file-kinds-kept-apart stand on it.
-- **e-footprint** #model-document-library — a model's document holds its library under object_library, as
-  object_library_to_json writes it: #library-in-model-file stands on it.

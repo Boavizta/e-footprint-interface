@@ -438,6 +438,8 @@ which of its pieces stand on it, in 40 words at most.
 - The check fails on a pointer whose repository holds no such piece, and on a tag that is both
   a pointer and a piece. Where no checkout is known it says so and checks nothing.
 - The approval holds the pointers: one that moves since is listed, and carries its own reason.
+- Once the other repository archives its part, its pieces are shipped code: the pointers to them
+  are taken off, and the plan relies on that code as on any other.
 
 A narrative never crosses a repository: each project's calls are its own, and a test run
 collects its own alone (`comprehension_harness/README.md` § "The Python stack").
