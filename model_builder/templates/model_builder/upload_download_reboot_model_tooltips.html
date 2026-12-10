@@ -147,7 +147,22 @@
                                 <span>Open a file</span>
                             </button>
                         </li>
-                        {% planned "object-library-picking#library-panel:menu-entry" "Modeling actions gains Object library after Open a file, whose `open_object_library_panel` opens in the side panel." %}
+                        {% built "object-library-picking#library-panel:menu-entry" %}
+                        <li class="nav-item">
+                            <button hx-get="{% url 'object-library' %}"
+                                    id="btn-open-object-library"
+                                    hx-target="#sidePanel"
+                                    hx-swap="innerHTML"
+                                    hx-disabled-elt="button:not(:disabled)"
+                                    class="dropdown-item d-flex align-items-center gap-2"
+                                    _="on click call collapseNavbarIfShown()"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-collection" viewBox="0 0 16 16" aria-hidden="true">
+                                    <path d="M2.5 3.5a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1zm2-2a.5.5 0 0 1 0-1h7a.5.5 0 0 1 0 1zM0 13a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 16 13V6a1.5 1.5 0 0 0-1.5-1.5h-13A1.5 1.5 0 0 0 0 6zm1.5.5A.5.5 0 0 1 1 13V6a.5.5 0 0 1 .5-.5h13a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5z"/>
+                                </svg>
+                                <span>Object library</span>
+                            </button>
+                        </li>
                         <li class="nav-item">
                             <button type="button" id="btn-reboot-modeling"
                                     hx-post="{% url 'reset-model' %}"

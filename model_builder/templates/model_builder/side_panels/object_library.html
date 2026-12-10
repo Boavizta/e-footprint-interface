@@ -1,4 +1,64 @@
+{% extends "model_builder/side_panels/side_panel_structure.html" %}
 {% load narrate %}
-{% planned "object-library-picking#library-panel:panel" "Draws the file name with Load another file, the name filter, then each kind with its count and each entry as a details element." %}
+
+{% comment %}
+The Object library panel. Every entry is rendered when the panel opens: the name filter
+(object_library.js) and the details elements unfold in the browser with no request.
+{% endcomment %}
+{% block panel_body %}
+{% built "object-library-picking#library-panel:panel" %}
 {% planned "object-library-picking#load-library-file:form" "The file input, shown alone with no library and behind Load another file otherwise, posts the chosen file to `load_object_library_file`, which swaps the panel." %}
 {% planned "object-library-picking#add-from-library:button" "Each entry's Add to model posts its name to `add_object_library_entry`, targeting the server or edge device list." %}
+<p class="px-2">Reference hardware from a library file. Adding an entry puts a copy of it in the model.</p>
+{% if file_name %}
+<div class="px-2 mb-3">
+    <div class="d-flex align-items-center justify-content-between gap-2 border rounded-2 px-3 py-2">
+        <span class="text-truncate"><small class="text-muted">Library file</small><br><b id="object-library-file-name">{{ file_name }}</b></span>
+        <label for="object-library-input" class="btn btn-sm btn-outline-primary rounded-pill text-nowrap mb-0">Load another file</label>
+    </div>
+    <p class="small text-muted mt-1 mb-0">Loading another file replaces this library. What was added to the model stays.</p>
+</div>
+<div class="px-2 mb-3">
+    <input type="search" class="form-control" placeholder="Filter by name" data-library-filter
+           aria-label="Filter the library's entries by name">
+</div>
+<div class="mb-3 accordion accordion-panel" id="object-library-entries">
+    {% for kind in kinds %}
+    <div class="accordion-item" data-library-kind="{{ kind.id }}">
+        <h2 class="accordion-header">
+            <button class="accordion-button fs-3xl" type="button" aria-expanded="true"
+                    data-bs-toggle="collapse" data-bs-target="#object-library-{{ kind.id }}">
+                {{ kind.label }} <span class="badge rounded-pill text-bg-light border fw-normal ms-2" data-library-count>{{ kind.count }}</span>
+            </button>
+        </h2>
+        <div class="accordion-collapse collapse show" id="object-library-{{ kind.id }}">
+            <div class="accordion-body">
+                {% for entry in kind.entries %}
+                <details class="border rounded-2 px-3 py-2 mb-2" data-library-entry="{{ entry.name|lower }}">
+                    <summary><b>{{ entry.name }}</b> <small class="text-muted">· {{ entry.class_label }}</small></summary>
+                    <table class="table table-sm small mt-3 mb-1"><tbody>
+                        {% for row in entry.values %}
+                        <tr><td class="text-muted">{{ row.label|capfirst }}</td><td class="text-end text-nowrap"><b>{{ row.value }}</b></td></tr>
+                        {% endfor %}
+                    </tbody></table>
+                    {% if entry.sources %}<p class="small text-muted mb-3">Source: {{ entry.sources|join:", " }}</p>{% endif %}
+                    {% for part in entry.parts %}
+                    <p class="mb-1"><b>{{ part.class_label }}</b> <small class="text-muted">· {{ part.name }}</small></p>
+                    <table class="table table-sm small mb-1"><tbody>
+                        {% for row in part.values %}
+                        <tr><td class="text-muted">{{ row.label|capfirst }}</td><td class="text-end text-nowrap"><b>{{ row.value }}</b></td></tr>
+                        {% endfor %}
+                    </tbody></table>
+                    {% if part.sources %}<p class="small text-muted mb-1">Source: {{ part.sources|join:", " }}</p>{% endif %}
+                    {% endfor %}
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block save_button %}{% endblock %}

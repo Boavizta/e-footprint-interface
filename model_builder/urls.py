@@ -14,6 +14,8 @@ import model_builder.adapters.views.views_support
 from .adapters.views import views_simplified_inputs
 from .adapters.views import views
 from .adapters.views import sankey_views
+from .adapters.views import views_object_library
+from model_builder.narrate import built
 
 urlpatterns = [
     path("simplified-input-field/<object_id>/<str:attribute>/", views_simplified_inputs.simplified_input_field,
@@ -125,7 +127,8 @@ urlpatterns = [
     path("sankey-form/", sankey_views.sankey_form, name="sankey-form"),
 ]
 
-# @planned object-library-picking#library-panel:route object-library/ is routed to `open_object_library_panel`.
+built("object-library-picking#library-panel:route")
+urlpatterns.append(path("object-library/", views_object_library.open_object_library_panel, name="object-library"))
 
 # @planned object-library-picking#load-library-file:route load-object-library/ is routed to
 # `load_object_library_file`.

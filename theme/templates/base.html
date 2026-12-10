@@ -58,7 +58,8 @@
         <script src="{% static 'scripts/bootstrap_widgets.js' %}"></script>
         <script src="{% static 'scripts/help_drawer_utils.js' %}"></script>
         <script src="{% static 'scripts/edge_modeling_toggle.js' %}"></script>
-        {% planned "object-library-picking#library-panel:script-tag" "The page loads object_library.js with its standalone scripts." %}
+        {% built "object-library-picking#library-panel:script-tag" %}
+        <script src="{% static 'scripts/object_library.js' %}"></script>
         <script src="{% static 'scripts/onboarding_first_run.js' %}"></script>
         <script src="{% static 'scripts/model_comparison.js' %}"></script>
         <script src="{% static 'bundles/simplified_inputs.js' %}"></script>

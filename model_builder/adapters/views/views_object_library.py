@@ -1,14 +1,17 @@
 """The Object library panel of Modeling actions: open it, load a library file into it, add an entry to the model."""
+from django.shortcuts import render
+
 from model_builder.adapters.presenters.object_library_presenter import library_panel_context
+from model_builder.adapters.repositories import SessionWorkspaceRepository
 from model_builder.application.use_cases.object_library import add_library_entry, load_library_file
-from model_builder.narrate import planned
+from model_builder.narrate import built, planned
 
 
 def open_object_library_panel(request):
-    planned("object-library-picking#library-panel:open",
-            "Renders the side panel from `library_panel_context` of the active slot's "
-            "`SessionSystemRepository.object_library`, at object-library/.")
-    raise NotImplementedError("planned: object-library-picking#library-panel")
+    built("object-library-picking#library-panel:open")
+    repository = SessionWorkspaceRepository(request.session).active_repository()
+    return render(request, "model_builder/side_panels/object_library.html",
+                  context=library_panel_context(repository.object_library))
 
 
 def load_object_library_file(request):
