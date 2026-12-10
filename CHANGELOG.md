@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Modeling actions has an Object library panel. It loads a team's library file, or a model's file that carries a library, and lists its servers and edge devices by name, each kind counted, with a filter on their names. Each entry unfolds to its values, its storage or components, and their sources. The library belongs to the model and counts toward the size budget: a file that would exceed it is refused with its size and the budget, and nothing changes.
+
 ## [V1.16.3] - 2026-12-07
 
 ### Changed
