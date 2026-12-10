@@ -22,8 +22,7 @@ from e_footprint_interface import __version__ as interface_version
 
 from model_builder.adapters.repositories import (
     SessionSystemRepository, SessionWorkspaceRepository, SessionCacheRepository)
-from model_builder.adapters.repositories.workspace_base import (
-    object_library_of, system_id_of, write_object_library)
+from model_builder.adapters.repositories.workspace_base import system_id_of
 from model_builder.application.use_cases.object_library import model_file_library_name
 from model_builder.adapters.card_order import CARD_ORDER_LIST_IDS, ordered_card_lists
 from model_builder.adapters.label_resolver import LabelResolver
@@ -45,7 +44,8 @@ from model_builder.adapters.presenters.example_picker_presenter import build_pic
 from model_builder.adapters.ui_config.tour_steps import build_tour_steps
 from model_builder.domain.services import (
     SystemImportService, SCRATCH_ID, get_example_system_data, is_empty_model)
-from model_builder.domain.services.system_import_service import is_comparison_document
+from model_builder.domain.services.system_import_service import (
+    is_comparison_document, object_library_of, write_object_library)
 from utils import htmx_render, sanitize_filename, smart_truncate
 
 

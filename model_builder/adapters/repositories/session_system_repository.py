@@ -21,8 +21,8 @@ from model_builder.adapters.repositories.recovery_retention import (
     get_recovery_retention_seconds,
 )
 from model_builder.adapters.repositories.workspace_index import WorkspaceIndex
-from model_builder.adapters.repositories.workspace_base import (
-    object_library_of, system_id_of, write_object_library)
+from model_builder.adapters.repositories.workspace_base import system_id_of
+from model_builder.domain.services.system_import_service import object_library_of, write_object_library
 from model_builder.narrate import built
 
 # The library of a repository that has not read its payload yet: a save then leaves the stored library as it is.

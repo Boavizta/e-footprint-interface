@@ -1,8 +1,8 @@
 """Predicate that decides whether the builder was entered with an empty model.
 
 The first-run example picker is shown whenever the model is empty. A
-serialized system carries metadata keys (``efootprint_version``, ``Sources``,
-``interface_config``, ``efootprint_interface_version``) alongside the efootprint
+serialized system carries metadata keys (``efootprint_version``, ``Sources`` and the
+slot metadata of ``SLOT_METADATA_KEYS``) alongside the efootprint
 *object* blocks, whose keys are efootprint class names. The model is "empty" when
 the only object block present is ``System`` (an empty named system with no
 journeys, servers, or patterns) — or when there is no system data at all.

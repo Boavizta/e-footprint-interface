@@ -9,11 +9,10 @@ keeps them excluded (guards against "empty-model predicate drift").
 from efootprint.all_classes_in_order import ALL_EFOOTPRINT_CLASSES_DICT
 
 from model_builder.domain.services import SCRATCH_ID, get_example_system_data, is_empty_model
+from model_builder.domain.services.system_import_service import SLOT_METADATA_KEYS
 
 # Keys the serializers (library + interface) emit alongside the object blocks.
-SERIALIZER_METADATA_KEYS = {
-    "efootprint_version", "Sources", "interface_config", "efootprint_interface_version",
-}
+SERIALIZER_METADATA_KEYS = {"efootprint_version", "Sources", *SLOT_METADATA_KEYS}
 
 
 def test_none_and_empty_are_empty():

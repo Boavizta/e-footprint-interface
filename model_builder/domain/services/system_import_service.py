@@ -5,7 +5,7 @@ This service handles the import of e-footprint system data from JSON: it loads t
 the resulting payload against the size limit.
 """
 from time import perf_counter
-from typing import Dict, Any
+from typing import Dict, Any, Optional, Tuple
 
 from efootprint.api_utils.json_to_system import load_system_document
 from efootprint.api_utils.system_to_json import (
@@ -18,11 +18,28 @@ from model_builder.domain.all_efootprint_classes import MODELING_OBJECT_CLASSES_
 from model_builder.domain.exceptions import FileKindError, PayloadSizeLimitExceeded
 from model_builder.narrate import built
 
+# A model's library is two keys of its document: its file name, then its library document.
+OBJECT_LIBRARY_KEYS = ("object_library_file_name", "object_library")
 built("object-library-picking#slot-metadata-keys:keys")
 built("object-library-picking#library-in-model-file:keys")
 # The keys a slot's stored document carries beside the model.
-SLOT_METADATA_KEYS = (
-    "interface_config", "efootprint_interface_version", "object_library", "object_library_file_name")
+SLOT_METADATA_KEYS = ("interface_config", "efootprint_interface_version", *OBJECT_LIBRARY_KEYS)
+
+
+def object_library_of(document: Optional[Dict[str, Any]]) -> Optional[Tuple[str, Dict[str, Any]]]:
+    """The library a model's document carries: its file name and its library document, or None."""
+    file_name_key, library_key = OBJECT_LIBRARY_KEYS
+    if not document or library_key not in document:
+        return None
+    return document[file_name_key], document[library_key]
+
+
+def write_object_library(document: Dict[str, Any], library: Optional[Tuple[str, Dict[str, Any]]]) -> None:
+    """Write ``library`` into a model's document under its two keys, or take both off for None."""
+    for key in OBJECT_LIBRARY_KEYS:
+        document.pop(key, None)
+    if library is not None:
+        document.update(zip(OBJECT_LIBRARY_KEYS, library))
 
 
 def is_comparison_document(document: Any) -> bool:
@@ -80,9 +97,10 @@ class SystemImportService:
         start = perf_counter()
         final_system_data = self.serialize_system_and_orphans(system, flat_efootprint_objs_dict)
         self._preserve_interface_metadata(upgraded_system_data, final_system_data)
-        if "object_library" in final_system_data and "object_library_file_name" not in final_system_data:
+        file_name_key, library_key = OBJECT_LIBRARY_KEYS
+        if library_key in final_system_data:
             # e-footprint writes object_library alone.
-            final_system_data["object_library_file_name"] = library_file_name
+            final_system_data.setdefault(file_name_key, library_file_name)
         self._validate_payload_size(final_system_data)
         elapsed_ms = (perf_counter() - start) * 1000
         logger.info(f"Serialized final system data in {round(elapsed_ms, 1)} ms.")

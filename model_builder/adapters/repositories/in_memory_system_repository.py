@@ -12,8 +12,8 @@ from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.domain.interface_config import normalize_interface_config
 from model_builder.domain.interfaces import ISystemRepository
-from model_builder.adapters.repositories.workspace_base import (
-    WorkspaceRepositoryBase, object_library_of, write_object_library)
+from model_builder.adapters.repositories.workspace_base import WorkspaceRepositoryBase
+from model_builder.domain.services.system_import_service import object_library_of, write_object_library
 from model_builder.narrate import built
 
 # No library set: the one of the data held stands.
