@@ -142,4 +142,38 @@ For the archive, pages that are silent, not false:
 
 ## End-of-run gate
 
+Run at `420c26ca`, on the library checkout the path dependency names.
+
+- `poetry run pytest --ignore=tests/e2e -n 4`: 1273 passed, 1 failed, 4 skipped, 3 xfailed. The
+  failure is the one of "Found on the way":
+  `tests/integration/test_efootprint_version.py::test_default_reference_system_data_has_current_efootprint_version`,
+  `assert '27.3.0' == '27.4.0'`.
+- `npm run build:js:dev`, then `npm run jest`: 25 suites, 308 tests passed.
+- `poetry run pytest tests/e2e -n 4 --base-url http://127.0.0.1:8001`, against a `runserver`
+  started for the run on the settings' default SQLite database: 175 passed, 15 skipped,
+  5 xfailed, none failed. No timeout this time (see "Watch in normal use").
+- `poetry run pytest tests/e2e/journeys`: 14 passed. `npm run journey:render` wrote the spec
+  page (2 screens, 0 cases) and printed 20 accessibility notices on the names of controls of
+  other journeys' screens (home, loaded-example, returning-canvas), none on this feature's.
+- `npm run map -- check object-library-picking`: the plan passes.
+
 ## Spend
+
+```
+Usage snapshot: 970 requests · USD API-equivalent (tokens only) · rates 2026-12-01
+Known subtotal: 63.5071; unpriced: 0; unattributed: 0
+Known tokens: input 2,058; cached 135,132,861; write 2,603,973; output 672,919
+Coverage: 0 source errors; 1 registered intervals missing measurements. Standard mode assumed for 0 requests.
+  gate: 0.0045 (follow-up 0.0000); 1 requests; claude-haiku-5-5; effort medium
+  global-review: 0.1258 (follow-up 0.0000); 1 requests; claude-opus-5-5; effort high
+  implementer: 12.5584 (follow-up 2.4043); 269 requests; claude-opus-5-5; effort medium
+  light: 0.0109 (follow-up 0.0012); 12 requests; claude-haiku-5-5; effort medium
+  main: 19.9412 (follow-up 0.0000); 234 requests; claude-fable-5-2, claude-opus-5-5; effort high, medium
+  reviewer: 14.7167 (follow-up 5.6620); 285 requests; claude-opus-5-5; effort high
+  reviewer-global: 4.5871 (follow-up 2.2618); 88 requests; claude-opus-5-5; effort high
+  supervisor: 11.5624 (follow-up 0.0000); 80 requests; claude-fable-5-2; effort high
+Unassigned-to-task overhead: 63.5071. No inference about completed-task quality or subscription limits.
+```
+
+The report is the feature's, all stages. Every line but `main` is this run, 43.57 together;
+`main` is read as the sessions of the earlier stages, which the run did not check.
