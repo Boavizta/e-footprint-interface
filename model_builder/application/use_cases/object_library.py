@@ -43,8 +43,9 @@ def model_file_library_name(file_name: str) -> str:
 def add_library_entry(repository: ISystemRepository, catalog_factory, entry_name: str) -> CreateObjectOutput:
     """Add a copy of the library entry named ``entry_name`` to the model, with its storage or its components."""
     built("object-library-picking#add-from-library:add")
+    # The model's read of the slot gives the repository its library: one read of the payload, not two.
+    model_web = ModelWeb(repository)
     _, document = repository.object_library
     copy = load_object_library(document).make(entry_name)
-    model_web = ModelWeb(repository)
     added_obj = model_web.add_new_efootprint_object_to_system(copy)
     return persist_created_object(model_web, catalog_factory, added_obj)
