@@ -68,7 +68,7 @@ class TestInMemoryRepository:
         assert saved_data["interface_config"] == {"sankey_diagrams": [{"id": "deadbeef"}]}
         assert "efootprint_interface_version" in saved_data
 
-    def test_save_interface_config_merges_metadata_without_replacing_system_data(self):
+    def test_save_slot_metadata_merges_metadata_without_replacing_system_data(self):
         repository = InMemorySystemRepository(initial_data={"System": {"sys-1": {"name": "Test System"}}})
         repository.interface_config = {"card_order": {"server-list": ["Server_a"]}}
 
@@ -228,7 +228,7 @@ class TestSessionSystemRepositoryInterfaceConfigFallback:
         assert postgres_write.kwargs["write_redis"] is False
         assert "write_postgres" not in postgres_write.kwargs
 
-    def test_save_interface_config_preserves_canonical_and_recovery_representations(self):
+    def test_save_slot_metadata_preserves_canonical_and_recovery_representations(self):
         session = FakeSession()
         repository = SessionSystemRepository(session)
         canonical_data = {
