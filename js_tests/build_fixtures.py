@@ -774,15 +774,22 @@ def library_entry(name):
     return {"name": name, "class_label": "Server", "values": [], "sources": [], "parts": []}
 
 
-OBJECT_LIBRARY_CASES = {"object_library_panel": {"header_name": "Object library", "file_name": "team-hardware.json",
-    "kinds": [
-        {"id": "servers", "label": "Servers", "count": 2,
-         "entries": [library_entry("Team database server"), library_entry("Team GPU server")]},
-        {"id": "edge-devices", "label": "Edge devices", "count": 1, "entries": [library_entry("Store kiosk")]}]}}
+OBJECT_LIBRARY_CASES = {
+    "object_library_panel": {
+        "header_name": "Object library",
+        "file_name": "team-hardware.json",
+        "kinds": [
+            {"id": "servers", "label": "Servers", "count": 2,
+             "entries": [library_entry("Team database server"), library_entry("Team GPU server")]},
+            {"id": "edge-devices", "label": "Edge devices", "count": 1, "entries": [library_entry("Store kiosk")]},
+        ],
+    },
+}
 
 
 def render_object_library(case_ctx):
     return render_to_string("model_builder/side_panels/object_library.html", case_ctx)
+
 
 def render_toolbar(case):
     return render_to_string("model_builder/upload_download_reboot_model_tooltips.html", {
