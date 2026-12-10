@@ -109,6 +109,8 @@ The created-object response already draws the card, switches Edge modeling on fo
 refreshes the storage status. The button targets the server or edge device list, as the add forms do, so the side
 panel is not replaced. Refused: CreateObjectUseCase, whose hooks build an object from posted values.
 
+Changed: **The journey's reference run is retitled: it loads the team's library, checks a server's values and adds it to the model.** The approved plan planned the six cases of the journey's screens and said nothing of its first test, which told today's flow: no place for reference hardware, and the team's server described by hand. The last lot was to capture the journey on the finished panel, so that test now runs the new flow under a title that says so. → test "loads the team's library"; test "finds no place for reference hardware"; commit 8dfa8f4d; commit e51c47a8
+
 ## Delivery
 
 - **slot-store** #slot-metadata-keys #save-slot-metadata #library-slot-store — The library's place in a slot's stored document, after the two refactorings it stands on; the rename's commit is reviewed in person. Every later lot reads or writes the library through it.
