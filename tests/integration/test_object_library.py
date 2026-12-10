@@ -1,10 +1,17 @@
 """A model's object library through the views: kept with its model, carried by its file, refused where it does not
 belong."""
+import json
+from unittest.mock import patch
+
 import pytest
 from django.core.cache import caches
+from django.core.files.uploadedfile import SimpleUploadedFile
+from efootprint.api_utils.object_library import ObjectLibrary, object_library_to_json
+from efootprint.core.hardware.server import Server
+from efootprint.core.hardware.storage import Storage
 
 from comprehension_harness.python.declare import planned_test, titled
-from model_builder.adapters.repositories import SessionWorkspaceRepository
+from model_builder.adapters.repositories import SessionSystemRepository, SessionWorkspaceRepository
 from model_builder.adapters.repositories.cache_backend import CacheBackend
 from model_builder.adapters.views.views import load_system_into_session
 
@@ -81,22 +88,63 @@ def test_each_file_kind_is_refused_where_it_does_not_belong():
     pass
 
 
-@planned_test("object-library-picking#load-library-file: a library file replaces the model's library: the panel lists "
-              "its entries alone, under the file's name")
-def test_a_library_file_replaces_the_model_library():
-    pass
+def _library_file(file_name, *server_names, model_data=None):
+    """An upload of a library file holding a server per name, or of ``model_data`` carrying that library."""
+    document = object_library_to_json(ObjectLibrary([
+        Server.from_defaults(name, storage=Storage.from_defaults(f"{name} SSD")) for name in server_names]))
+    if model_data is not None:
+        document = {**model_data, "object_library": document}
+    return SimpleUploadedFile(file_name, json.dumps(document).encode(), content_type="application/json")
 
 
-@planned_test("object-library-picking#load-library-file: a model's file loads the library it carries, named after the "
-              "file")
-def test_a_model_file_loads_the_library_it_carries():
-    pass
+@titled("object-library-picking#load-library-file: a library file replaces the model's library: the panel lists "
+        "its entries alone, under the file's name")
+@pytest.mark.django_db
+def test_a_library_file_replaces_the_model_library(client, minimal_system_data):
+    _model_with_library(client, minimal_system_data)
+
+    response = client.post("/model_builder/load-object-library/",
+                           {"object-library-input": _library_file("new-hardware.json", "Team web server")})
+
+    assert response.status_code == 200
+    panel = response.content.decode()
+    assert "new-hardware.json" in panel and "Team web server" in panel
+    assert "Reference server" not in panel
+    file_name, document = SessionWorkspaceRepository(client.session).active_repository().object_library
+    assert (file_name, list(document["Server"].values())[0]["name"]) == ("new-hardware.json", "Team web server")
 
 
-@planned_test("object-library-picking#load-library-file: a library file beyond the session budget is refused with its "
-              "size and the budget, the library unchanged [library-within-budget]")
-def test_a_library_file_beyond_the_budget_is_refused():
-    pass
+@titled("object-library-picking#load-library-file: a model's file loads the library it carries, named after the "
+        "file")
+@pytest.mark.django_db
+def test_a_model_file_loads_the_library_it_carries(client, minimal_system_data):
+    _model_with_library(client, minimal_system_data)
+    model_file = _library_file("alice-model.json", "Alice server", model_data=minimal_system_data)
+
+    response = client.post("/model_builder/load-object-library/", {"object-library-input": model_file})
+
+    assert response.status_code == 200
+    assert "Alice server" in response.content.decode()
+    file_name, document = SessionWorkspaceRepository(client.session).active_repository().object_library
+    assert (file_name, list(document["Server"].values())[0]["name"]) == ("alice-model-library.json", "Alice server")
+
+
+@titled("object-library-picking#load-library-file: a library file beyond the session budget is refused with its "
+        "size and the budget, the library unchanged [library-within-budget]")
+@pytest.mark.django_db
+def test_a_library_file_beyond_the_budget_is_refused(client, minimal_system_data):
+    repository = _model_with_library(client, minimal_system_data)
+    budget_mb = round(sum(repository._index.slot_sizes().values()) / (1024 * 1024) + 0.001, 6)
+
+    with patch.object(SessionSystemRepository, "MAX_PAYLOAD_SIZE_MB", budget_mb):
+        response = client.post("/model_builder/load-object-library/",
+                               {"object-library-input": _library_file("big-hardware.json", "Big server")})
+
+    assert response.status_code == 413
+    file_size_mb = len(_library_file("big-hardware.json", "Big server").read()) / (1024 * 1024)
+    message = response.content.decode()
+    assert f"This library file ({file_size_mb:.2g} MB)" in message and f"({budget_mb} MB)" in message
+    assert SessionWorkspaceRepository(client.session).active_repository().object_library == LIBRARY
 
 
 @planned_test("object-library-picking#add-from-library: `add_object_library_entry` adds a library edge device to the "

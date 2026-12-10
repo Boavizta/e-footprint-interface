@@ -130,8 +130,9 @@ urlpatterns = [
 built("object-library-picking#library-panel:route")
 urlpatterns.append(path("object-library/", views_object_library.open_object_library_panel, name="object-library"))
 
-# @planned object-library-picking#load-library-file:route load-object-library/ is routed to
-# `load_object_library_file`.
+built("object-library-picking#load-library-file:route")
+urlpatterns.append(path("load-object-library/", views_object_library.load_object_library_file,
+                        name="load-object-library"))
 
 # @planned object-library-picking#library-download:route download-object-library/ is routed to
 # `download_object_library`.

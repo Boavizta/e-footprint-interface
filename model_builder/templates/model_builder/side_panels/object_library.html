@@ -7,9 +7,15 @@ The Object library panel. Every entry is rendered when the panel opens: the name
 {% endcomment %}
 {% block panel_body %}
 {% built "object-library-picking#library-panel:panel" %}
-{% planned "object-library-picking#load-library-file:form" "The file input, shown alone with no library and behind Load another file otherwise, posts the chosen file to `load_object_library_file`, which swaps the panel." %}
 {% planned "object-library-picking#add-from-library:button" "Each entry's Add to model posts its name to `add_object_library_entry`, targeting the server or edge device list." %}
 <p class="px-2">Reference hardware from a library file. Adding an entry puts a copy of it in the model.</p>
+{% built "object-library-picking#load-library-file:form" %}
+<form id="object-library-load-form" class="px-2 mb-3{% if file_name %} d-none{% endif %}"
+      hx-post="{% url 'load-object-library' %}" hx-encoding="multipart/form-data" hx-trigger="change"
+      hx-target="#sidePanel" hx-swap="innerHTML" hx-disabled-elt="button:not(:disabled)">
+    <label for="object-library-input" class="form-label">Choose a library file, or a model's file (.json)</label>
+    <input class="form-control" id="object-library-input" name="object-library-input" type="file" accept=".json">
+</form>
 {% if file_name %}
 <div class="px-2 mb-3">
     <div class="d-flex align-items-center justify-content-between gap-2 border rounded-2 px-3 py-2">

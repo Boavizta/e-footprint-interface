@@ -1,9 +1,13 @@
 """The Object library panel of Modeling actions: open it, load a library file into it, add an entry to the model."""
+import json
+
 from django.shortcuts import render
 
 from model_builder.adapters.presenters.object_library_presenter import library_panel_context
 from model_builder.adapters.repositories import SessionWorkspaceRepository
+from model_builder.adapters.views.exception_handling import render_exception_modal, render_exception_modal_if_error
 from model_builder.application.use_cases.object_library import add_library_entry, load_library_file
+from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.narrate import built, planned
 
 
@@ -14,15 +18,24 @@ def open_object_library_panel(request):
                   context=library_panel_context(repository.object_library))
 
 
+@render_exception_modal_if_error
 def load_object_library_file(request):
-    planned("object-library-picking#load-library-file:view",
-            "Passes the posted file's name and JSON to `load_library_file`, then renders the panel again, at "
-            "load-object-library/.")
+    built("object-library-picking#load-library-file:view")
+    file = request.FILES["object-library-input"]
+    document = json.load(file)
+    try:
+        load_library_file(SessionWorkspaceRepository(request.session).active_repository(), file.name, document)
+    except PayloadSizeLimitExceeded as error:
+        built("object-library-picking#load-library-file:too-large")
+        return render_exception_modal(request, ValueError(
+            f"This library file ({file.size / (1024 * 1024):.2g} MB) would take your modeling past the size budget "
+            f"of this instance ({error.limit_mb} MB). The library was not loaded."), status=413, preserve_panels=True)
     planned("object-library-picking#library-download:after-load",
             "The download menu, now offering the library, is rendered out of band with the panel.")
-    planned("object-library-picking#load-library-file:too-large",
-            "PayloadSizeLimitExceeded shows a modal giving the file's size and the budget.")
-    raise NotImplementedError("planned: object-library-picking#load-library-file")
+    # A refused save leaves its library held by the repository that tried it: the panel reads a fresh one.
+    repository = SessionWorkspaceRepository(request.session).active_repository()
+    return render(request, "model_builder/side_panels/object_library.html",
+                  context=library_panel_context(repository.object_library))
 
 
 def add_object_library_entry(request):
