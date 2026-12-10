@@ -124,3 +124,14 @@ urlpatterns = [
     path("sankey-delete-card/", sankey_views.sankey_delete_card, name="sankey-delete-card"),
     path("sankey-form/", sankey_views.sankey_form, name="sankey-form"),
 ]
+
+# @planned object-library-picking#library-panel:route object-library/ is routed to `open_object_library_panel`.
+
+# @planned object-library-picking#load-library-file:route load-object-library/ is routed to
+# `load_object_library_file`.
+
+# @planned object-library-picking#library-download:route download-object-library/ is routed to
+# `download_object_library`.
+
+# @planned object-library-picking#add-from-library:route add-object-library-entry/ is routed to
+# `add_object_library_entry`.

@@ -183,9 +183,12 @@ class SessionSystemRepository(ISystemRepository):
 
     def save_interface_config(self) -> None:
         """Persist UI metadata while preserving each backend's existing system representation."""
+        planned("object-library-picking#save-slot-metadata:rename",
+                "Renamed save_slot_metadata, on the port and the in-memory repository too; its callers, its tests and "
+                "the persistence page follow.")
         planned("object-library-picking#library-slot-store:shared-patch",
-                "Renamed save_slot_metadata, its callers with it, it writes every held slot key, the library's two "
-                "with interface_config, into both stored payloads.")
+                "save_slot_metadata writes every held slot key, the library's two with interface_config, into both "
+                "stored payloads.")
         if self._interface_config is None:
             return
 

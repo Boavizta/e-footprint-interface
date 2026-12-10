@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from comprehension_harness.python.declare import planned_test
 from e_footprint_interface import __version__ as interface_version
 from model_builder.adapters.repositories import InMemorySystemRepository
 from model_builder.adapters.repositories.cache_backend import CacheBackend
@@ -272,3 +273,9 @@ class TestSessionSystemRepositoryInterfaceConfigFallback:
 
         assert SessionSystemRepository.INTERFACE_CONFIG_SESSION_KEY not in session
         assert SessionSystemRepository.INTERFACE_VERSION_SESSION_KEY not in session
+
+
+@planned_test("object-library-picking#library-slot-store: the in-memory repository keeps the library it was given, or "
+              "one set, through a save of the model's JSON")
+def test_in_memory_repository_keeps_its_library_through_a_save():
+    pass

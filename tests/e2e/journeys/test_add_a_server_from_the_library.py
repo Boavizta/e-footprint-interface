@@ -59,11 +59,6 @@ class TestAddAServerFromTheLibrary:
         pass
 
     @planned_case("object-library-picking", "library",
-                  "Loading another library file leaves only its entries in the panel")
-    def test_loading_another_library_replaces_the_entries(self):
-        pass
-
-    @planned_case("object-library-picking", "library",
                   "Typing in the filter leaves only the entries whose name matches, with their kinds' counts")
     def test_filter_leaves_only_matching_entries(self):
         pass
