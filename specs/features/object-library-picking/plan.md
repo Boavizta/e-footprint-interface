@@ -15,8 +15,6 @@ stored payloads without hydrating the model. The in-memory repository follows, f
 
 Confirmed: **The library is kept in its model's stored document, written again with each save of the model.**
 
-Changed: **This piece no longer renames save_interface_config: its place in the method keeps only the change of what it writes.** The approved place renamed the method save_slot_metadata and made it write the library's two keys with interface_config. The rename is now #save-slot-metadata's, committed first. → affects #library-slot-store:shared-patch
-
 ## #slot-metadata-keys
 
 Kind: refactoring
@@ -38,8 +36,6 @@ that call it and the persistence page follow the rename.
 The method is about to write the library's keys beside interface_config, so its name would say less than it does.
 Renamed alone, before #library-slot-store changes what it writes, the rename is one commit read at a glance.
 
-Changed: **The rename of save_interface_config leaves #library-slot-store for a refactoring piece of its own.** The approved plan renamed the method in the commit that makes it write the library. One of its callers is in a use case no place names, and six test files call it: the delivery's check would refuse each. Alone, the rename is one commit glanced at in person, and #library-slot-store changes only what save_slot_metadata writes. → split-from #library-slot-store; affects #save-slot-metadata:rename
-
 ## #library-in-model-file
 
 A downloaded model carries its library under object_library and object_library_file_name, and opening the file
@@ -60,8 +56,6 @@ An entry's values are read from a copy that make gives, the library's only way t
 when the panel opens, so the filter and the unfolding run in the browser with no request: a library is a team's
 reference hardware, a few entries. Refused: a request for each unfolded entry.
 
-Changed: **The route to open_object_library_panel is a place of this piece, in model_builder/urls.py.** The approved plan gave the view its address, object-library/, and named no place in the file that declares it: the delivery's check refuses a product file no place names. The piece's commit adds the route with the view. → affects #library-panel "is routed to"
-
 ## #load-library-file
 
 Load another file posts a library file or a model's file; the library it holds replaces the slot's, stored as
@@ -71,10 +65,6 @@ Written again, the library is at the current e-footprint version, so no read upg
 both kinds of file; a model's file only changes the name. A file that would take the workspace past the budget
 fails the repository's own check before any write, and its modal gives the file's size and the budget.
 
-Changed: **The route to load_object_library_file is a place of this piece, in model_builder/urls.py.** The approved plan gave the view its address, load-object-library/, and named no place in the file that declares it: the delivery's check refuses a product file no place names. The piece's commit adds the route with the view. → affects #load-library-file "is routed to"
-
-Changed: **The planned journey case "Loading another library file leaves only its entries in the panel" is deleted from tests/e2e/journeys/test_add_a_server_from_the_library.py; a new test of the load view holds it instead.** A second load shows the same panel with other entries, no state of its own to capture, and a journey shows screens where a view test holds a rule. The new test loads a file over a library and reads the panel's entries and file name. → affects @library "Loading another library file"; affects #load-library-file "a library file replaces the model's library"
-
 ## #library-download
 
 Download offers the active model's library when it has one, beside this model and all models, under its stored
@@ -83,8 +73,6 @@ file name; the menu follows each switch and load.
 The export control already turns from a link into a dropdown with a second model; a library is the other reason.
 switch_model sends it out of band with the shared chrome; open, reset and a model's addition render the whole page.
 A swapped menu is always a dropdown, so no tooltip bound at page load is lost.
-
-Changed: **The route to download_object_library is a place of this piece, in model_builder/urls.py.** The approved plan gave the view its address, download-object-library/, and named no place in the file that declares it: the delivery's check refuses a product file no place names. The piece's commit adds the route with the view. → affects #library-download "is routed to"
 
 ## #file-kinds-kept-apart
 
@@ -104,8 +92,6 @@ a created object, and the panel stays open.
 The created-object response already draws the card, switches Edge modeling on for a first edge device and
 refreshes the storage status. The button targets the server or edge device list, as the add forms do, so the side
 panel is not replaced. Refused: CreateObjectUseCase, whose hooks build an object from posted values.
-
-Changed: **The route to add_object_library_entry is a place of this piece, in model_builder/urls.py.** The approved plan gave the view its address, add-object-library-entry/, and named no place in the file that declares it: the delivery's check refuses a product file no place names. The piece's commit adds the route with the view. → affects #add-from-library "is routed to"
 
 ## Delivery
 
