@@ -8,10 +8,13 @@ import pytest
 from django.core.cache import caches
 from django.core.files.uploadedfile import SimpleUploadedFile
 from efootprint.api_utils.object_library import ObjectLibrary, object_library_to_json
+from efootprint.core.hardware.edge.edge_cpu_component import EdgeCPUComponent
+from efootprint.core.hardware.edge.edge_device import EdgeDevice
+from efootprint.core.hardware.edge.edge_ram_component import EdgeRAMComponent
 from efootprint.core.hardware.server import Server
 from efootprint.core.hardware.storage import Storage
 
-from comprehension_harness.python.declare import planned_test, titled
+from comprehension_harness.python.declare import titled
 from model_builder.adapters.repositories import SessionSystemRepository, SessionWorkspaceRepository
 from model_builder.adapters.repositories.cache_backend import CacheBackend
 from model_builder.adapters.views.views import load_system_into_session
@@ -218,10 +221,30 @@ def test_a_library_file_beyond_the_budget_is_refused(client, minimal_system_data
     assert SessionWorkspaceRepository(client.session).active_repository().object_library == LIBRARY
 
 
-@planned_test("object-library-picking#add-from-library: `add_object_library_entry` adds a library edge device to the "
-              "model with its components, under fresh ids")
-def test_a_library_edge_device_joins_the_model_with_its_components():
-    pass
+@titled("object-library-picking#add-from-library: `add_object_library_entry` adds a library edge device to the "
+        "model with its components, under fresh ids")
+@pytest.mark.django_db
+def test_a_library_edge_device_joins_the_model_with_its_components(client, minimal_system_data):
+    load_system_into_session(SessionWorkspaceRepository(client.session).active_repository(), minimal_system_data)
+    library = object_library_to_json(ObjectLibrary([EdgeDevice.from_defaults(
+        "Team sensor", components=[EdgeRAMComponent.from_defaults("Sensor RAM"),
+                                   EdgeCPUComponent.from_defaults("Sensor CPU")])]))
+    client.post("/model_builder/load-object-library/",
+                {"object-library-input": _upload("team-hardware.json", library)})
+
+    response = client.post("/model_builder/add-object-library-entry/", {"entry_name": "Team sensor"})
+
+    assert response.status_code == 200
+    repository = SessionWorkspaceRepository(client.session).active_repository()
+    system_data = repository.get_system_data()
+    device_id, device = next(iter(system_data["EdgeDevice"].items()))
+    component_names = {system_data[class_name][component_id]["name"] for component_id in device["components"]
+                       for class_name in ("EdgeRAMComponent", "EdgeCPUComponent")
+                       if component_id in system_data.get(class_name, {})}
+    assert (device["name"], component_names) == ("Team sensor", {"Sensor RAM", "Sensor CPU"})
+    library_ids = {object_id for key, block in library.items() if isinstance(block, dict) for object_id in block}
+    assert not library_ids & {device_id, *device["components"]}
+    assert repository.object_library == ("team-hardware.json", library)
 
 
 @titled("object-library-picking#library-download: the library downloads as the document its slot stores, under "

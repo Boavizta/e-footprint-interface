@@ -5,13 +5,15 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 
+from model_builder.adapters.presenters import HtmxPresenter
 from model_builder.adapters.presenters.object_library_presenter import library_panel_context
+from model_builder.adapters.presenters.simplified_inputs import input_catalog
 from model_builder.adapters.repositories import SessionWorkspaceRepository
 from model_builder.adapters.views.exception_handling import render_exception_modal, render_exception_modal_if_error
 from model_builder.adapters.views.views_workspace import rendered_download_menu_oob
 from model_builder.application.use_cases.object_library import add_library_entry, load_library_file
 from model_builder.domain.exceptions import FileKindError, PayloadSizeLimitExceeded
-from model_builder.narrate import built, planned
+from model_builder.narrate import built
 
 
 def open_object_library_panel(request):
@@ -50,8 +52,9 @@ def file_size_label(size_bytes: int) -> str:
     return f"{size_bytes / (1024 * 1024):.1f} MB"
 
 
+@render_exception_modal_if_error
 def add_object_library_entry(request):
-    planned("object-library-picking#add-from-library:view",
-            "Gives the posted entry name to `add_library_entry` and answers with HtmxPresenter's created-object "
-            "response, at add-object-library-entry/.")
-    raise NotImplementedError("planned: object-library-picking#add-from-library")
+    built("object-library-picking#add-from-library:view")
+    repository = SessionWorkspaceRepository(request.session).active_repository()
+    output = add_library_entry(repository, input_catalog, request.POST["entry_name"])
+    return HtmxPresenter(request, output.model_web).present_created_object(output)

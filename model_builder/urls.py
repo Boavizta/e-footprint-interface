@@ -137,5 +137,6 @@ urlpatterns.append(path("load-object-library/", views_object_library.load_object
 built("object-library-picking#library-download:route")
 urlpatterns.append(path("download-object-library/", views.download_object_library, name="download-object-library"))
 
-# @planned object-library-picking#add-from-library:route add-object-library-entry/ is routed to
-# `add_object_library_entry`.
+built("object-library-picking#add-from-library:route")
+urlpatterns.append(path("add-object-library-entry/", views_object_library.add_object_library_entry,
+                        name="add-object-library-entry"))

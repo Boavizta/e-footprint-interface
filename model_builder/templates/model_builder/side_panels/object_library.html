@@ -7,7 +7,6 @@ The Object library panel. Every entry is rendered when the panel opens: the name
 {% endcomment %}
 {% block panel_body %}
 {% built "object-library-picking#library-panel:panel" %}
-{% planned "object-library-picking#add-from-library:button" "Each entry's Add to model posts its name to `add_object_library_entry`, targeting the server or edge device list." %}
 <p class="px-2">Reference hardware from a library file. Adding an entry puts a copy of it in the model.</p>
 {% built "object-library-picking#load-library-file:form" %}
 <form id="object-library-load-form" class="px-2 mb-3{% if file_name %} d-none{% endif %}"
@@ -43,6 +42,11 @@ The Object library panel. Every entry is rendered when the panel opens: the name
                 {% for entry in kind.entries %}
                 <details class="border rounded-2 px-3 py-2 mb-2" data-library-entry="{{ entry.name|lower }}">
                     <summary><b>{{ entry.name }}</b> <small class="text-muted">· {{ entry.class_label }}</small></summary>
+                    {% built "object-library-picking#add-from-library:button" %}
+                    <button type="button" class="btn btn-primary rounded-pill w-100 mt-3"
+                            hx-post="{% url 'add-object-library-entry' %}" hx-vals='{"entry_name": "{{ entry.name|escapejs }}"}'
+                            hx-target="{% if kind.id == 'servers' %}#server-list{% else %}#edge-devices-list{% endif %}"
+                            hx-swap="beforeend" hx-disabled-elt="this">Add to model</button>
                     <table class="table table-sm small mt-3 mb-1"><tbody>
                         {% for row in entry.values %}
                         <tr><td class="text-muted">{{ row.label|capfirst }}</td><td class="text-end text-nowrap"><b>{{ row.value }}</b></td></tr>
