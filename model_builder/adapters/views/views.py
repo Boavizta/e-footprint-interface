@@ -166,6 +166,7 @@ def render_model_builder(request, model_web, show_example_picker, workspace=None
                "show_example_picker": show_example_picker,
                "model_is_empty": model_is_empty,
                "workspace_slots": workspace_slots,
+               "object_library": model_web.repository.object_library,
                "compare_enabled": compare_enabled(workspace_slots),
                "active_slot": active_slot,
                "data_status": build_data_status(request.session),
@@ -347,7 +348,10 @@ def download_json(request):
 def download_object_library(request):
     built("object-library-picking#library-download:download")
     workspace = SessionWorkspaceRepository(request.session)
-    file_name, document = workspace.repository_for(_requested_slot(request, workspace)).object_library
+    library = workspace.repository_for(_requested_slot(request, workspace)).object_library
+    if library is None:
+        raise Http404("This model has no object library.")
+    file_name, document = library
     response = HttpResponse(json.dumps(document, indent=4), content_type="application/json")
     response["Content-Disposition"] = content_disposition_header(as_attachment=True, filename=file_name)
     return response
@@ -456,6 +460,7 @@ def upload_json(request):
         context["class_help_info"] = build_canvas_class_help_info()
         workspace_slots = build_workspace_slots(workspace, active_model_web=model_web)
         context["workspace_slots"] = workspace_slots
+        context["object_library"] = model_web.repository.object_library
         context["compare_enabled"] = compare_enabled(workspace_slots)
         context["active_slot"] = workspace.active_slot()
     context["data_status"] = build_data_status(request.session)
