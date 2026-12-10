@@ -12,12 +12,14 @@ def open_object_library_panel(request):
 
 
 def load_object_library_file(request):
-    planned("object-library-picking#library-load:view",
+    planned("object-library-picking#load-library-file:view",
             "Passes the posted file's name and JSON to `load_library_file`, then renders the panel again, at "
             "load-object-library/.")
-    planned("object-library-picking#library-load:too-large",
+    planned("object-library-picking#library-download:after-load",
+            "The download menu, now offering the library, is rendered out of band with the panel.")
+    planned("object-library-picking#load-library-file:too-large",
             "PayloadSizeLimitExceeded shows a modal giving the file's size and the budget.")
-    raise NotImplementedError("planned: object-library-picking#library-load")
+    raise NotImplementedError("planned: object-library-picking#load-library-file")
 
 
 def add_object_library_entry(request):

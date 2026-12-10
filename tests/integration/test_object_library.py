@@ -15,13 +15,19 @@ def test_a_downloaded_model_carries_its_library():
     pass
 
 
-@planned_test("object-library-picking#file-kinds-kept-apart: Open a file refuses a library file and "
-              "`load_object_library_file` a model's file, each naming where it belongs [file-kinds-kept-apart]")
+@planned_test("object-library-picking#file-kinds-kept-apart: Open a file refuses a library file, the library load "
+              "a comparison or library-less model's file, each naming its place [file-kinds-kept-apart]")
 def test_each_file_kind_is_refused_where_it_does_not_belong():
     pass
 
 
-@planned_test("object-library-picking#library-load: a library file beyond the session budget is refused with its "
+@planned_test("object-library-picking#load-library-file: a model's file loads the library it carries, named after the "
+              "file")
+def test_a_model_file_loads_the_library_it_carries():
+    pass
+
+
+@planned_test("object-library-picking#load-library-file: a library file beyond the session budget is refused with its "
               "size and the budget, the library unchanged [library-within-budget]")
 def test_a_library_file_beyond_the_budget_is_refused():
     pass

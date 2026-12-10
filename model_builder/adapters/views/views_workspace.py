@@ -78,6 +78,8 @@ def switch_model(request):
         return HttpResponse(status=400)
     workspace.set_active_slot(slot)
 
+    planned("object-library-picking#library-download:switch",
+            "The download menu of the now-active model joins the out-of-band chrome.")
     response = HttpResponse(
         _rendered_shared_chrome_oob(ModelWeb(workspace.repository_for(slot)))
         + _rendered_active_model_role_oob(workspace, slot))

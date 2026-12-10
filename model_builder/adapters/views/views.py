@@ -335,6 +335,13 @@ def download_json(request):
     return response
 
 
+def download_object_library(request):
+    planned("object-library-picking#library-download:download",
+            "Answers the requested slot's library document as an attachment under its stored file name, at "
+            "download-object-library/.")
+    raise NotImplementedError("planned: object-library-picking#library-download")
+
+
 def download_workspace(request):
     """Export both models as one additive ``.e-f.json`` comparison file.
 
@@ -414,8 +421,8 @@ def upload_json(request):
                 model_web = ModelWeb(repository, system_data_with_calculated_attributes)
                 repository.interface_config = system_data_with_calculated_attributes.get("interface_config", {})
                 planned("object-library-picking#library-in-model-file:open",
-                        "The opened file's library, or none, is set as `SessionSystemRepository.object_library` before "
-                        "the model is saved.")
+                        "The opened file's library, or none, is set as `SessionSystemRepository.object_library`, named "
+                        "by its object_library_file_name, else `model_file_library_name` of the file.")
                 model_web.persist_to_cache()
                 request.session["simplified_inputs_opening_ids"] = [model_web.system.efootprint_id]
                 return redirect("model-builder")

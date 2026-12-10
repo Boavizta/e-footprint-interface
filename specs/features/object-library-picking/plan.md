@@ -1,8 +1,8 @@
 # Object library picking — plan
 
 Each model keeps its library in its own stored document, beside its interface settings, so its expiry, its size
-and its file follow the model's. The panel reads it, a load replaces it, and an add copies one entry into the
-model through the path a created object takes.
+and its file follow the model's. The panel reads it, a load replaces it, Download offers it, and an add copies
+one entry into the model through the path a created object takes.
 
 ## #library-slot-store
 
@@ -46,24 +46,33 @@ An entry's values are read from a copy that make gives, the library's only way t
 when the panel opens, so the filter and the unfolding run in the browser with no request: a library is a team's
 reference hardware, a few entries. Refused: a request for each unfolded entry.
 
-## #library-load
+## #load-library-file
 
-Load another file posts the file; the library it holds replaces the slot's, stored as object_library_to_json
-writes it, and the panel is rendered again.
+Load another file posts a library file or a model's file; the library it holds replaces the slot's, stored as
+object_library_to_json writes it, and the panel is rendered again.
 
-Written again, the library is at the current e-footprint version, so no read upgrades it. A file that would take
-the workspace past the budget fails the repository's own check before any write, and its modal gives the file's
-size and the budget.
+Written again, the library is at the current e-footprint version, so no read upgrades it. load_object_library reads
+both kinds of file; a model's file only changes the name. A file that would take the workspace past the budget
+fails the repository's own check before any write, and its modal gives the file's size and the budget.
+
+## #library-download
+
+Download offers the active model's library when it has one, beside this model and all models, under its stored
+file name; the menu follows each switch and load.
+
+The export control already turns from a link into a dropdown with a second model; a library is the other reason.
+switch_model sends it out of band with the shared chrome; open, reset and a model's addition render the whole page.
+A swapped menu is always a dropdown, so no tooltip bound at page load is lost.
 
 ## #file-kinds-kept-apart
 
-Open a file refuses a document without System, saying it loads in Object library; the library load gives
-e-footprint's refusal of a model or comparison file the message that it opens with Open a file.
+Open a file refuses a document without System, saying it loads in Object library; the library load words
+e-footprint's NotALibraryError as a file that opens with Open a file.
 
 Today a library file in Open a file fails with the generic invalid-file message, on a bare KeyError. The refusal
-of a library file sits in the import, which every path that opens a model's document crosses, +Add's import
-included. The library load checks no key itself: load_object_library refuses a single-model file, and e-footprint's
-object-library-picking spec adds the comparison file. Its message names Python calls, not the interface's actions.
+sits in the import, which every path that opens a model's document crosses, +Add's import included. The library
+load checks no key itself: e-footprint refuses a comparison file and a model's file without library, in messages
+naming Python calls.
 
 ## #add-from-library
 
@@ -73,3 +82,10 @@ a created object, and the panel stays open.
 The created-object response already draws the card, switches Edge modeling on for a first edge device and
 refreshes the storage status. The button targets the server or edge device list, as the add forms do, so the side
 panel is not replaced. Refused: CreateObjectUseCase, whose hooks build an object from posted values.
+
+## Planned elsewhere
+
+- **e-footprint** #library-load — load_object_library gives a model's document's library, and refuses a comparison
+  file and a model's file without library with NotALibraryError: #load-library-file and #file-kinds-kept-apart stand on it.
+- **e-footprint** #model-document-library — a model's document holds its library under object_library, as
+  object_library_to_json writes it: #library-in-model-file stands on it.
