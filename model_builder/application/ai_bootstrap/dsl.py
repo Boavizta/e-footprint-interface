@@ -132,6 +132,7 @@ class StepSpec(Strict):
 class JourneySpec(Strict):
     name: str
     steps: list[StepSpec]
+    comments: Comments = Field(default_factory=dict)  # a journey sets no value: a model writes them by habit
 
 
 class VolumeSpec(Strict):
@@ -186,7 +187,7 @@ class EdgeDeviceGroupSpec(Strict):
 class ServerCallSpec(Strict):
     jobs: JobCalls  # every job one call triggers, the database write included -> times one call triggers it
     times_per_hour: float
-    comment: Optional[Comment] = None  # why that frequency, and why any count that is not 1
+    comments: Comments = Field(default_factory=dict)  # "times_per_hour" or job name -> why that number
 
 
 class EdgeFunctionSpec(Strict):
@@ -319,8 +320,8 @@ class _Comments:
     reported as resolutions so the run record shows what the model wrote that the user will never see.
     """
 
-    def __init__(self, obj, resolutions: list[Resolution]):
-        self.obj, self.resolutions = obj, resolutions
+    def __init__(self, obj, resolutions: list[Resolution], name: Optional[str] = None):
+        self.obj, self.resolutions, self.name = obj, resolutions, name or obj.name
         self.pending = dict(getattr(obj, "comments", {}))
 
     def take(self, field: str) -> Optional[str]:
@@ -331,7 +332,7 @@ class _Comments:
 
     def close(self):
         for field, text in self.pending.items():
-            self.resolutions.append(Resolution("comment", f"{self.obj.name}.{field}", text, "unattached"))
+            self.resolutions.append(Resolution("comment", f"{self.name}.{field}", text, "unattached"))
 
 
 # DSL field -> (library attribute, unit). Read by the builders below and the development evaluator.
@@ -587,6 +588,8 @@ def build_step(st: StepSpec, jobs: dict, resolutions: list[Resolution]) -> tuple
 
 
 def build_journey(jo: JourneySpec, jobs: dict, resolutions: list[Resolution]) -> UsageJourney:
+    """A journey's own comments have no value to go on: each is listed as unattached, an empty mapping is nothing."""
+    _Comments(jo, resolutions).close()
     return UsageJourney(
         _label(jo.name, resolutions), uj_steps=dict(build_step(st, jobs, resolutions) for st in jo.steps))
 
@@ -713,8 +716,7 @@ def build_edge_groups(spec: WebEdgeSpec, devices: dict, resolutions: list[Resolu
 
 def build_edge_function(f: EdgeFunctionSpec, devices: dict, jobs: dict, resolutions: list[Resolution]) -> EdgeFunction:
     """What a device runs, and its server calls: each call is one server need on the web builder's jobs it lists,
-    so a server devices and people share is built once. A call has one comment: it goes on its frequency, and on
-    each count of a job that is not 1."""
+    so a server devices and people share is built once."""
     c = _Comments(f, resolutions)
     name = _label(f.name, resolutions)
     device = _lookup(devices, f.device, "edge device")
@@ -731,12 +733,15 @@ def build_edge_function(f: EdgeFunctionSpec, devices: dict, jobs: dict, resoluti
         need = RecurrentEdgeProcess.from_defaults(f"{name} process", **kwargs)
     server_needs = []
     for call in f.server_calls:
-        called = {_lookup(jobs, job, "job"): _times(times, call.comment if times != 1 else None,
-                                                    RecurrentServerNeed.weight_labels["jobs"])
+        call_jobs = {job: _lookup(jobs, job, "job") for job in call.jobs}
+        need_name = f"{name}: {', '.join(job.name for job in call_jobs.values())}"
+        call_comments = _Comments(call, resolutions, need_name)
+        called = {call_jobs[job]: _times(times, call_comments.take(job), RecurrentServerNeed.weight_labels["jobs"])
                   for job, times in call.jobs.items()}
         server_needs.append(RecurrentServerNeed(
-            f"{name}: {', '.join(job.name for job in called)}", edge_device=device,
-            recurrent_volume_per_edge_device=_weekly(call.times_per_hour, "occurrence", call.comment), jobs=called))
+            need_name, edge_device=device, jobs=called, recurrent_volume_per_edge_device=_weekly(
+                call.times_per_hour, "occurrence", call_comments.take("times_per_hour"))))
+        call_comments.close()
     function = EdgeFunction(name, [need], server_needs)
     c.close()
     return function

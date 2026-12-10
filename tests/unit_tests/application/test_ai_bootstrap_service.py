@@ -112,6 +112,21 @@ def test_a_journey_runs_each_step_the_times_its_answer_gives():
             build_answer(answer(times_per_journey=refused), "web")
 
 
+@titled("comments written on a journey, which sets no value, are listed as unattached with their text; an empty "
+        "mapping is listed nowhere")
+def test_comments_on_a_journey_are_listed_as_unattached():
+    def built(journey_comments):
+        return build_answer(json.dumps({"system_name": "X", "journeys": [
+            {"name": "Weekly batch", "steps": [], "comments": journey_comments}]}), "web")
+
+    written = built({"steps": "No human step: a batch run once a week."})
+    assert written.ignored_fields == []
+    assert [(r.kind, r.requested, r.resolved, r.how) for r in written.resolutions] == [
+        ("comment", "Weekly batch.steps", "No human step: a batch run once a week.", "unattached")]
+    empty = built({})
+    assert (empty.ignored_fields, empty.resolutions) == ([], [])
+
+
 def test_bad_reference_is_rejected():
     with pytest.raises(ValueError, match="Unknown job"):
         build_answer(json.dumps({"system_name": "X", "journeys": [{"name": "J", "steps": [
@@ -327,25 +342,33 @@ def edge_answer(**deployment) -> str:
         "edge_deployments": [{"name": "Malls", "journey": "Mall", "new_units": {"value": 1, "per": "month"}, **deployment}]})
 
 
-@titled("a server call triggers each job the times its answer gives, a count that is not 1 carrying the call's "
-        "comment; a list of names triggers each listed job once, and a count that is not positive fails")
+@titled("a server call triggers each job the times its answer gives, with the comment written under the job's name "
+        "in the call's own comments; a list of names triggers each listed job once, and a count that is not "
+        "positive fails")
 def test_a_server_call_triggers_each_job_the_times_its_answer_gives():
     def answer(call_jobs):
         built = json.loads(edge_answer())
         built["jobs"].append({"name": "Write", "server": "S"})
         built["edge_functions"][0]["server_calls"] = [
-            {"jobs": call_jobs, "times_per_hour": 4, "comment": "A batch every 15 minutes, written as 3 rows."}]
+            {"jobs": call_jobs, "times_per_hour": 4, "comments": {
+                "times_per_hour": "A batch every 15 minutes.", "Write": "Each batch is written as 3 rows."}}]
         return json.dumps(built)
 
-    def times_per_call(call_jobs):
-        [function] = build_answer(answer(call_jobs), "web_edge").system.edge_usage_journeys[0].edge_functions
+    def built_call(call_jobs):
+        generated = build_answer(answer(call_jobs), "web_edge")
+        [function] = generated.system.edge_usage_journeys[0].edge_functions
         [call] = function.recurrent_server_needs
-        return {job.name: (weight.value.magnitude, weight.label, weight.comment) for job, weight in call.jobs.items()}
+        times = {job.name: (weight.value.magnitude, weight.label, weight.comment) for job, weight in call.jobs.items()}
+        return times, call, [(r.requested, r.how) for r in generated.resolutions if r.kind == "comment"]
 
-    assert times_per_call({"J": 1, "Write": 3}) == {
-        "J": (1, "Times per occurrence", None),
-        "Write": (3, "Times per occurrence", "A batch every 15 minutes, written as 3 rows.")}
-    assert {name: times for name, (times, _, _) in times_per_call(["J", "Write"]).items()} == {"J": 1, "Write": 1}
+    times, call, unattached = built_call({"J": 1, "Write": 3})
+    assert times == {"J": (1, "Times per occurrence", None),
+                     "Write": (3, "Times per occurrence", "Each batch is written as 3 rows.")}
+    assert call.recurrent_volume_per_edge_device.comment == "A batch every 15 minutes."
+    assert unattached == []
+    times, _, unattached = built_call(["J"])  # the comment of a job the call does not trigger is listed, not lost
+    assert {name: count for name, (count, _, _) in times.items()} == {"J": 1}
+    assert unattached == [("Show: J.Write", "unattached")]
     for refused in (0, -3):
         with pytest.raises(ValidationError, match="greater than 0"):
             build_answer(answer({"J": refused}), "web_edge")

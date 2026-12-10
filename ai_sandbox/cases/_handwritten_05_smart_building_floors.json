@@ -27,7 +27,7 @@
   "edge_functions": [
     {"name": "Measure and upload", "device": "Floor sensor", "workload_fraction": 1,
      "server_calls": [{"jobs": ["Receive sensor reading", "Store sensor reading"], "times_per_hour": 4,
-                       "comment": "Upload rate not stated: one reading every 15 minutes"}]},
+                       "comments": {"times_per_hour": "Upload rate not stated: one reading every 15 minutes"}}]},
     {"name": "Supervise protection", "device": "Industrial PC", "cpu_cores_avg": 0.5, "ram_gb_avg": 2},
     {"name": "Sample currents and voltages", "device": "Merging unit", "workload_fraction": 1}
   ],

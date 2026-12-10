@@ -41,7 +41,7 @@
   "edge_functions": [
     {"name": "Aggregate and upload telemetry", "device": "Gateway", "cpu_cores_avg": 0.3, "ram_gb_avg": 1,
      "server_calls": [{"jobs": ["Ingest telemetry batch", "Write telemetry"], "times_per_hour": 6,
-                       "comment": "One batch every 10 minutes, written to the time-series database"}]},
+                       "comments": {"times_per_hour": "One batch every 10 minutes, written to the time-series database"}}]},
     {"name": "Sense every minute", "device": "Wireless sensor", "workload_fraction": 1}
   ],
   "edge_journeys": [
