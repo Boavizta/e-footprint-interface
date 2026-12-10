@@ -77,75 +77,68 @@
   is taken there in silence. The fix is the library's: refuse a document with no e-footprint
   class and no version. No guard was written here.
 
+- **Open a file loads a single model by steps of its own.** The single-model branch of
+  `upload_json` (`model_builder/adapters/views/views.py`) repeats `load_system_into_session`:
+  upgrade, import, distinctify, `ModelWeb`, persist. Read by the global reviewer. It did before
+  the delivery; the delivery gave each of the two its own line handing the document's library to
+  the repository. One loading path would also hand over `interface_config`, which changes how a
+  reset, an example and Start with AI take the session's settings: outside this feature.
+
+- **Your local `tests/integration/test_private_json_files_smoke.py` skips a file that carries a
+  library.** It is gitignored, so no commit could change it. It lists the metadata keys by hand
+  and reads `object_library` as a class unknown to e-footprint. Build its set from
+  `SLOT_METADATA_KEYS`, as `tests/unit_tests/domain/services/test_empty_model_predicate.py` now
+  does (`52966be5`).
+
 ## Leads for the global review
 
-From slot-store:
+All settled by the global review.
 
-- `model_builder/adapters/repositories/workspace_base.py`,
-  `model_builder/domain/services/system_import_service.py`: the library's two key names have two
-  homes once SLOT_METADATA_KEYS gains them (`object_library_of`, `write_object_library`). One
-  constant for the pair?
-- `model_builder/adapters/repositories/workspace_base.py`: the docstring of
-  `with_fresh_system_id` lists the metadata keys by hand, stale once library-files adds two.
-- `tests/unit_tests/domain/services/test_empty_model_predicate.py`,
-  `tests/unit_tests/adapters/views/test_views_simplified_inputs.py`: still spell the old key pair
-  by hand.
-- `model_builder/adapters/repositories/session_system_repository.py`: a save from a repository
-  that read earlier writes its held library back, so a load in one tab is lost to a save in
-  another. The race `interface_config` already has.
+- ~~The library's key names have two homes.~~ One module, `OBJECT_LIBRARY_KEYS` (`52966be5`).
+- ~~The docstring of `with_fresh_system_id`, the key pair spelled by hand in tests.~~
+  `52966be5`. `test_views_simplified_inputs.py` is left: its model carries no library.
+- ~~A held library written back across tabs.~~ Nothing done: the race `interface_config` has.
+- ~~The routes appended after `urlpatterns`.~~ For the archive, below.
+- ~~A render of the panel runs one `make` an entry.~~ Nothing done: the add's response never
+  renders the panel.
+- ~~The open and load views render the same template.~~ Nothing done: two lines, and the
+  journey's case holds the panel with no library.
+- ~~`js_tests/build_fixtures.py`, its blank line and indent.~~ `718de377`.
+- ~~`upload_json` repeats `prepare_system_for_session`.~~ Parked: "Found on the way".
+- ~~A library stored at its file's version, a malformed one accepted on open.~~ The import
+  stores it as the library writes it again (`2c482a03`); the `LIBRARY` fixture is a real library.
+- ~~The single-link branch of `download_menu.html` has no `hx-swap-oob`.~~ Nothing done: no
+  out-of-band render reaches it.
+- ~~`rendered_download_menu_oob` imported from `views_workspace`.~~ Nothing done: no cycle.
+- ~~An add loads the whole library to copy one entry.~~ Nothing done here: a make of one entry
+  would be the library's to offer.
+- ~~An add from a stale tab reaches the generic modal.~~ Nothing done: as the other views.
+- ~~`hx-target` chosen by `kind.id`.~~ Nothing done: the canonical list ids, as the add forms.
+- ~~The add has no browser test but the journey; its test reads Redis alone.~~ Nothing done:
+  the integration test holds the edge device with its components, and the edit's test asserts
+  both payloads for the same save.
+- The global review's own: the architecture pages said the export dropdown needs two models
+  (`f968c1da`); the add read the slot's payload twice (`1bb7d401`); +Add's refusal of a
+  comparison file had no test (`b2ed1b41`).
 
-From panel-and-load:
+For the archive, pages that are silent, not false:
 
-- `model_builder/urls.py`: the four routes are appended after `urlpatterns`, each under its
-  `built` call, which cannot sit in the list literal. Fold them back into the list at the archive,
-  once the strip took the calls off.
-- `model_builder/adapters/presenters/object_library_presenter.py`: a render of the panel runs
-  `load_object_library` and one `make` an entry. Accepted for a few entries; check that the add
-  response of add-and-journey does not render the panel again.
-- `model_builder/adapters/views/views_object_library.py`: the open view and the load view render
-  the same template from the same context. One render helper once the add view is in? No
-  integration test calls `open_object_library_panel` itself.
-- `js_tests/build_fixtures.py`: one blank line before `def render_toolbar`, and the continuation
-  indent of `OBJECT_LIBRARY_CASES`.
-- ~~slot-store: `save_slot_metadata` writing the library alone has no test.~~ Crossed by
-  `test_a_library_file_replaces_the_model_library`, whose fresh repository leaves
-  `interface_config` unread (`37781758`).
-
-From library-files:
-
-- `model_builder/adapters/views/views.py`: the single-model branch of `upload_json` repeats the
-  steps of `prepare_system_for_session` (upgrade, import, distinctify, `ModelWeb`). It did before
-  the delivery; where the library is handed to the repository now differs between the two.
-- `model_builder/application/use_cases/object_library.py`,
-  `model_builder/domain/services/system_import_service.py`: a loaded library is stored at the
-  current version (`object_library_to_json`), one opened in a model's file at its file's version,
-  upgraded again at each read. A malformed `object_library` in a model's file is accepted on open
-  and fails when the panel reads it.
-- `model_builder/templates/model_builder/components/download_menu.html`: the single-link branch
-  carries no `hx-swap-oob`. No out-of-band render reaches it today (a switch has two models, a
-  load a library); one that did would land in the main target.
-- `tests/integration/test_object_library.py`: the `LIBRARY` fixture is not a document
-  `load_object_library` reads. Enough for persistence; does add-and-journey's test need a real one
-  beside it, or in its place?
-- `model_builder/adapters/views/views_object_library.py`: it imports
-  `rendered_download_menu_oob` from `views_workspace`.
-
-From add-and-journey:
-
-- `model_builder/application/use_cases/object_library.py`: an add runs `load_object_library` on
-  the whole document, which rebuilds every entry to copy one. `ObjectLibrary.make` needs a loaded
-  library: a make of one entry from the document would be the library's to offer.
-- `model_builder/adapters/views/views_object_library.py`: an add from a panel gone stale in a
-  second tab (an entry no longer there, a library taken off) reaches the generic modal on a
-  `KeyError` or a `TypeError`. The other views answer a stale tab the same way.
-- `model_builder/templates/model_builder/side_panels/object_library.html`: the button's
-  `hx-target` is chosen by `kind.id == 'servers'`, a second spelling of which list a kind's card
-  joins, beside the add forms' `#server-list` and `#edge-devices-list`.
-- `tests/e2e/journeys/test_add_a_server_from_the_library.py`: the add has no browser test but the
-  journey. That the panel stays open is held by the second click of "An entry added twice"; that
-  an edge device joins its own list is masked by the first edge device's redraw of the canvas.
-- `tests/integration/test_object_library.py`: the add's test reads the library back through a
-  fresh repository, Redis first, never the Postgres payload. A probe saw both keep it.
+- `specs/architecture/persistence.html`: the slot's document carries the library beside
+  `interface_config`; `SLOT_METADATA_KEYS` is the one list; `save_slot_metadata` writes the held
+  settings and library; a held library against a slot not read yet; the library's download.
+- `specs/architecture/workspace.html`: a duplicate, a re-id and a comparison file carry each
+  model's library through `SLOT_METADATA_KEYS`; a nameless library is named after its file.
+- `specs/architecture/rendering.html`: the Object library side panel, its routes and
+  `object_library.js`; the add answers with the created-object response, the panel left open;
+  the export menu swapped out of band on a switch and on a load.
+- `specs/architecture/forms-and-relationships.html`: `persist_created_object`, the shared end of
+  a creation and of the library's add.
+- `specs/architecture/layers-and-wrappers.html`: the session repository holds the library as it
+  holds `interface_config`; `FileKindError` in the import.
+- `specs/conventions.md`: the tooltip disposal also runs on `htmx:oobBeforeSwap`.
+- `AGENTS.md`: a router row for the Object library.
+- `model_builder/urls.py`: fold the four appended routes back into `urlpatterns` once the strip
+  took the `built` calls off.
 
 ## End-of-run gate
 

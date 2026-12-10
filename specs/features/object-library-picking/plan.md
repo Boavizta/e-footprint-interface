@@ -57,6 +57,10 @@ Changed: **The import names a library that comes without a file name, after the 
 
 Changed: **load_system_into_session hands the loaded document's library, or none, to the repository.** The approved plan set the library in Open a file alone. A reset, an example and Start with AI had none only because their repository had not read its slot, and a local file's library was dropped. Set where the document is loaded, the rule is written for those paths. The tests' helper now carries the library in the document it loads. → code load_system_into_session; commit dfc6ffa9
 
+Changed: **The import stores a carried library as the library reads and writes it again, as the panel's load does.** The approved plan stored a library from an opened, added or comparison file as the file had it. One of an older version was then upgraded at every read, and one e-footprint cannot read opened with its model and left the panel unable to render, Load another file included. Now it is stored current, and an unreadable one refuses its file. → commit 2c482a03
+
+Changed: **The library's two key names live in one module, beside SLOT_METADATA_KEYS.** object_library_of and write_object_library were added to the adapters' workspace_base, which the import service cannot import, so the import spelled the keys again. They move to the import service's module with OBJECT_LIBRARY_KEYS, which SLOT_METADATA_KEYS spreads. The docstring of empty_model.py names the list instead of its keys. → code empty_model.py; commit 52966be5
+
 ## #library-panel
 
 Modeling actions gains Object library, a side panel: the library's file, a name filter, then servers and edge
@@ -98,7 +102,9 @@ sits in the import, which every path that opens a model's document crosses, +Add
 load checks no key itself: e-footprint refuses a comparison file and a model's file without library, in messages
 naming Python calls.
 
-To confirm: **+Add's import of a comparison file is refused as a comparison of several models, which opens with Open a file.** The approved clause gives every document without System the library hint, which told this file that it loads in Object library. is_comparison_document recognises the envelope once, for the import, Open a file and the library load. No test holds the case. The alternative: the library hint for every document without System, as approved. → commit 724d35ba
+To confirm: **+Add's import of a comparison file is refused as a comparison of several models, which opens with Open a file.** The approved clause gives every document without System the library hint, which told this file that it loads in Object library. is_comparison_document recognises the envelope once, for the import, Open a file and the library load. The alternative: the library hint for every document without System, as approved. → commit 724d35ba
+
+Changed: **A test holds +Add's refusal of a comparison file.** The approved test of the refusals posts to Open a file and to the library load, and its title names those two. +Add reaches the same refusal by its own view and its own modal, which no test ran: a test of its own posts a comparison file there, reads the message and counts the models. → test "+Add refuses a comparison file"; commit b2ed1b41
 
 ## #add-from-library
 
