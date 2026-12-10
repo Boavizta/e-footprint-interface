@@ -1,18 +1,54 @@
 """A model's object library through the views: kept with its model, carried by its file, refused where it does not
 belong."""
-from comprehension_harness.python.declare import planned_test
+import pytest
+from django.core.cache import caches
+
+from comprehension_harness.python.declare import planned_test, titled
+from model_builder.adapters.repositories import SessionWorkspaceRepository
+from model_builder.adapters.repositories.cache_backend import CacheBackend
+from model_builder.adapters.views.views import load_system_into_session
+
+LIBRARY = ("team-hardware.json", {"Server": {"server-1": {"name": "Reference server"}}})
 
 
-@planned_test("object-library-picking#library-slot-store: an edit of the model keeps its library in the Redis and "
-              "Postgres payloads")
-def test_an_edit_of_the_model_keeps_its_library():
-    pass
+def _model_with_library(client, system_data):
+    """The active slot holds ``system_data`` with LIBRARY as its library; returns the slot's repository."""
+    session = client.session
+    repository = SessionWorkspaceRepository(session).active_repository()
+    repository.object_library = LIBRARY
+    load_system_into_session(repository, system_data)
+    session.save()
+    return repository
+
+
+@titled("object-library-picking#library-slot-store: an edit of the model keeps its library in the Redis and "
+        "Postgres payloads")
+@pytest.mark.django_db
+def test_an_edit_of_the_model_keeps_its_library(client, minimal_system_data):
+    repository = _model_with_library(client, minimal_system_data)
+    server_id = next(iter(minimal_system_data["Server"]))
+
+    response = client.post(f"/model_builder/edit-object/{server_id}/", {"Server_name": "Renamed server"})
+
+    assert response.status_code == 200
+    cache_key = repository._cache_key(create_if_missing=False)
+    for alias in (CacheBackend.REDIS_CACHE_ALIAS, CacheBackend.POSTGRES_CACHE_ALIAS):
+        payload = caches[alias].get(cache_key)
+        assert payload["Server"][server_id]["name"] == "Renamed server"
+        assert (payload["object_library_file_name"], payload["object_library"]) == LIBRARY
 
 
 # A save that read the library back from the stored payload would keep it under the model that replaces the slot's.
-@planned_test("object-library-picking#library-slot-store: a reset of the model leaves it with no library")
-def test_a_reset_model_has_no_library():
-    pass
+@titled("object-library-picking#library-slot-store: a reset of the model leaves it with no library")
+@pytest.mark.django_db
+def test_a_reset_model_has_no_library(client, minimal_system_data):
+    _model_with_library(client, minimal_system_data)
+
+    client.post("/model_builder/reset-model/", HTTP_HX_REQUEST="true")
+
+    repository = SessionWorkspaceRepository(client.session).active_repository()
+    assert repository.object_library is None
+    assert "object_library" not in repository.get_system_data()
 
 
 @planned_test("object-library-picking#library-in-model-file: a downloaded model carries its library, and opening "

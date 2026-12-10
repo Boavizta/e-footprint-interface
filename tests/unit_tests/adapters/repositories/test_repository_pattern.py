@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from comprehension_harness.python.declare import planned_test
+from comprehension_harness.python.declare import titled
 from e_footprint_interface import __version__ as interface_version
 from model_builder.adapters.repositories import InMemorySystemRepository
 from model_builder.adapters.repositories.cache_backend import CacheBackend
@@ -275,7 +275,19 @@ class TestSessionSystemRepositoryInterfaceConfigFallback:
         assert SessionSystemRepository.INTERFACE_VERSION_SESSION_KEY not in session
 
 
-@planned_test("object-library-picking#library-slot-store: the in-memory repository keeps the library it was given, or "
-              "one set, through a save of the model's JSON")
+@titled("object-library-picking#library-slot-store: the in-memory repository keeps the library it was given, or "
+        "one set, through a save of the model's JSON")
 def test_in_memory_repository_keeps_its_library_through_a_save():
-    pass
+    given = {"name": "Given"}
+    model_json = {"System": {"sys-1": {"name": "Test System"}}}
+    repository = InMemorySystemRepository(initial_data={
+        **model_json, "object_library": given, "object_library_file_name": "given.json"})
+
+    repository.save_data(dict(model_json))
+    kept_given = repository.get_system_data()
+    repository.object_library = ("set.json", {"name": "Set"})
+    repository.save_data(dict(model_json))
+
+    assert (kept_given["object_library_file_name"], kept_given["object_library"]) == ("given.json", given)
+    assert repository.object_library == ("set.json", {"name": "Set"})
+    assert repository.get_system_data()["object_library_file_name"] == "set.json"

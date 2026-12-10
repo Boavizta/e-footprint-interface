@@ -21,8 +21,12 @@ from model_builder.adapters.repositories.recovery_retention import (
     get_recovery_retention_seconds,
 )
 from model_builder.adapters.repositories.workspace_index import WorkspaceIndex
-from model_builder.adapters.repositories.workspace_base import system_id_of
-from model_builder.narrate import built, planned
+from model_builder.adapters.repositories.workspace_base import (
+    object_library_of, system_id_of, write_object_library)
+from model_builder.narrate import built
+
+# The library of a repository that has not read its payload yet: a save then leaves the stored library as it is.
+_UNREAD = object()
 
 
 class SessionSystemRepository(ISystemRepository):
@@ -58,6 +62,7 @@ class SessionSystemRepository(ISystemRepository):
         self._session = session
         self._cache_backend = CacheBackend()
         self._interface_config: Optional[Dict[str, Any]] = None
+        self._object_library = _UNREAD
         self._system_id = None
         self._index = WorkspaceIndex(session)
         self._slot = self._index.active_slot() if slot is None else slot
@@ -114,8 +119,9 @@ class SessionSystemRepository(ISystemRepository):
                 if source == "postgres":
                     logger.info("No data in Redis cache; falling back to Postgres cache.")
                 self._system_id = system_id_of(cached_data)
-                planned("object-library-picking#library-slot-store:adopt",
-                        "The payload's two library keys are kept in memory for the next save, as interface_config is.")
+                built("object-library-picking#library-slot-store:adopt")
+                if self._object_library is _UNREAD:
+                    self._object_library = object_library_of(cached_data)
                 if self._interface_config is None and "interface_config" in cached_data:
                     # Only adopt the payload's config; an absent key leaves the session fallback
                     # (interface_config property) reachable.
@@ -182,12 +188,11 @@ class SessionSystemRepository(ISystemRepository):
         self._interface_config = value
 
     def save_slot_metadata(self) -> None:
-        """Persist UI metadata while preserving each backend's existing system representation."""
+        """Persist the held interface config and library while preserving each backend's system representation."""
         built("object-library-picking#save-slot-metadata:rename")
-        planned("object-library-picking#library-slot-store:shared-patch",
-                "save_slot_metadata writes every held slot key, the library's two with interface_config, into both "
-                "stored payloads.")
-        if self._interface_config is None:
+        built("object-library-picking#library-slot-store:shared-patch")
+        library_held = self._object_library is not _UNREAD
+        if self._interface_config is None and not library_held:
             return
 
         cache_key = self._cache_key(create_if_missing=True)
@@ -200,18 +205,20 @@ class SessionSystemRepository(ISystemRepository):
         redis_data = self._cache_backend.get_from(cache_key, redis_alias)
         postgres_data = self._cache_backend.get_from(cache_key, postgres_alias)
 
-        def with_interface_config(data):
+        def with_slot_metadata(data):
             if data is None:
                 return None
-            return {
-                **data,
-                "interface_config": deepcopy(self._interface_config),
-                "efootprint_interface_version": interface_version,
-            }
+            data = dict(data)
+            if self._interface_config is not None:
+                data["interface_config"] = deepcopy(self._interface_config)
+                data["efootprint_interface_version"] = interface_version
+            if library_held:
+                write_object_library(data, self._object_library)
+            return data
 
         original_postgres_data = postgres_data
-        redis_data = with_interface_config(redis_data)
-        postgres_data = with_interface_config(postgres_data)
+        redis_data = with_slot_metadata(redis_data)
+        postgres_data = with_slot_metadata(postgres_data)
 
         budget_data = redis_data if redis_data is not None else postgres_data
         if budget_data is not None:
@@ -249,16 +256,15 @@ class SessionSystemRepository(ISystemRepository):
     @property
     def object_library(self) -> Optional[Tuple[str, Dict[str, Any]]]:
         """The slot's library: its file name and its library document, or None when the model has none."""
-        planned("object-library-picking#library-slot-store:read",
-                "Gives the held pair (object_library_file_name, object_library), read with the payload as "
-                "interface_config is.")
-        raise NotImplementedError("planned: object-library-picking#library-slot-store")
+        built("object-library-picking#library-slot-store:read")
+        if self._object_library is _UNREAD:
+            self.get_system_data_with_source()
+        return None if self._object_library is _UNREAD else self._object_library
 
     @object_library.setter
     def object_library(self, value: Optional[Tuple[str, Dict[str, Any]]]) -> None:
-        planned("object-library-picking#library-slot-store:set",
-                "Sets the file name and library document the next save writes, None for no library.")
-        raise NotImplementedError("planned: object-library-picking#library-slot-store")
+        built("object-library-picking#library-slot-store:set")
+        self._object_library = value
 
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:
         """Persist canonical data to Redis and compact recovery data to Postgres.
@@ -277,9 +283,11 @@ class SessionSystemRepository(ISystemRepository):
                 if payload is not None:
                     payload["interface_config"] = deepcopy(self._interface_config)
                     payload["efootprint_interface_version"] = interface_version
-        planned("object-library-picking#library-slot-store:keep",
-                "The kept library keys are added to both payloads: the model's JSON lacks them, as it lacks "
-                "interface_config.")
+        if self._object_library is not _UNREAD:
+            for payload in (data, recovery_data):
+                if payload is not None:
+                    built("object-library-picking#library-slot-store:keep")
+                    write_object_library(payload, self._object_library)
 
         size_result = compute_json_size(data)
         logger.info(

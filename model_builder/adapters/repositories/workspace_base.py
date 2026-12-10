@@ -12,7 +12,7 @@ Subclasses provide ``list_slots``, ``active_slot``, ``set_active_slot``, ``repos
 """
 from abc import abstractmethod
 from copy import deepcopy
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from model_builder.domain.interfaces import IWorkspaceRepository, ISystemRepository
 from model_builder.narrate import built
@@ -112,6 +112,22 @@ def system_id_of(system_data: Optional[Dict[str, Any]]) -> Optional[str]:
     if not system_data:
         return None
     return next(iter(system_data.get("System") or {}), None)
+
+
+def object_library_of(document: Optional[Dict[str, Any]]) -> Optional[Tuple[str, Dict[str, Any]]]:
+    """The library a slot's stored document carries: its file name and its library document, or None."""
+    if not document or "object_library" not in document:
+        return None
+    return document["object_library_file_name"], document["object_library"]
+
+
+def write_object_library(document: Dict[str, Any], library: Optional[Tuple[str, Dict[str, Any]]]) -> None:
+    """Write ``library`` into a slot's document under its two keys, or take both off for None."""
+    if library is None:
+        document.pop("object_library", None)
+        document.pop("object_library_file_name", None)
+        return
+    document["object_library_file_name"], document["object_library"] = library
 
 
 def with_fresh_system_id(system_data: Dict[str, Any]) -> Dict[str, Any]:

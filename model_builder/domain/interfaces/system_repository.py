@@ -10,6 +10,8 @@ from typing import Dict, Any, Optional, Tuple
 
 from efootprint.logger import logger
 
+from model_builder.narrate import built
+
 
 class ISystemRepository(ABC):
     """Interface for system data persistence.
@@ -53,8 +55,16 @@ class ISystemRepository(ABC):
     def interface_config(self, value: dict) -> None:
         self._interface_config = value
 
-    # @planned object-library-picking#library-slot-store:port The port gains an object_library property, the
-    # slot's library file name and document or None, and its setter.
+    @property
+    @abstractmethod
+    def object_library(self) -> Optional[Tuple[str, Dict[str, Any]]]:
+        """The slot's library: its file name and its library document, or None when the model has none."""
+        built("object-library-picking#library-slot-store:port")
+
+    @object_library.setter
+    @abstractmethod
+    def object_library(self, value: Optional[Tuple[str, Dict[str, Any]]]) -> None:
+        """Set the library the next save writes, None for no library."""
 
     @abstractmethod
     def save_slot_metadata(self) -> None:

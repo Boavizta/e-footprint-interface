@@ -12,8 +12,12 @@ from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.domain.interface_config import normalize_interface_config
 from model_builder.domain.interfaces import ISystemRepository
-from model_builder.adapters.repositories.workspace_base import WorkspaceRepositoryBase
-from model_builder.narrate import planned
+from model_builder.adapters.repositories.workspace_base import (
+    WorkspaceRepositoryBase, object_library_of, write_object_library)
+from model_builder.narrate import built
+
+# No library set: the one of the data held stands.
+_UNSET = object()
 
 
 class InMemorySystemRepository(ISystemRepository):
@@ -51,6 +55,7 @@ class InMemorySystemRepository(ISystemRepository):
             if initial_data and "interface_config" in initial_data
             else None
         )
+        self._object_library = _UNSET
 
     def get_system_data(self) -> Optional[Dict[str, Any]]:
         """Retrieve the current system data from memory.
@@ -80,8 +85,14 @@ class InMemorySystemRepository(ISystemRepository):
         if self._data is not None:
             self.save_data(deepcopy(self._data))
 
-    # @planned object-library-picking#library-slot-store:in-memory object_library and its setter hold the library
-    # as SessionSystemRepository does.
+    @property
+    def object_library(self) -> Optional[Tuple[str, Dict[str, Any]]]:
+        built("object-library-picking#library-slot-store:in-memory")
+        return object_library_of(self._data) if self._object_library is _UNSET else self._object_library
+
+    @object_library.setter
+    def object_library(self, value: Optional[Tuple[str, Dict[str, Any]]]) -> None:
+        self._object_library = value
 
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:
         """Store the canonical system data payload in memory.
@@ -96,9 +107,9 @@ class InMemorySystemRepository(ISystemRepository):
         if self._interface_config is not None:
             data["interface_config"] = deepcopy(self._interface_config)
             data["efootprint_interface_version"] = interface_version
-        planned("object-library-picking#library-slot-store:keep-in-memory",
-                "The library keys of the data already held, or of a library set, are added: the model's JSON lacks "
-                "them.")
+        built("object-library-picking#library-slot-store:keep-in-memory")
+        if self._object_library is not _UNSET or object_library_of(self._data) is not None:
+            write_object_library(data, self.object_library)
 
         if self._max_payload_size_mb is not None:
             size_result = compute_json_size(data)
