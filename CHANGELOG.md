@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Modeling actions has an Object library panel. It loads a team's library file, or a model's file that carries a library, and lists its servers and edge devices by name, each kind counted, with a filter on their names. Each entry unfolds to its values, its storage or components, and their sources. The library belongs to the model and counts toward the size budget: a file that would exceed it is refused with its size and the budget, and nothing changes.
+- Modeling actions has an Object library panel. It loads a team's library file, or a model's file that carries a library, and lists its servers and edge devices by name, each kind counted, with a filter on their names. Each entry unfolds to its values, its storage or components, and their sources, under Add to model, which puts a copy of it in the model with its storage or components; the panel stays open, and an edge device turns Edge modeling on. The library belongs to the model and counts toward the size budget: a file that would exceed it is refused with its size and the budget, and nothing changes.
 - Export offers the model's library, under its file name. A downloaded model carries its library: Open a file, +Add's import and a comparison file bring each model's library back, and a library saved without a name by a script takes the file's. Open a file refuses a library file, and Object library a comparison file or a model's file without library, each saying where the file opens.
 
 ## [V1.16.3] - 2026-12-07
