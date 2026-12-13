@@ -98,7 +98,6 @@
       "comprehension_harness/python/source_index.py",
       "comprehension_harness/python/strip.py",
       "comprehension_harness/python/titles.py",
-      "comprehension_harness/python/watch.py",
       "comprehension_harness/tests/python-annotations.test.ts",
       "comprehension_harness/python/tests/__init__.py",
       "comprehension_harness/python/tests/conftest.py",
