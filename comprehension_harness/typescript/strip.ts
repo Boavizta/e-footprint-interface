@@ -8,18 +8,18 @@
  * Three things go, by their node and never by a pattern over the text:
  *  - each `built` statement of the feature, with the line it stands on; the `built` import goes with the last
  *    call of the file;
- *  - the tag and the `[rule]` of each test titled `<feature>#<slug>: <title> [<rule>]`, which leaves `<title>`;
+ *  - the tag and the `[rule]` of each test titled `<feature>#<slug>: <title> [<rule-slug>]`, which leaves `<title>`
+ *    (`RULE_SUFFIX` of the contract: a bracket holding anything but a slug is the title's own words, and stays);
  *  - each planned screen entry that names the feature.
  *
  * A `built` call that is no statement of a block (an expression's operand, the only body of an `if`) is refused
  * with its line: taking it off would change what the code does.
  */
 import ts from 'typescript';
-import type { Stripped } from '../stack';
+import { KEBAB, RULE_SUFFIX, type Stripped } from '../stack';
 import { isReproduction, runs } from './titles';
 
 const SCRIPT = /\.[cm]?[jt]sx?$/;
-const KEBAB = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 interface Edit { start: number; end: number; put: string }
@@ -66,7 +66,6 @@ export function stripTypeScript(file: string, text: string, feature: string): St
   const lineOf = (pos: number) => sf.getLineAndCharacterOfPosition(pos).line + 1;
   const builtTag = new RegExp(`^${escaped(feature)}#${KEBAB}:${KEBAB}$`);
   const titleTag = new RegExp(`^${escaped(feature)}#${KEBAB}:\\s*`);
-  const ruleSuffix = new RegExp(`\\s*\\[${KEBAB}\\]$`);
   const constants = new Map<string, string>();
   const edits: Edit[] = [];
   const taken: Stripped['taken'] = [];
@@ -101,7 +100,7 @@ export function stripTypeScript(file: string, text: string, feature: string): St
         const from = first.getStart(sf) + 1;
         const to = first.getEnd() - 1;
         const written = text.slice(from, to);
-        const bare = written.replace(titleTag, '').replace(ruleSuffix, '');
+        const bare = written.replace(titleTag, '').replace(RULE_SUFFIX, '');
         edits.push({ start: from, end: to, put: bare });
         taken.push({ line: lineOf(first.getStart(sf)), kind: 'title', was: first.text });
       }

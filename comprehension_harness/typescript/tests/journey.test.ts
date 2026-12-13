@@ -168,7 +168,7 @@ const configuration = (stack: Record<string, unknown>) => JSON.stringify({
     journeys: '\\.journey\\.spec\\.ts$', server: { roots: ['server-checks/'], namedIn: ['checks/'] },
   },
   pagesNamingCode: [],
-  commands: { tool: ['npx', 'tsx'], tests: ['npx', 'vitest', 'run'], watch: ['npx', 'vitest'], journeys: ['npx', 'playwright', 'test', 'checks'] },
+  commands: { tool: ['npx', 'tsx'], tests: ['npx', 'vitest', 'run'], journeys: ['npx', 'playwright', 'test', 'checks'] },
   planDiff: null,
 }, null, 2);
 const RUNNER = `export default {

@@ -14,7 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import ts from 'typescript';
 import { parseTag } from '../plan';
-import { NARRATIVE_TAGS, type After, type Around, type Declaration, type Location, type NarrativeTag, type Neighbour, type PlannedSite, type RawSite, type Resolution, type SiteKind, type SourceReader, type SymbolContext } from '../stack';
+import { NARRATIVE_TAGS, type After, type Around, type Declaration, type Handing, type Location, type NarrativeTag, type Neighbour, type PlannedSite, type RawSite, type Resolution, type SiteKind, type SourceReader, type SymbolContext } from '../stack';
 import { projectOfConfig, type TypeScriptProject } from './project';
 import { isReproduction, isTodo, runs } from './titles';
 
@@ -108,7 +108,7 @@ export class TypeScriptSource implements SourceReader {
   private readonly calls = new Map<string, ts.CallExpression>();
   private exportsByName: Map<string, Location[]> | null = null;
   private topLevelByName: Map<string, Location[]> | null = null;
-  private neighbours: { callersOf(target: Owner): Neighbour[]; calleesOf(target: Owner): Neighbour[] } | null = null;
+  private neighbours: { callersOf(target: Owner): Neighbour[]; calleesOf(target: Owner): Neighbour[]; handedOf(fn: ts.FunctionLikeDeclaration): Handing[] } | null = null;
 
   constructor(readonly program: ts.Program, readonly project: TypeScriptProject) {
     this.checker = program.getTypeChecker();
@@ -170,7 +170,8 @@ export class TypeScriptSource implements SourceReader {
 
   /** Whether a call's callee is `narrate`, `narrate.planned`, `narrate.planned.remove`, `event`, `arrival`,
    *  `planned`, `planned.remove`, `planned.evidence` or `built` from the calls' file (`project.calls`), not any
-   *  function of that name. */
+   *  function of that name. Loud on one of those names that nothing declares: its import was left out, and read
+   *  as no site the call would drop out of every page and every check. */
   private narrateKind(call: ts.CallExpression): SiteKind | null {
     const callee = call.expression;
     const ident = ts.isIdentifier(callee) ? callee
@@ -181,8 +182,12 @@ export class TypeScriptSource implements SourceReader {
     const kind = KINDS.get(ident.text);
     if (!kind) return null;
     const symbol = this.checker.getSymbolAtLocation(ident);
-    const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol;
-    const file = target?.declarations?.[0]?.getSourceFile().fileName;
+    if (!symbol) {
+      const sf = call.getSourceFile();
+      throw new Error(`comprehension-render: ${relative(this.project.root, sf.fileName)}:${this.locate(sf, call).line} calls \`${ident.text}\`, and nothing there declares that name — import it from ${this.project.calls}`);
+    }
+    const target = symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol;
+    const file = target.declarations?.[0]?.getSourceFile().fileName;
     if (!file || relative(this.project.root, file) !== this.project.calls) return null;
     return kind;
   }
@@ -547,7 +552,31 @@ export class TypeScriptSource implements SourceReader {
     };
   }
 
-  private readNeighbours(): { callersOf(target: Owner): Neighbour[]; calleesOf(target: Owner): Neighbour[] } {
+  /** Where the source hands on the function that runs at a place: the innermost function holding it, named or
+   *  not. An inline callback is handed on where it is written, and nowhere else. A named function is looked up
+   *  by its references, unless an `await` or a `yield` of its own stands before the place: it was then resumed
+   *  there, and the frames of a resumed function say nothing of who called it first. */
+  handed(at: Location): Handing[] {
+    const sf = this.isSource(at.file) ? this.program.getSourceFile(join(this.project.root, at.file)) : undefined;
+    const starts = sf?.getLineStarts() ?? [];
+    if (!sf || at.line < 1 || at.line > starts.length) return [];
+    const lineEnd = at.line < starts.length ? starts[at.line] : sf.getEnd();
+    const pos = Math.min(starts[at.line - 1] + Math.max(0, at.column - 1), Math.max(starts[at.line - 1], lineEnd - 1));
+    let fn: ts.FunctionLikeDeclaration | null = null;
+    const visit = (node: ts.Node): void => {
+      if (pos < node.pos || pos >= node.end) return;
+      if (isFunctionNode(node) && node.body) fn = node;
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+    const found = fn as ts.FunctionLikeDeclaration | null;
+    if (!found) return [];
+    if (nameNode(found) && suspendsBefore(found, pos)) return [];
+    this.neighbours ??= this.readNeighbours();
+    return this.neighbours.handedOf(found);
+  }
+
+  private readNeighbours(): { callersOf(target: Owner): Neighbour[]; calleesOf(target: Owner): Neighbour[]; handedOf(fn: ts.FunctionLikeDeclaration): Handing[] } {
     const checker = this.checker;
     const rel = (file: string) => relative(this.project.root, file);
     const resolved = (id: ts.Node): ts.Symbol | null => {
@@ -644,7 +673,55 @@ export class TypeScriptSource implements SourceReader {
       return unique(out);
     };
 
-    return { callersOf, calleesOf };
+    /** The symbol a reference names: for a shorthand property, the value it takes and not the property. */
+    const referred = (id: ts.Identifier): ts.Symbol | null => {
+      if (!ts.isShorthandPropertyAssignment(id.parent)) return resolved(id);
+      const value = checker.getShorthandAssignmentValueSymbol(id.parent) ?? null;
+      return value && value.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(value) : value;
+    };
+
+    /** One place a function is handed on: by whom, and who refers to that one. */
+    const handing = (at: ts.Node, fn: string | null, how: string, handed: ts.Node): Handing => {
+      const owner = namedOwner(at);
+      return {
+        fn,
+        how,
+        file: rel(at.getSourceFile().fileName),
+        line: lineOf(at),
+        ...(owner ? { by: neighbour(owner) } : {}),
+        from: owner ? unique(referrers(owner).filter((r) => !r.how && r.owner.fn !== handed).map((r) => neighbour(r.owner))) : [],
+      };
+    };
+
+    /** The references of a name that hand it on, its own declaration's left out. */
+    const handedByName = (name: ts.Identifier, declared: ts.Node): Handing[] => {
+      const symbol = resolved(name);
+      if (!symbol) return [];
+      const out: Handing[] = [];
+      for (const id of byText.get(name.text) ?? []) {
+        if (id === name || referred(id) !== symbol || ts.isImportSpecifier(id.parent) || ts.isExportSpecifier(id.parent)) continue;
+        if (id.getSourceFile() === declared.getSourceFile() && id.pos >= declared.pos && id.end <= declared.end) continue;
+        const how = handedHow(id);
+        if (how) out.push(handing(id, name.text, how, declared));
+      }
+      return out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+    };
+
+    /** Where a function is handed on. A named one, at each reference that hands it on. An inline callback, where
+     *  it is written, unless that call only wraps it into a variable (`const onSend = useCallback(() => …, [])`):
+     *  it is then handed on where that variable is. */
+    const handedOf = (fn: ts.FunctionLikeDeclaration): Handing[] => {
+      const name = nameNode(fn);
+      if (name) return handedByName(name, fn);
+      const how = handedHow(fn);
+      if (!how) return [];
+      const wrapper = unwrapped(fn).parent;
+      const variable = ts.isCallExpression(wrapper) && ts.isVariableDeclaration(wrapper.parent) && wrapper.parent.initializer === wrapper && ts.isIdentifier(wrapper.parent.name) ? wrapper.parent : null;
+      const wrapped = variable ? handedByName(variable.name as ts.Identifier, variable) : [];
+      return wrapped.length ? wrapped : [handing(fn, null, how, fn)];
+    };
+
+    return { callersOf, calleesOf, handedOf };
   }
 
   private srcFiles(): ts.SourceFile[] {
@@ -926,6 +1003,61 @@ function findLocal(scope: ts.Node, name: string): ts.Declaration | null {
   return found;
 }
 
+
+/** An expression with the parentheses and the type assertions around it: what its use is read from. */
+function unwrapped(node: ts.Node): ts.Node {
+  let expr = node;
+  while (ts.isParenthesizedExpression(expr.parent) || ts.isAsExpression(expr.parent) || ts.isNonNullExpression(expr.parent) || ts.isSatisfiesExpression(expr.parent)) expr = expr.parent;
+  return expr;
+}
+
+/** A call as the source writes it, in short: its callee, then the string literals among its arguments. A call
+ *  inside the callee keeps its own literals and nothing else: `emitter.on('change')`, `Promise.resolve(…).then`. */
+function written(call: ts.CallExpression | ts.NewExpression): string {
+  const literals = (of: ts.CallExpression | ts.NewExpression) => (of.arguments ?? []).flatMap((a) => (ts.isStringLiteralLike(a) ? [`'${a.text}'`] : []));
+  const callee = (expr: ts.Expression): string => {
+    if (ts.isPropertyAccessExpression(expr)) return `${callee(expr.expression)}.${expr.name.text}`;
+    if (ts.isCallExpression(expr)) return `${callee(expr.expression)}(${literals(expr).join(', ') || (expr.arguments.length ? '…' : '')})`;
+    const text = expr.getText().replace(/\s+/g, ' ');
+    return text.length > 40 ? `${text.slice(0, 39)}…` : text;
+  };
+  const own = literals(call);
+  return `${callee(call.expression)}${own.length ? `(${own.join(', ')})` : ''}`;
+}
+
+/** A call that takes a function to stop calling it, by the last name of its callee: handing it there sets up no call. */
+const TAKES_BACK = /(?:^|\.)(?:remove[A-Z]\w*|off|unsubscribe|unobserve)$/;
+
+/** How the source hands an expression on, when it does: an argument of a call, an attribute of an element, the
+ *  value of a property, the right side of an assignment. Null for any other use, a call of it above all. */
+function handedHow(node: ts.Node): string | null {
+  const expr = unwrapped(node);
+  const p = expr.parent;
+  if ((ts.isCallExpression(p) || ts.isNewExpression(p)) && p.arguments?.some((a) => a === expr)) return TAKES_BACK.test(p.expression.getText()) ? null : `handed to ${written(p)}`;
+  if (ts.isJsxExpression(p) && ts.isJsxAttribute(p.parent)) return `handed as ${p.parent.name.getText()} to <${p.parent.parent.parent.tagName.getText()}>`;
+  if ((ts.isPropertyAssignment(p) && p.initializer === expr) || ts.isShorthandPropertyAssignment(p)) {
+    const literal = unwrapped(p.parent);
+    const holder = literal.parent;
+    const where = (ts.isCallExpression(holder) || ts.isNewExpression(holder)) && holder.arguments?.some((a) => a === literal) ? ` in ${written(holder)}`
+      : ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name) ? ` of ${holder.name.text}` : '';
+    return `set as ${p.name.getText()}${where}`;
+  }
+  if (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.EqualsToken && p.right === expr) return `set as ${p.left.getText().replace(/\s+/g, ' ')}`;
+  return null;
+}
+
+/** Whether an `await` or a `yield` of the function itself, a nested function's left out, is over before a place. */
+function suspendsBefore(fn: ts.FunctionLikeDeclaration, pos: number): boolean {
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found || node.pos >= pos || (node !== fn && isFunctionNode(node))) return;
+    if ((ts.isAwaitExpression(node) || ts.isYieldExpression(node)) && node.end <= pos) found = true;
+    else if (ts.isForOfStatement(node) && node.awaitModifier && node.expression.end <= pos) found = true;
+    else ts.forEachChild(node, visit);
+  };
+  visit(fn);
+  return found;
+}
 
 const lineOf = (node: ts.Node) => node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1;
 

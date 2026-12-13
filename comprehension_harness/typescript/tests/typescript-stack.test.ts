@@ -167,6 +167,81 @@ describe('the functions of a file', () => {
   });
 });
 
+describe('where a function is handed on', () => {
+  const FILE = 'src/__handed-demo.tsx';
+  const lines = [
+    'declare const document: any; declare const emitter: any;',
+    'declare function setTimeout(run: () => void, ms: number): void;',
+    'declare function createRoute(options: unknown): unknown;',
+    'declare function wrap<T>(run: T): T;',
+    'function refresh() {}',
+    'async function later() {}',
+    'export function useRefresh() {',
+    '  const onVisible = async () => {',
+    '    refresh(); // sync',
+    '    await later();',
+    '    refresh(); // resumed',
+    '  };',
+    "  document.addEventListener('visibilitychange', onVisible);",
+    "  emitter.on('change', {}).then(onVisible as () => void);",
+    "  return () => document.removeEventListener('visibilitychange', onVisible);",
+    '}',
+    'export function arm() {',
+    '  setTimeout(() => {',
+    '    refresh(); // timer',
+    '  }, 10);',
+    '}',
+    'function guard() { refresh(); /* guard */ }',
+    'function probe() { refresh(); /* probe */ }',
+    "export const route = createRoute({ path: '/', beforeLoad: guard });",
+    'export const deps = { probe };',
+    'export function Form() {',
+    '  useRefresh();',
+    '  const onSend = wrap(() => {',
+    '    refresh(); // send',
+    '  });',
+    '  return <button onClick={onSend} />;',
+    '}',
+  ];
+  const source = () => sourceOf('__handed-demo.tsx', lines.join('\n'));
+  /** The place of a word of the fixture, as a frame of a run would give it. */
+  const at = (word: string) => {
+    const line = lines.findIndex((l) => l.includes(word));
+    return { file: FILE, line: line + 1, column: lines[line].indexOf(word) + 1 };
+  };
+  const line = (word: string) => at(word).line;
+  const fn = (name: string, word: string) => ({ file: FILE, line: line(word), fn: name, narrated: false });
+
+  it('is each reference that hands a named function on, with who does and who refers to that one; a call that takes it back is none', () => {
+    const useRefresh = fn('useRefresh', 'function useRefresh');
+    expect(source().handed(at('refresh(); // sync'))).toEqual([
+      { fn: 'onVisible', how: "handed to document.addEventListener('visibilitychange')", file: FILE, line: line('addEventListener'), by: useRefresh, from: [fn('Form', 'function Form')] },
+      { fn: 'onVisible', how: "handed to emitter.on('change').then", file: FILE, line: line('emitter.on'), by: useRefresh, from: [fn('Form', 'function Form')] },
+    ]);
+  });
+
+  it('is nothing for a function that is only called, and nothing past an await of a named function: it was resumed there', () => {
+    expect(source().handed(at('function refresh'))).toEqual([]);
+    expect(source().handed(at('refresh(); // resumed'))).toEqual([]);
+  });
+
+  it('is the property a function is set as, in the call or the variable that takes the object, at the top of a file too', () => {
+    expect(source().handed(at('/* guard */'))).toEqual([{ fn: 'guard', how: 'set as beforeLoad in createRoute', file: FILE, line: line('beforeLoad'), from: [] }]);
+    expect(source().handed(at('/* probe */'))).toEqual([{ fn: 'probe', how: 'set as probe of deps', file: FILE, line: line('const deps'), from: [] }]);
+  });
+
+  it('is where an inline callback is written; one a call only wraps into a variable is handed on where that variable is', () => {
+    expect(source().handed(at('refresh(); // timer'))).toEqual([{ fn: null, how: 'handed to setTimeout', file: FILE, line: line('setTimeout(() =>'), by: fn('arm', 'function arm'), from: [] }]);
+    expect(source().handed(at('refresh(); // send'))).toEqual([{ fn: 'onSend', how: 'handed as onClick to <button>', file: FILE, line: line('<button'), by: fn('Form', 'function Form'), from: [] }]);
+  });
+
+  it('is nothing outside the source, and nothing where no function holds the place', () => {
+    expect(source().handed({ file: 'tests/__not-source.ts', line: 1, column: 1 })).toEqual([]);
+    expect(source().handed(at('declare const document'))).toEqual([]);
+    expect(source().handed({ file: FILE, line: 999, column: 1 })).toEqual([]);
+  });
+});
+
 describe('what a planned site says the place should see', () => {
   const at = (call: string) => {
     const text = `import { planned } from '${CALLS}';\nexport function count(rows: number[]) {\n  ${call};\n  return rows.length;\n}\n`;
@@ -268,6 +343,14 @@ describe('the steps of a narrative', () => {
 
   it('takes a member of another object for no site', () => {
     expect(sites('rows.constructor.call(rows);', `const other = { planned: (_: string) => {} };`, `other.planned('checkout:read');`)).toEqual([]);
+  });
+
+  // Read as no site, the call would be in no page and no check: a planned step no order names would pass.
+  it('refuses a call of a site whose name nothing declares, its import left out, and takes a local of that name for no site', () => {
+    const unimported = (...lines: string[]) => sourceOf('__steps-demo.ts', ['export function checkout(rows: number[]) {', ...lines, '}'].join('\n')).sites('src/__steps-demo.ts');
+    expect(() => unimported(`narrate.planned('checkout:read', 'A step.');`)).toThrow(/src\/__steps-demo\.ts:2 calls `narrate`, and nothing there declares that name — import it from /);
+    expect(() => unimported(`planned('demo#cut:one', 'A change.');`)).toThrow(/calls `planned`, and nothing there declares that name/);
+    expect(unimported('const event = (_: string) => rows;', `event('A cause.');`)).toEqual([]);
   });
 
   it.each([
@@ -508,7 +591,7 @@ describe('the tests of a file', () => {
 
 describe('reproduction(…)', () => {
   it('refuses a title that names no piece', () => {
-    expect(() => reproduction('counts what is due', () => {})).toThrow(/is not '<feature>#<slug>: <title> \[<rule>\]'/);
+    expect(() => reproduction('counts what is due', () => {})).toThrow(/is not '<feature>#<slug>: <title>' — /);
   });
 });
 

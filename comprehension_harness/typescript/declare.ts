@@ -22,7 +22,7 @@
  * declaration says beside it is read from the source (`source.ts`), and the renderer derives
  * the pages from both, with no list of its own.
  *
- * `reproduction('<feature>#<slug>: <title> [<rule>]', fn)` is a written test that fails today, for the bug its
+ * `reproduction('<feature>#<slug>: <title>', fn)` is a written test that fails today, for the bug its
  * piece fixes: it asserts what should be. A run expects its failure, strictly (`it.fails`): the suite is green
  * while the bug stands, and the fix cannot land without the declaration becoming `it(…)` under the same title,
  * its body untouched. Its story is the bug's evidence, written whatever it crossed, with how it failed
@@ -82,7 +82,7 @@ const TAGGED = /^[a-z0-9]+(?:-[a-z0-9]+)*#[a-z0-9]+(?:-[a-z0-9]+)*: \S/;
 
 /** A written test that fails today for the bug its piece fixes: the header. */
 export function reproduction(title: string, fn: (context: TestContext) => unknown, timeout?: number): void {
-  if (!TAGGED.test(title)) throw new Error(`reproduction: "${title}" is not '<feature>#<slug>: <title> [<rule>]' — a reproduction is a test of its piece`);
+  if (!TAGGED.test(title)) throw new Error(`reproduction: "${title}" is not '<feature>#<slug>: <title>' — a reproduction is a test of its piece`);
   (REPRODUCTION_UNMASKED ? it : it.fails)(title, async (context) => {
     const meta: ReproductionMeta = {};
     context.task.meta.reproduction = meta;

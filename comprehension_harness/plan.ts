@@ -44,7 +44,7 @@
  */
 import { sluggedItems, type Intent, type MdBlock, type MdSection } from './intent-md';
 import type { Layout, Tier } from './layout';
-import type { NarrativeTag, PlannedChange, Stand, StoryFailure, Stripped, TestFile, TestTitle, TitleReader } from './stack';
+import { KEBAB, RULE_SUFFIX, type NarrativeTag, type PlannedChange, type Stand, type StoryFailure, type Stripped, type TestFile, type TestTitle, type TitleReader } from './stack';
 
 /** The piece of a plan a site belongs to: `<feature>#<slug>`, both kebab-case. */
 export interface PlannedTag {
@@ -1042,7 +1042,6 @@ export function approvalRefusal(plan: Plan): string | null {
 
 // ── The tag ────────────────────────────────────────────────────────────────────
 
-const KEBAB = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const PLANNED_TAG = new RegExp(`^(${KEBAB})#(${KEBAB})$`);
 /** A tag that names the place of its piece its site is: `<feature>#<slug>:<place>`. */
 const PLACE_TAG = new RegExp(`^(${KEBAB}#${KEBAB}):(${KEBAB})$`);
@@ -1236,7 +1235,8 @@ export function stripFile(file: string, text: string, feature: string, stackStri
 const TODO_TAG = new RegExp(`^(${KEBAB}#${KEBAB}):\\s*`);
 /** A title that opens like a tag and is not one: `Feature#3:`, `a#b#c:`. */
 const TODO_TAG_LIKE = /^(\S+#\S*):(\s|$)/;
-const RULE_SUFFIX = new RegExp(`\\s*\\[(${KEBAB})\\]$`);
+/** A bracket that ends a title and is no rule (`RULE_SUFFIX` has taken a rule off before this is read). */
+const BRACKET_END = /\s*(\[[^[\]]*\])$/;
 
 /** A todo's title taken apart: the tag, the title, the rule it claims. Null when the title carries no tag. */
 export function parseTodoTitle(title: string, where: string): (PlannedTag & { title: string; rule: string | null }) | null {
@@ -2592,6 +2592,12 @@ export function findings(plan: Plan, archive = false): { failures: string[]; inf
     // was there before, which the message has to say, since the wording is then not what is over.
     for (const x of s.statics) over(words(x.text), BUDGET.clause, at(x), 'states its change', `${elsewhere}; the count runs over the comment lines directly under the tag, so a blank line parts it from a comment that was there before`);
     for (const t of s.todos) over(words(t.title), BUDGET.title, at(t), 'is titled', 'a title names one behaviour, and its data is the test\'s');
+    // A bracket that holds no slug is the title's own words to every reader: no rule is claimed, and the strip
+    // of an archive leaves it on the title. What was meant is said: a rule by its slug, or words out of a bracket.
+    for (const t of s.todos) {
+      const bracket = BRACKET_END.exec(t.title);
+      if (bracket) failures.push(`planned: ${at(t)} ends with ${bracket[1]}, which claims no rule — a rule of the spec is claimed by its kebab-case slug, as [the-rule], and a title that claims none ends with no bracket`);
+    }
     if (s.doc) {
       const where = `${plan.doc!.file}:${s.doc.section.line} #${s.slug}`;
       over(words(s.doc.what), BUDGET.what, where, 'states the piece', 'the statement is the first paragraph, the reason the next');

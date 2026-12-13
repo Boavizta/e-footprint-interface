@@ -15,7 +15,9 @@
  * function names; the same frames are then handed to the `prepareStackTrace`
  * vitest installed (vite's module-runner interceptor), which maps them through
  * the transform source maps to the TypeScript positions. The two are zipped
- * frame by frame.
+ * frame by frame. A frame the source maps do not give is written with the
+ * position it ran at and `mapped: false` (`frames`); the renderer places such
+ * a site by what its call says (`SourceIndex.realign`).
  *
  * Nesting: `AsyncLocalStorage`. A hit whose store was set in a different
  * synchronous execution (another `executionAsyncId`) is NESTED under the hit
@@ -154,25 +156,53 @@ const inCallsFile = (file: string | null): boolean => file !== null && file.ends
 /** The structured V8 stack, unmapped — cheap, and the first read: `stack` is computed once per error. */
 const rawFrames = (error: Error): CallSite[] => withPrepare(error, (_e, s) => s);
 
+/** How far right a probe frame is moved: no line of a transformed module is that long, so a source map never
+ *  answers a column that far out, and only an echo of the probe's own position comes back with one. */
+const PROBE_SHIFT = 1_000_000;
+
+/** The frame `cs` moved `PROBE_SHIFT` columns right, in the form vite's interceptor reads a frame in: every
+ *  method of the V8 frame, on the prototype, where the interceptor copies them from. */
+function probeOf(cs: CallSite): CallSite {
+  const methods: Record<string, unknown> = {};
+  for (const name of Object.getOwnPropertyNames(Object.getPrototypeOf(cs))) {
+    const own = (cs as unknown as Record<string, unknown>)[name];
+    if (name !== 'constructor' && typeof own === 'function') methods[name] = (...args: unknown[]) => own.apply(cs, args);
+  }
+  methods.getColumnNumber = () => (cs.getColumnNumber() ?? 0) + PROBE_SHIFT;
+  return Object.create(methods) as CallSite;
+}
+
+/**
+ * Each frame of `raw` as the source holds it, or marked `mapped: false` with the position it ran at.
+ *
+ * vite's interceptor remaps each frame through the transform source maps and formats the result. A frame it has
+ * no map for, it formats with the position it ran at, as if mapped: a module mocked through `importOriginal`
+ * runs under the mock's module node, which holds no map. Nor can its answer be told from the position it ran at,
+ * which a mapped frame may share by chance. So each frame is mapped a second time, as a probe moved
+ * `PROBE_SHIFT` columns right: a map answers it with a column of the source, and only an echo keeps the shift.
+ * The probes go first, in the same call: the interceptor names a frame after the frame below it, so the frames
+ * that are read are named as they would be alone. Without an interceptor (plain node), no frame is mapped.
+ */
 function frames(error: Error, raw: CallSite[]): StoryFrame[] {
   const installed = Error.prepareStackTrace;
-  // vite's interceptor remaps each frame through the transform source maps and
-  // formats the result; without it (plain node) the raw positions stand.
-  const mapped = installed ? installed(error, raw as unknown as NodeJS.CallSite[]) : null;
-  const mappedLines = typeof mapped === 'string' ? mapped.split('\n').slice(1) : [];
-  const out: StoryFrame[] = raw.map((cs, i) => {
-    const m = mappedLines[i] ? MAPPED_LINE.exec(mappedLines[i]) : null;
-    const file = m ? m[3] : cs.getFileName() ?? '';
+  const formatted = installed ? installed(error, [...raw.map(probeOf), ...raw] as unknown as NodeJS.CallSite[]) : null;
+  const lines = typeof formatted === 'string' ? formatted.split('\n').slice(1) : [];
+  const parsed = (i: number) => (lines[i] ? MAPPED_LINE.exec(lines[i]) : null);
+  return raw.map((cs, i) => {
+    const probe = parsed(i);
+    const m = parsed(raw.length + i);
+    const mapped = m !== null && probe !== null && Number(probe[5]) < PROBE_SHIFT;
+    const file = mapped ? m[3] : cs.getFileName() ?? '';
     return {
       file: file.startsWith(ROOT) ? relative(ROOT, file) : file,
-      line: m ? Number(m[4]) : cs.getLineNumber() ?? 0,
-      column: m ? Number(m[5]) : cs.getColumnNumber() ?? 0,
+      line: mapped ? Number(m[4]) : cs.getLineNumber() ?? 0,
+      column: mapped ? Number(m[5]) : cs.getColumnNumber() ?? 0,
+      ...(mapped ? {} : { mapped: false as const }),
       fn: cs.getFunctionName(),
       mappedFn: m ? m[2] ?? null : null,
       async: cs.isAsync(),
     };
   });
-  return out;
 }
 
 /** JSON-safe watch values: Map → object, Set → array, Date → ISO, depth-capped. */

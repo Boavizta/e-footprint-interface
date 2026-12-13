@@ -120,7 +120,9 @@ One of three, each carrying `<feature>#<slug>`:
   `Changed:`, but an id written or changed after an approval is approved again before its place
   is built.
 - **A planned test**: a test declared with no body, titled `<feature>#<slug>: <title>`. The title
-  ends with `[<rule-slug>]` when the test owns a rule. Its tier is where its file stands.
+  ends with `[<rule-slug>]` when the test owns a rule, and with no bracket otherwise: a bracket
+  that holds anything but a slug claims no rule, the archive would leave it on the title, and the
+  check fails on it. Its tier is where its file stands.
 - **A comment opening `@planned <feature>#<slug>`**, where no line runs: a type, a schema, a
   migration, a doc made stale. `@planned.remove <feature>#<slug>` says that what stands under the
   comment goes, and names what holds it instead. The comment is in the file's own syntax. Its text
@@ -166,7 +168,8 @@ A piece that fixes a bug says, beside what changes, what is wrong today. Two for
 the plan page draws them as one chain under the piece: each reproduction, the places it crossed
 in run order with the values it saw at each, then how it failed.
 
-- **A reproduction** is declared in place of a planned test, under the same kind of title. It is
+- **A reproduction** is declared in place of a planned test, under the same kind of title, which
+  in a plan of bugs ends with no bracket: there is no `spec.md` whose rule it could claim. It is
   written, it asserts what should be, and a run expects its failure, strictly. It observes
   everything it has to and asserts once, at its end: a story stops where its test fails. It is
   one test, which reads its cases itself: one run a case at a time is refused. A bug whose chain
@@ -393,14 +396,18 @@ is written by hand, on the integration branch, and no tool reads it.
 - **A heading an origin**: the feature the others were cut or spawned from. An umbrella's heading
   names its brief. An origin that is a feature itself has a line under its own heading, where it
   stands in the order.
+- **Or a heading a lane**: a line of work kept going beside the others, such as the bug batches
+  or the refactorings, whose features share no origin. Under any heading the lines stand in the
+  order they are worked, and the first not merged is the one in hand. A number keeps its meaning:
+  the features of a lane that do not wait for each other share a whole number.
 - **A line a feature**: its number, its name, then twenty words at most where the number does not
   say enough, such as what it waits for when that is less than every smaller number. The name is
   a link once its folder exists.
 - **A number** is a whole number, with a second one after a dot for the features that can be
   built side by side. A feature starts once every smaller whole number is merged. Reordering
   renumbers the lines, and touches nothing else.
-- **`## Alone`**, last: the features that come from no other and that none came from. They have
-  no number.
+- **`## Alone`**, last: the features that come from no other, that none came from and that stand
+  in no lane. They have no number.
 - **A line of another repository** opens with that repository in bold, as a pointer of
   `## Planned elsewhere` does. In that repository's own file the feature is a line of `## Alone`
   that ends with `— part of **<repository>** <origin>`: the order is not copied there.

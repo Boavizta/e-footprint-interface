@@ -406,6 +406,18 @@ describe('assemblePlans', () => {
     expect(info.some((line) => line.includes('owned-once'))).toBe(false);
   });
 
+  it('refuses a title that ends with a bracket holding no slug: it claims no rule, and the strip of an archive would leave it', () => {
+    // As a title reader gives them: a phrase in a bracket is no rule, so it is still on the title.
+    const titled = (line: number, title: string) => ({ ...todo('save', 'tests/domain/save.test.ts', line), ...parseTodoTitle(`demo#save: ${title}`, `tests/domain/save.test.ts:${line}`)! });
+    const todos = [titled(4, 'a kept split lands [no silent hole]'), titled(5, 'the list holds [owned-once]'), titled(6, 'reads [1, 2] in order'), titled(7, 'ends on a bracket []')];
+    expect(todos.map((t) => [t.title, t.rule])).toEqual([
+      ['a kept split lands [no silent hole]', null], ['the list holds', 'owned-once'], ['reads [1, 2] in order', null], ['ends on a bracket []', null],
+    ]);
+    const [plan] = assemble({ docs: docs(null), todos });
+    expect(findings(plan).failures).toEqual([4, 7].map((line) => expect.stringMatching(new RegExp(`^planned: tests/domain/save\\.test\\.ts:${line} ends with \\[.*\\], which claims no rule — a rule of the spec is claimed by its kebab-case slug, as \\[the-rule\\], and a title that claims none ends with no bracket$`))));
+    expect(findings(plan).failures[0]).toContain('ends with [no silent hole], which');
+  });
+
   it('gives a rule to the planned case that holds it, not to the written test a comment of the plan removes', () => {
     const written = { ...todo('save', 'tests/domain/save.test.ts', 4, 'owned-twice'), written: true };
     const goes = { ...comment('save', 'tests/domain/save.test.ts', 2, true), on: 'test "demo#save: save is tested [owned-twice]"' };
