@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [V1.16.4] - 2026-12-14
+
+### Fixed
+- AI bootstrap: steps state how many times they call each job, and how many times their journey runs them.
+- AI bootstrap: an edge function's server calls state how many times they trigger each job, each count with its own comment, and the counts of an edge device group carry their "Count in group" label.
+- AI bootstrap: comments the AI writes on a journey are listed with their text instead of as an ignored field.
+
 ## [V1.16.3] - 2026-12-07
 
 ### Changed
