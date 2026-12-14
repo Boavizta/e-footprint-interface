@@ -47,7 +47,7 @@
   "edge_functions": [
     {"name": "Collect and upload sales", "device": "Edge server", "cpu_cores_avg": 0.5, "ram_gb_avg": 2,
      "server_calls": [{"jobs": ["Receive sales batch", "Write sales"], "times_per_hour": 4,
-                       "comment": "The store's sales every 15 minutes"}],
+                       "comments": {"times_per_hour": "The store's sales every 15 minutes"}}],
      "comments": {"cpu_cores_avg": "Light local collection for a few devices"}},
     {"name": "Scan items", "device": "Barcode scanner", "workload_fraction": 0.2,
      "comments": {"workload_fraction": "Scanning while the lane is open"}},

@@ -32,8 +32,8 @@
   "edge_functions": [
     {"name": "Report status and sessions", "device": "Station controller", "cpu_cores_avg": 0.1, "ram_gb_avg": 0.3,
      "server_calls": [
-       {"jobs": ["Receive heartbeat", "Write station status"], "times_per_hour": 12, "comment": "One heartbeat every 5 minutes, written to Postgres"},
-       {"jobs": ["Receive session record", "Write session record"], "times_per_hour": 0.33, "comment": "8 sessions a day, each written to Postgres"}]}
+       {"jobs": ["Receive heartbeat", "Write station status"], "times_per_hour": 12, "comments": {"times_per_hour": "One heartbeat every 5 minutes, written to Postgres"}},
+       {"jobs": ["Receive session record", "Write session record"], "times_per_hour": 0.33, "comments": {"times_per_hour": "8 sessions a day, each written to Postgres"}}]}
   ],
   "edge_journeys": [
     {"name": "Station operation", "functions": ["Report status and sessions"]}
