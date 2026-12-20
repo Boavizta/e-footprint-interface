@@ -7,7 +7,7 @@
  * and how, at which line of the test; that a place's expectation is read at each crossing; that a hit says
  * whether a hook or the body made it, the cap and a retry included; that a reference case is held to its
  * narrative's declared order, and nothing else is; that a frame the source maps do not give is marked, not passed
- * off as a line of the source; and what a run started for a person leaves of the stories — none written, none
+ * off as a line of the source; that a deep step keeps its outermost callers; and what a run started for a person leaves of the stories — none written, none
  * deleted.
  */
 import { execFileSync } from 'node:child_process';
@@ -93,6 +93,13 @@ describe('the collector', () => {
     expect(stories[0].hits.map((h) => h.step)).toEqual(['checkout:read', 'checkout:write', 'checkout:read']);
   }, 60_000);
 
+  it('keeps the outermost callers of a step many functions deep', () => {
+    run('crossing.run.ts');
+    const stories = JSON.parse(readFileSync(storyOf('crossing.run.ts'), 'utf8')) as Array<{ test: string; hits: Array<{ stack: Array<{ fn: string | null }> }> }>;
+    const [{ stack }] = stories.find((s) => s.test === 'crosses a step deeper than the stack a run keeps by default')!.hits;
+    expect(stack.map((f) => f.fn).slice(0, 21)).toEqual([...Array<string>(20).fill('descend'), 'outermost']);
+  }, 60_000);
+
   it('marks a frame the source maps do not give, with where it ran, and leaves a mapped one unmarked', () => {
     run('crossing.run.ts');
     type Frame = { file: string; line: number; column: number; fn: string | null; mapped?: false };
@@ -104,7 +111,7 @@ describe('the collector', () => {
     ]));
     // An unmapped site holds where the running code was, which the renderer places by what its call says.
     expect(hits.map((h) => [h.site.line, h.site.column])).toEqual(hits.map((h) => [h.rawSite.line, h.rawSite.column]));
-    expect(stories.flatMap((s) => (s.test === 'crosses calls the source maps do not give' ? [] : s.hits.map((h) => h.site.mapped)))).toEqual([undefined, undefined, undefined]);
+    expect(stories.flatMap((s) => (s.test === 'crosses calls the source maps do not give' ? [] : s.hits.map((h) => h.site.mapped)))).toEqual([undefined, undefined, undefined, undefined]);
   }, 60_000);
 
   it('writes a story of a test that crosses a call, and a run with the stories off leaves the file as it was', () => {
@@ -115,6 +122,7 @@ describe('the collector', () => {
       ['crosses one step', [['step', 'The run **crosses** a step.', { n: 1 }]]],
       ['crosses an arrival, then the step that needs it', [['arrival', 'The read answers.', { rows: 2 }], ['step', 'The rows are shown.', undefined]]],
       ['crosses calls the source maps do not give', [['step', 'The rows are counted.', { total: 0 }], ['planned', '', undefined]]],
+      ['crosses a step deeper than the stack a run keeps by default', [['step', 'The bottom is reached.', undefined]]],
     ]);
 
     writeFileSync(storyOf('crossing.run.ts'), '"as the last whole run left it"');

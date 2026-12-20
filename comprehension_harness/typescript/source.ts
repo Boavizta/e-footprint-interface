@@ -67,20 +67,25 @@ export function hostKeepingFiles(options: ts.CompilerOptions): ts.CompilerHost {
   return host;
 }
 
-/** The app's tsconfig program, plus every test file that declares a narrative (its `event` calls
- *  are sites too, and its declaration is read from the AST). Pass the previous one to reuse every
+/** The app's tsconfig program, plus the files of the project's other programs (`stack.programs`) and every test
+ *  file that declares a narrative (its `event` calls are sites too, and its declaration is read from the AST). Pass the previous one to reuse every
  *  unchanged file. */
 export function createProgram(project: TypeScriptProject, oldProgram?: ts.Program): ts.Program {
-  const configPath = join(project.root, 'tsconfig.json');
-  const parsed = ts.getParsedCommandLineOfConfigFile(configPath, {}, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic: (d) => {
-      throw new Error(`tsconfig: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`);
-    },
-  });
-  if (!parsed) throw new Error(`tsconfig: could not parse ${configPath}`);
+  const read = (path: string): ts.ParsedCommandLine => {
+    const configPath = join(project.root, path);
+    const found = ts.getParsedCommandLineOfConfigFile(configPath, {}, {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: (d) => {
+        throw new Error(`tsconfig: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`);
+      },
+    });
+    if (!found) throw new Error(`tsconfig: could not parse ${configPath}`);
+    return found;
+  };
+  const parsed = read('tsconfig.json');
+  const others = (project.programs ?? []).flatMap((path) => read(path).fileNames);
   const tests = narrativeTestFiles(project).map((f) => join(project.root, f));
-  return ts.createProgram({ rootNames: [...parsed.fileNames, ...tests], options: parsed.options, oldProgram, host: hostKeepingFiles(parsed.options) });
+  return ts.createProgram({ rootNames: [...new Set([...parsed.fileNames, ...others, ...tests])], options: parsed.options, oldProgram, host: hostKeepingFiles(parsed.options) });
 }
 
 /** A reader over the app's program as it stands. `previous` hands over its project and every file that did
@@ -108,7 +113,7 @@ export class TypeScriptSource implements SourceReader {
   private readonly calls = new Map<string, ts.CallExpression>();
   private exportsByName: Map<string, Location[]> | null = null;
   private topLevelByName: Map<string, Location[]> | null = null;
-  private neighbours: { callersOf(target: Owner): Neighbour[]; calleesOf(target: Owner): Neighbour[]; handedOf(fn: ts.FunctionLikeDeclaration): Handing[] } | null = null;
+  private neighbours: { callersOf(target: Owner): Neighbour[]; calleesOf(target: Owner): Neighbour[]; handedOf(fn: ts.FunctionLikeDeclaration): Handing[]; isCalled(fn: ts.FunctionLikeDeclaration): boolean } | null = null;
 
   constructor(readonly program: ts.Program, readonly project: TypeScriptProject) {
     this.checker = program.getTypeChecker();
@@ -553,13 +558,38 @@ export class TypeScriptSource implements SourceReader {
   }
 
   /** Where the source hands on the function that runs at a place: the innermost function holding it, named or
-   *  not. An inline callback is handed on where it is written, and nowhere else. A named function is looked up
+   *  not. An inline callback, named or not, is handed on where it is written. Any other named function is looked up
    *  by its references, unless an `await` or a `yield` of its own stands before the place: it was then resumed
-   *  there, and the frames of a resumed function say nothing of who called it first. */
+   *  there, and the frames of a resumed function say nothing of who called it first. An inline callback has the
+   *  one place, resumed or not. */
   handed(at: Location): Handing[] {
+    const held = this.functionAt(at);
+    if (!held || resumedAt(held.fn, held.pos)) return [];
+    this.neighbours ??= this.readNeighbours();
+    return this.neighbours.handedOf(held.fn);
+  }
+
+  /** Whether the function that runs at a place waited before it, an `await` or a `yield` of its own standing
+   *  there, when `handed` says nothing of it for that reason. */
+  resumed(at: Location): boolean {
+    const held = this.functionAt(at);
+    return held !== null && resumedAt(held.fn, held.pos);
+  }
+
+  /** Whether the source calls the function that runs at a place, by its name or by rendering it, its own calls of
+   *  itself left out. An inline callback is never called by name. */
+  called(at: Location): boolean {
+    const held = this.functionAt(at);
+    if (!held) return true;
+    this.neighbours ??= this.readNeighbours();
+    return this.neighbours.isCalled(held.fn);
+  }
+
+  /** The innermost function that holds a place, and where in its file the place is; null outside the source. */
+  private functionAt(at: Location): { fn: ts.FunctionLikeDeclaration; pos: number } | null {
     const sf = this.isSource(at.file) ? this.program.getSourceFile(join(this.project.root, at.file)) : undefined;
     const starts = sf?.getLineStarts() ?? [];
-    if (!sf || at.line < 1 || at.line > starts.length) return [];
+    if (!sf || at.line < 1 || at.line > starts.length) return null;
     const lineEnd = at.line < starts.length ? starts[at.line] : sf.getEnd();
     const pos = Math.min(starts[at.line - 1] + Math.max(0, at.column - 1), Math.max(starts[at.line - 1], lineEnd - 1));
     let fn: ts.FunctionLikeDeclaration | null = null;
@@ -570,13 +600,10 @@ export class TypeScriptSource implements SourceReader {
     };
     visit(sf);
     const found = fn as ts.FunctionLikeDeclaration | null;
-    if (!found) return [];
-    if (nameNode(found) && suspendsBefore(found, pos)) return [];
-    this.neighbours ??= this.readNeighbours();
-    return this.neighbours.handedOf(found);
+    return found && { fn: found, pos };
   }
 
-  private readNeighbours(): { callersOf(target: Owner): Neighbour[]; calleesOf(target: Owner): Neighbour[]; handedOf(fn: ts.FunctionLikeDeclaration): Handing[] } {
+  private readNeighbours(): { callersOf(target: Owner): Neighbour[]; calleesOf(target: Owner): Neighbour[]; handedOf(fn: ts.FunctionLikeDeclaration): Handing[]; isCalled(fn: ts.FunctionLikeDeclaration): boolean } {
     const checker = this.checker;
     const rel = (file: string) => relative(this.project.root, file);
     const resolved = (id: ts.Node): ts.Symbol | null => {
@@ -620,21 +647,21 @@ export class TypeScriptSource implements SourceReader {
 
     /** The named functions that refer to `target` — a call, the function handed on as a callback, a component
      *  rendered — and, where a component is rendered, the functions it is handed as props. */
-    const referrers = (target: Owner): Array<{ owner: Owner; how?: string }> => {
+    const referrers = (target: Owner): Array<{ owner: Owner; line: number; how?: string }> => {
       const symbol = resolved(target.name);
       if (!symbol) return [];
-      const out: Array<{ owner: Owner; how?: string }> = [];
+      const out: Array<{ owner: Owner; line: number; how?: string }> = [];
       for (const id of byText.get(target.name.text) ?? []) {
         if (id === target.name || resolved(id) !== symbol) continue;
         if (ts.isImportSpecifier(id.parent) || ts.isExportSpecifier(id.parent)) continue;
         const owner = namedOwner(id);
         if (!owner || owner.fn === target.fn) continue;
-        out.push({ owner });
+        out.push({ owner, line: lineOf(id) });
         if ((ts.isJsxOpeningElement(id.parent) || ts.isJsxSelfClosingElement(id.parent)) && id.parent.tagName === id) {
           for (const attr of id.parent.attributes.properties) {
             if (!ts.isJsxAttribute(attr) || !attr.initializer || !ts.isJsxExpression(attr.initializer) || !attr.initializer.expression || !ts.isIdentifier(attr.initializer.expression)) continue;
             const handed = declaredFunction(attr.initializer.expression);
-            if (handed) out.push({ owner: handed, how: `handed as ${attr.name.getText()} by ${owner.name.text}` });
+            if (handed) out.push({ owner: handed, line: lineOf(attr), how: `handed as ${attr.name.getText()} by ${owner.name.text}` });
           }
         }
       }
@@ -680,16 +707,17 @@ export class TypeScriptSource implements SourceReader {
       return value && value.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(value) : value;
     };
 
-    /** One place a function is handed on: by whom, and who refers to that one. */
+    /** One place a function is handed on: by whom, and who refers to that one, at which lines. */
     const handing = (at: ts.Node, fn: string | null, how: string, handed: ts.Node): Handing => {
       const owner = namedOwner(at);
+      const refer = owner ? referrers(owner).filter((r) => !r.how && r.owner.fn !== handed) : [];
       return {
         fn,
         how,
         file: rel(at.getSourceFile().fileName),
         line: lineOf(at),
         ...(owner ? { by: neighbour(owner) } : {}),
-        from: owner ? unique(referrers(owner).filter((r) => !r.how && r.owner.fn !== handed).map((r) => neighbour(r.owner))) : [],
+        from: unique(refer.map((r) => neighbour(r.owner))).map((n) => ({ ...n, uses: [...new Set(refer.filter((r) => r.owner.name.text === n.fn && rel(r.owner.fn.getSourceFile().fileName) === n.file).map((r) => r.line))].sort((a, b) => a - b) })),
       };
     };
 
@@ -708,20 +736,34 @@ export class TypeScriptSource implements SourceReader {
     };
 
     /** Where a function is handed on. A named one, at each reference that hands it on. An inline callback, where
-     *  it is written, unless that call only wraps it into a variable (`const onSend = useCallback(() => …, [])`):
-     *  it is then handed on where that variable is. */
+     *  it is written, one with a name of its own too (`useEffect(function onRows() {…})`: no reference outside it
+     *  can name it), unless that call only wraps it into a variable (`const onSend = useCallback(() => …, [])`):
+     *  it is then handed on where that variable is. A variable that holds no function holds
+     *  something else the call returned: a timer's id. */
     const handedOf = (fn: ts.FunctionLikeDeclaration): Handing[] => {
       const name = nameNode(fn);
-      if (name) return handedByName(name, fn);
+      if (name && !namedInline(fn)) return handedByName(name, fn);
       const how = handedHow(fn);
       if (!how) return [];
       const wrapper = unwrapped(fn).parent;
       const variable = ts.isCallExpression(wrapper) && ts.isVariableDeclaration(wrapper.parent) && wrapper.parent.initializer === wrapper && ts.isIdentifier(wrapper.parent.name) ? wrapper.parent : null;
-      const wrapped = variable ? handedByName(variable.name as ts.Identifier, variable) : [];
-      return wrapped.length ? wrapped : [handing(fn, null, how, fn)];
+      const wrapped = variable && checker.getTypeAtLocation(variable.name).getCallSignatures().length > 0 ? handedByName(variable.name as ts.Identifier, variable) : [];
+      return wrapped.length ? wrapped : [handing(fn, name?.text ?? null, how, fn)];
     };
 
-    return { callersOf, calleesOf, handedOf };
+    /** Whether a reference outside the function calls it: `f()`, `new F()`, `f.call()`, `<F />`. */
+    const isCalled = (fn: ts.FunctionLikeDeclaration): boolean => {
+      const name = nameNode(fn);
+      const symbol = name && !namedInline(fn) ? resolved(name) : null;
+      if (!name || !symbol) return false;
+      return (byText.get(name.text) ?? []).some((id) => {
+        if (id === name || referred(id) !== symbol) return false;
+        if (id.getSourceFile() === fn.getSourceFile() && id.pos >= fn.pos && id.end <= fn.end) return false;
+        return callsIt(id);
+      });
+    };
+
+    return { callersOf, calleesOf, handedOf, isCalled };
   }
 
   private srcFiles(): ts.SourceFile[] {
@@ -1046,6 +1088,15 @@ function handedHow(node: ts.Node): string | null {
   return null;
 }
 
+/** Whether a reference is a call of what it names: the callee of a call, through a member of it (`f.call(…)`,
+ *  `gateway.read(…)`) or not, or the tag of an element. */
+function callsIt(id: ts.Identifier): boolean {
+  if ((ts.isJsxOpeningElement(id.parent) || ts.isJsxSelfClosingElement(id.parent)) && id.parent.tagName === id) return true;
+  let expr = unwrapped(id);
+  while (ts.isPropertyAccessExpression(expr.parent)) expr = unwrapped(expr.parent);
+  return (ts.isCallExpression(expr.parent) || ts.isNewExpression(expr.parent)) && expr.parent.expression === expr;
+}
+
 /** Whether an `await` or a `yield` of the function itself, a nested function's left out, is over before a place. */
 function suspendsBefore(fn: ts.FunctionLikeDeclaration, pos: number): boolean {
   let found = false;
@@ -1059,6 +1110,10 @@ function suspendsBefore(fn: ts.FunctionLikeDeclaration, pos: number): boolean {
   return found;
 }
 
+/** Whether a place of a function is past a wait of its own, for a function a reference can name: who called it
+ *  first is then on no stack, and where it is handed on may be none of its callers. */
+const resumedAt = (fn: ts.FunctionLikeDeclaration, pos: number): boolean => nameNode(fn) !== null && !namedInline(fn) && suspendsBefore(fn, pos);
+
 const lineOf = (node: ts.Node) => node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1;
 
 /** The identifier a function is known by: its own name, else the variable or property it is assigned to. */
@@ -1069,6 +1124,9 @@ function nameNode(fn: ts.FunctionLikeDeclaration): ts.Identifier | null {
   if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name)) return p.name;
   return null;
 }
+
+/** Whether a function is written where it is used, under a name of its own no code outside it can refer to. */
+const namedInline = (fn: ts.FunctionLikeDeclaration): boolean => ts.isFunctionExpression(fn) && fn.name !== undefined;
 
 /** The nearest NAMED function a node sits in (an inline callback belongs to the function that holds it). */
 function namedOwner(node: ts.Node): Owner | null {

@@ -19,6 +19,10 @@
  * position it ran at and `mapped: false` (`frames`); the renderer places such
  * a site by what its call says (`SourceIndex.realign`).
  *
+ * Depth: V8 keeps ten frames of a stack unless told otherwise, the calls' own and the libraries' among them, so a
+ * step six functions deep lost its outermost callers. The limit is raised to `STACK_DEPTH` while the collector is
+ * installed, and not at the hit: the call has made its `Error` before the collector hears of it.
+ *
  * Nesting: `AsyncLocalStorage`. A hit whose store was set in a different
  * synchronous execution (another `executionAsyncId`) is NESTED under the hit
  * that set it, and leaves the store alone; a hit with no store, or one set in
@@ -298,16 +302,23 @@ function collect(hit: NarrateHit): void {
   });
 }
 
+/** How many frames a stack keeps while the collector is installed. */
+const STACK_DEPTH = 50;
+let depthBefore = Error.stackTraceLimit;
+
 beforeAll(({}, suite) => {
   // A file's run rewrites its stories from nothing, and from its start: a test that no longer crosses
   // narrated code (a `planned` site removed, a narrate moved), or a run that dies before its end, would
   // otherwise leave the old stories on disk, and a stale story is read as if the run had written it.
   if (writesStories) rmSync(storyOf(relative(ROOT, suite.file.filepath)), { force: true });
   stories = [];
+  depthBefore = Error.stackTraceLimit;
+  Error.stackTraceLimit = Math.max(depthBefore, STACK_DEPTH);
   installNarrateCollector(collect);
 });
 afterAll(({}, suite) => {
   installNarrateCollector(null);
+  Error.stackTraceLimit = depthBefore;
   if (stories.length === 0 || !writesStories) {
     stories = [];
     return;
