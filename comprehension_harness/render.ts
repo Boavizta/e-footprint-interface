@@ -3200,17 +3200,18 @@ function pieceReview(piece: PlanPiece, plan: Plan, delta?: UnitDelta) {
   const traced = new Map<string, Set<string>>();
   let seq = 0;
   function row(rows: Pick<DeltaLine, 'facet' | 'text'>[], label: string, evidence: PieceCommit[] = [], anchor?: string) {
-    return related(rows, evidence).map((item) => {
+    return related(rows, evidence).map(({ item, inferred }) => {
+      const qualifier = inferred ? ' (inferred)' : '';
       const id = `origin-${piece.slug}-${++seq}`;
-      const back = `<a href="#${anchor ?? id}">${esc(label)}</a>`;
+      const back = `<a href="#${anchor ?? id}">${esc(label)}${qualifier}</a>`;
       origins.set(item.key, [...(origins.get(item.key) ?? []), back]);
       // A file appearing in a commit alone does not establish which row the decision concerns.
       for (const c of evidence) {
         const key = `${c.sha}:${item.key}`;
         if (!traced.has(key)) traced.set(key, new Set());
-        traced.get(key)!.add(`<a href="#${id}" title="${esc(label)}">${esc(label.length > 48 ? label.slice(0, 48).replace(/\s+\S*$/, '') + '…' : label)}</a>`);
+        traced.get(key)!.add(`<a href="#${id}" title="${esc(label)}">${esc(label.length > 48 ? label.slice(0, 48).replace(/\s+\S*$/, '') + '…' : label)}${qualifier}</a>`);
       }
-      return `<span class="row-decision"><a class="decision-link" id="${id}" data-origin="${esc(label)}" href="#${itemAnchor(item)}" title="${esc(item.what)}">↳ ${esc(short(item))}</a> <span class="decision-state" data-answer="${item.key}" data-none="${item.routine ? 'covered' : 'to answer'}" data-at="#${itemAnchor(item)}"></span></span>`;
+      return `<span class="row-decision"><a class="decision-link" id="${id}" data-origin="${esc(label)}${qualifier}" href="#${itemAnchor(item)}" title="${esc(item.what)}">↳ ${esc(short(item))}${qualifier}</a> <span class="decision-state" data-answer="${item.key}" data-none="${item.routine ? 'covered' : 'to answer'}" data-at="#${itemAnchor(item)}"></span></span>`;
     }).join('');
   }
   function controls(item: ReviewItem) {

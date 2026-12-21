@@ -589,6 +589,60 @@ describe('a piece that is new since the approval', () => {
     expect(delta).toContain('It also reads the balance.');
   });
 
+  // Two files and a test changed in one commit. A paragraph's explicit scope must prevent
+  // fallback on the other rows, even when it is the only decision naming the commit.
+  function sameCommit(claim: string, second = '') {
+    const changed = `Changed: **Adjust refunds.** Handle returns. → ${claim ? claim + '; ' : ''}commit 12345678\n${second}`;
+    const { plan, index, delta } = joined({ bug: false, changed });
+    const piece = plan.pieces.find((p) => p.slug === 'refund-to-card')!;
+    const files = ['shop/refunds.py', 'shop/other.py', TESTS];
+    const c = { sha: '12345678'.repeat(5), subject: 'Handle returns', pieces: [piece.slug], sinceApproval: true,
+      files: files.map((file) => ({ file, added: 1, removed: 1, line: 2 })),
+      introducedTests: [{ file: TESTS, title: TO_WRITE }], deleted: [], untagged: [], planned: [] };
+    plan.commits = piece.commits = [c];
+    plan.history = [{ sha: c.sha, files }];
+    for (const file of files.slice(0, 2)) delta.edits[0].lines.push({
+      facet: UNPLANNED, sign: '+', text: `file ${file} — changed by 12345678, and no place of the plan names it`,
+    });
+    const html = card(renderDeliveryPage(plan, [], index));
+    const [context, decisions] = html.split('<h3 class="decisions-head">');
+    const [edits, history] = decisions.split('class="commits piece-history"');
+    const related = [...edits.matchAll(/<details class="related-rows">([\s\S]*?)<\/details>/g)].map((m) => m[1]);
+    return { context, edits, history, related };
+  }
+
+  it.each([
+    ['code refunds.py', 'refunds.py · File change'],
+    ['test "refused twice"', TO_WRITE],
+    ['affects #refund-to-card "refused twice"', TO_WRITE],
+  ])('limits links in both directions to the explicit artifact in %s', (claim, label) => {
+    const { context, history, related } = sameCommit(claim);
+    expect(context.match(/class="row-decision"/g)).toHaveLength(1);
+    expect(context).toContain(`data-origin="${label}"`);
+    expect(related).toHaveLength(1);
+    expect(related[0]).toContain('Related rows (1)');
+    expect(related[0]).toContain(`>${label}</a>`);
+    expect(history).toContain('other.py:2');
+    expect(history).not.toContain('other.py · File change');
+    expect(context + history).not.toContain('(inferred)');
+  });
+
+  it('labels unambiguous commit evidence on the row, the return link and the history', () => {
+    const { context, related, history, edits } = sameCommit('');
+    expect(context).toContain('↳ Adjust refunds (inferred)</a>');
+    expect(context).toContain('data-origin="refunds.py · File change (inferred)"');
+    expect(related[0]).toContain('refunds.py · File change (inferred)</a>');
+    expect(history).toContain('refunds.py · File change (inferred)</a>');
+    expect(edits).toContain('Highlight in history · #1');
+  });
+
+  it.each(['', 'code refunds.py'])('does not infer from a shared commit even when one decision has explicit scope (%s)', (claim) => {
+    const { context, history, edits } = sameCommit(claim, '\nChanged: **Another decision.** Same commit. → commit 12345678\n');
+    expect(context + history + edits).not.toContain('(inferred)');
+    expect(context).not.toContain('data-origin="other.py · File change"');
+    expect(history.match(/data-origin="commit #1"/g)).toHaveLength(2);
+  });
+
   it('uses one chronological history with independent whole-piece and overlapping decision scopes', () => {
     const { plan, index, delta } = joined({ bug: false, changed: 'Changed: **First decision.** One. → commit 33333333; commit 11111111; commit 44444444\n\nChanged: **Second decision.** Two. → commit 33333333\n' });
     const piece = plan.pieces.find((p) => p.slug === 'refund-to-card')!;

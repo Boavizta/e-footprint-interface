@@ -380,6 +380,11 @@ screen's cases; the journey cases' own block says where it is answered. The appr
 its words alone, so one that went opens its journey's test, and nothing once the journey holds no
 case.
 
+On the delivery page, a paragraph's `code`, `test`, `unbuilt` and `affects` references determine
+which rows link to it. Only a paragraph without those references can gain a link from commit
+history alone. Both directions say “inferred” when the history identifies a single decision.
+Ambiguous matches stay unlinked. These links leave the diff and highlight scopes unchanged.
+
 **A paragraph names the commits that did what it says**: `commit` and seven digits of the hash
 or more, after the same ` → `: `→ test "a wrapped order"; commit 1a2b3c4d`. A `To confirm:`
 names commits the same way for work built as proposed. On the delivery page, read the code

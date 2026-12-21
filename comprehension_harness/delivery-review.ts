@@ -5,20 +5,25 @@ export interface Decision {
   item: ReviewItem;
   commits: PieceCommit[];
   unresolved: string[];
+  namesArtifacts: boolean;
 }
 
 export function deliveryDecisions(plan: Plan, piece: PlanPiece, delta?: UnitDelta) {
   const decisions: Decision[] = [];
-  function add(item: ReviewItem, hashes: string[]) {
+  function add(item: ReviewItem, hashes: string[], namesArtifacts = false) {
     const matches = hashes.map((hash) => ({ hash, hits: commitsNamed(plan.commits, hash) }));
     const ids = new Set(matches.flatMap(({ hits }) => hits.length === 1 ? [hits[0].sha] : []));
-    decisions.push({ item, commits: plan.commits.filter((c) => ids.has(c.sha)),
+    decisions.push({ item, namesArtifacts, commits: plan.commits.filter((c) => ids.has(c.sha)),
       unresolved: matches.filter(({ hits }) => hits.length !== 1).map(({ hash }) => hash) });
   }
   const ask = pieceQuestion(piece);
   if (ask) add(ask, piece.doc!.ask!.commits);
   const items = delta ? editItems(delta) : [];
-  delta?.edits.forEach((edit, i) => add(items[i], edit.change.commits));
+  delta?.edits.forEach(({ change }, i) => {
+    // An explicit scope applies to the whole paragraph, even across pieces or when a reference fails to resolve.
+    const namesArtifacts = change.affects.length > 0 || change.claims.some(({ kind }) => ['code', 'test', 'unbuilt'].includes(kind));
+    add(items[i], change.commits, namesArtifacts);
+  });
   for (const item of glanceItems(plan).filter((i) => i.unit === `#${piece.slug}`)) {
     const commit = plan.commits.find((c) => item.what.includes(c.sha.slice(0, 8)));
     if (commit) add(item, [commit.sha]);
@@ -45,9 +50,12 @@ export function deliveryDecisions(plan: Plan, piece: PlanPiece, delta?: UnitDelt
         if (edit.affected.some(({ after }) => after && after.piece === `#${piece.slug}` && same(after))) direct.push(editItems(other)[i]);
       });
     }
-    if (direct.length) return direct;
+    if (direct.length) return direct.map((item) => ({ item, inferred: false }));
+    // Check ambiguity before excluding explicitly scoped decisions. A shared commit alone
+    // cannot tell which decision an otherwise unnamed row belongs to.
     const byCommit = decisions.filter((d) => d.commits.some((c) => evidence.some((hit) => hit.sha === c.sha)));
-    return byCommit.length === 1 ? [byCommit[0].item] : [];
+    if (byCommit.length !== 1 || byCommit[0].namesArtifacts || byCommit[0].unresolved.length) return [];
+    return [{ item: byCommit[0].item, inferred: true }];
   }
   return { decisions, history, lines, related };
 }
