@@ -31,7 +31,7 @@ from model_builder.adapters.views.source_table_row_editor_context import build_s
 from model_builder.adapters.views.data_status import append_workspace_storage_status, build_data_status
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from model_builder.domain.exceptions import FileKindError
-from model_builder.narrate import built, planned
+from model_builder.narrate import planned
 from model_builder.domain.entities.web_core.explainable_timeseries_utils import (
     get_web_explainable_from_attr,
     prepare_timeseries_chart_context,
@@ -325,7 +325,6 @@ def _single_model_document(repository, model_web=None) -> dict:
         model_web = ModelWeb(repository)
     document = model_web.export_json()
     if repository.object_library is not None:
-        built("object-library-picking#library-in-model-file:download")
         write_object_library(document, repository.object_library)
     if repository.interface_config:
         document["interface_config"] = repository.interface_config
@@ -346,7 +345,6 @@ def download_json(request):
 
 
 def download_object_library(request):
-    built("object-library-picking#library-download:download")
     workspace = SessionWorkspaceRepository(request.session)
     library = workspace.repository_for(_requested_slot(request, workspace)).object_library
     if library is None:
@@ -436,7 +434,6 @@ def upload_json(request):
                     system_data_with_calculated_attributes, repository.slot)
                 model_web = ModelWeb(repository, system_data_with_calculated_attributes)
                 repository.interface_config = system_data_with_calculated_attributes.get("interface_config", {})
-                built("object-library-picking#library-in-model-file:open")
                 repository.object_library = object_library_of(system_data_with_calculated_attributes)
                 model_web.persist_to_cache()
                 request.session["simplified_inputs_opening_ids"] = [model_web.system.efootprint_id]
@@ -445,7 +442,6 @@ def upload_json(request):
                 if os.environ.get("RAISE_EXCEPTIONS"):
                     raise e
                 if isinstance(e, FileKindError):
-                    built("object-library-picking#file-kinds-kept-apart:open-message")
                     import_error_message += str(e)
                 else:
                     import_error_message += (

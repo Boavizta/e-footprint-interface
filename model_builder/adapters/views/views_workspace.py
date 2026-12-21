@@ -33,7 +33,6 @@ from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.application.use_cases.object_library import model_file_library_name
 from model_builder.domain.exceptions import PayloadSizeLimitExceeded
 from model_builder.domain.entities.web_core.model_web import ModelWeb
-from model_builder.narrate import built
 from model_builder.domain.services import (
     ComparisonService, SystemImportService, SCRATCH_ID, get_example_system_data)
 from model_builder.domain.services.system_import_service import SLOT_METADATA_KEYS
@@ -87,7 +86,6 @@ def switch_model(request):
     workspace.set_active_slot(slot)
 
     repository = workspace.repository_for(slot)
-    built("object-library-picking#library-download:switch")
     response = HttpResponse(
         _rendered_shared_chrome_oob(ModelWeb(repository))
         + _rendered_active_model_role_oob(workspace, slot)
@@ -123,7 +121,6 @@ def _restore_workspace(workspace, data: dict, file_name: str) -> None:
         raise PayloadSizeLimitExceeded(size_mb, SessionSystemRepository.MAX_PAYLOAD_SIZE_MB)
 
     first_recovery = ModelWeb(InMemorySystemRepository(prepared[0])).to_json(save_computed_state=False)
-    built("object-library-picking#slot-metadata-keys:first-recovery")
     for key in SLOT_METADATA_KEYS:
         if key in prepared[0]:
             first_recovery[key] = deepcopy(prepared[0][key])

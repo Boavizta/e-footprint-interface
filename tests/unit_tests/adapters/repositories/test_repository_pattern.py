@@ -275,7 +275,7 @@ class TestSessionSystemRepositoryInterfaceConfigFallback:
         assert SessionSystemRepository.INTERFACE_VERSION_SESSION_KEY not in session
 
 
-@titled("object-library-picking#library-slot-store: the in-memory repository keeps the library it was given, or "
+@titled("the in-memory repository keeps the library it was given, or "
         "one set, through a save of the model's JSON")
 def test_in_memory_repository_keeps_its_library_through_a_save():
     given = {"name": "Given"}

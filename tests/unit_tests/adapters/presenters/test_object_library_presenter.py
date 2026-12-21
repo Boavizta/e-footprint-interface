@@ -11,7 +11,7 @@ from comprehension_harness.python.declare import titled
 from model_builder.adapters.presenters.object_library_presenter import library_panel_context
 
 
-@titled("object-library-picking#library-panel: `library_panel_context` gives servers then edge devices, each "
+@titled("`library_panel_context` gives servers then edge devices, each "
         "counted, entries in name order with their values, parts and sources")
 def test_library_panel_context_lists_each_kind_counted_with_its_entries():
     inventory = Source("Team hardware inventory", None)

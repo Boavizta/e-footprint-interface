@@ -42,7 +42,7 @@ def seeded_ecommerce(builder):
          wants="One of the team's servers in their model, after checking it is the right one",
          now="2026-12-07T10:00:00Z")
 class TestAddAServerFromTheLibrary:
-    @titled("object-library-picking#add-from-library: loads the team's library, checks a server's values "
+    @titled("loads the team's library, checks a server's values "
             "and adds it to the model")
     def test_adds_the_team_server_from_the_library(self, model_builder_page, team_library):
         builder, page = model_builder_page, model_builder_page.page
@@ -52,24 +52,11 @@ class TestAddAServerFromTheLibrary:
 
         library = builder.open_object_library().load(team_library)
         screen(page, "library", why="The Object library of Modeling actions lists the team's servers and edge "
-                                    "devices, each kind counted, each entry folded.",
-               planned={
-                   "feature": "object-library-picking",
-                   "mockup": "specs/features/object-library-picking/mockups/library.html",
-                   "what": "Modeling actions offers Object library. Its panel opens on the loaded library's file "
-                           "name and Load another file, then a filter on the entries' names, then the servers and "
-                           "edge devices by name and kind, each kind with its count, each entry folded.",
-               })
+                                    "devices, each kind counted, each entry folded.")
 
         library.unfold("Team database server")
         screen(page, "library-entry", why="The team's server unfolds to Add to model, then its values and its "
-                                          "storage, read-only.",
-               planned={
-                   "feature": "object-library-picking",
-                   "mockup": "specs/features/object-library-picking/mockups/library-entry.html",
-                   "what": "The entry unfolds to Add to model, then its values, its storage and their source, "
-                           "read-only. Nothing is typed.",
-               })
+                                          "storage, read-only.")
 
         library.add_to_model("Team database server")
         builder.object_should_exist("Server", "Team database server")
@@ -107,17 +94,6 @@ class TestAddAServerFromTheLibrary:
         expect(entry).to_contain_text("Sensor CPU")
         library.scroll_to_last_part("Team sensor")
         screen(page, "library-entry", why="The edge device unfolds to its values, then each of its components.")
-
-    @titled("A server added from the library is on the canvas under its entry's name")
-    def test_added_server_is_on_the_canvas_under_its_entry_name(self, model_builder_page, team_library):
-        builder, page = model_builder_page, model_builder_page.page
-        seeded_ecommerce(builder)
-        library = builder.open_object_library().load(team_library)
-
-        library.unfold("Team web server")
-        library.add_to_model("Team web server")
-        builder.object_should_exist("Server", "Team web server")
-        screen(page, "server-added", why="The server's card carries the entry's name.")
 
     @titled("An entry added twice gives two servers on the canvas")
     def test_entry_added_twice_gives_two_servers(self, model_builder_page, team_library):

@@ -15,7 +15,6 @@ from .adapters.views import views_simplified_inputs
 from .adapters.views import views
 from .adapters.views import sankey_views
 from .adapters.views import views_object_library
-from model_builder.narrate import built
 
 urlpatterns = [
     path("simplified-input-field/<object_id>/<str:attribute>/", views_simplified_inputs.simplified_input_field,
@@ -125,18 +124,8 @@ urlpatterns = [
     path("sankey-cards/", sankey_views.sankey_cards, name="sankey-cards"),
     path("sankey-delete-card/", sankey_views.sankey_delete_card, name="sankey-delete-card"),
     path("sankey-form/", sankey_views.sankey_form, name="sankey-form"),
+    path("object-library/", views_object_library.open_object_library_panel, name="object-library"),
+    path("load-object-library/", views_object_library.load_object_library_file, name="load-object-library"),
+    path("download-object-library/", views.download_object_library, name="download-object-library"),
+    path("add-object-library-entry/", views_object_library.add_object_library_entry, name="add-object-library-entry"),
 ]
-
-built("object-library-picking#library-panel:route")
-urlpatterns.append(path("object-library/", views_object_library.open_object_library_panel, name="object-library"))
-
-built("object-library-picking#load-library-file:route")
-urlpatterns.append(path("load-object-library/", views_object_library.load_object_library_file,
-                        name="load-object-library"))
-
-built("object-library-picking#library-download:route")
-urlpatterns.append(path("download-object-library/", views.download_object_library, name="download-object-library"))
-
-built("object-library-picking#add-from-library:route")
-urlpatterns.append(path("add-object-library-entry/", views_object_library.add_object_library_entry,
-                        name="add-object-library-entry"))

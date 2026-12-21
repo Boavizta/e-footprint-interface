@@ -6,14 +6,10 @@ system operations, independent of the web framework.
 
 from efootprint.logger import logger
 
-from model_builder.narrate import built
-
 
 class InputValidationError(ValueError):
     """Submitted inputs fail an identified authoring validation boundary."""
 
-
-built("object-library-picking#file-kinds-kept-apart:error-class")
 
 
 class FileKindError(ValueError):

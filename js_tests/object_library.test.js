@@ -8,7 +8,7 @@ beforeEach(() => {
     document.body.innerHTML = fs.readFileSync(path.join(__dirname, "fixtures", "object_library_panel.html"), "utf8");
 });
 
-test('object-library-picking#library-panel: typing in the filter hides the entries whose name lacks the text and counts the entries left in each kind', () => {
+test('typing in the filter hides the entries whose name lacks the text and counts the entries left in each kind', () => {
     const filter = document.querySelector("[data-library-filter]");
     filter.value = "GPU";
     filter.dispatchEvent(new Event("input", { bubbles: true }));

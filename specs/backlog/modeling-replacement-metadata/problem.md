@@ -10,4 +10,4 @@
   The delivery review found that a private smoke test skips files containing an object library because it uses
   a separate list.
 
-Review evidence is in `git show 1caf323c:specs/features/object-library-picking/gates.md`.
+Review evidence is in `git show 87f7aa73:specs/features/object-library-picking/gates.md`.

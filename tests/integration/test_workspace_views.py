@@ -19,6 +19,7 @@ from efootprint.api_utils.system_to_json import system_to_json
 from model_builder.adapters.repositories import SessionSystemRepository, SessionWorkspaceRepository
 from model_builder.domain.services import SystemImportService
 from model_builder.adapters.repositories.workspace_base import system_id_of
+from tests.fixtures.object_libraries import library_upload
 
 
 @pytest.fixture(autouse=True)
@@ -169,6 +170,28 @@ def test_switch_model_flips_active_slot_and_emits_canvas_toggle(client, minimal_
     assert SessionWorkspaceRepository(client.session).active_slot() == 1
     assert json.loads(response["HX-Trigger"]) == {"switchModelCanvas": {"slot": 1}}
     assert b"hx-swap-oob" in response.content and b"system-name" in response.content
+
+
+# The menu is drawn by the page, by a load and by a switch: a path left out shows the other model's menu.
+@titled("the download menu offers the library once loaded, and follows "
+        "a switch between a model with one and one without")
+@pytest.mark.django_db
+def test_the_download_menu_follows_the_library_of_the_active_model(client, minimal_system):
+    _seed_active_slot(client, minimal_system)
+    library_link = 'href="download-object-library/"'
+    assert library_link not in client.get("/model_builder/").content.decode()
+
+    client.post("/model_builder/add-model/", {"source": "blank"})
+    loaded = client.post("/model_builder/load-object-library/",
+                         {"object-library-input": library_upload("team-hardware.json", "Team server")})
+    loaded = loaded.content.decode()
+    assert library_link in loaded and 'hx-swap-oob="outerHTML:#download-menu"' in loaded
+    assert library_link in client.get("/model_builder/").content.decode()
+
+    to_first = client.post("/model_builder/switch-model/", {"slot": 0}).content.decode()
+    to_second = client.post("/model_builder/switch-model/", {"slot": 1}).content.decode()
+    assert 'id="download-workspace"' in to_first and library_link not in to_first
+    assert library_link in to_second
 
 
 @pytest.mark.django_db

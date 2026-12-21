@@ -23,7 +23,6 @@ from model_builder.adapters.repositories.recovery_retention import (
 from model_builder.adapters.repositories.workspace_index import WorkspaceIndex
 from model_builder.adapters.repositories.workspace_base import system_id_of
 from model_builder.domain.services.system_import_service import object_library_of, write_object_library
-from model_builder.narrate import built
 
 # The library of a repository that has not read its payload yet: a save then leaves the stored library as it is.
 _UNREAD = object()
@@ -119,7 +118,6 @@ class SessionSystemRepository(ISystemRepository):
                 if source == "postgres":
                     logger.info("No data in Redis cache; falling back to Postgres cache.")
                 self._system_id = system_id_of(cached_data)
-                built("object-library-picking#library-slot-store:adopt")
                 if self._object_library is _UNREAD:
                     self._object_library = object_library_of(cached_data)
                 if self._interface_config is None and "interface_config" in cached_data:
@@ -189,8 +187,6 @@ class SessionSystemRepository(ISystemRepository):
 
     def save_slot_metadata(self) -> None:
         """Persist the held interface config and library while preserving each backend's system representation."""
-        built("object-library-picking#save-slot-metadata:rename")
-        built("object-library-picking#library-slot-store:shared-patch")
         library_held = self._object_library is not _UNREAD
         if self._interface_config is None and not library_held:
             return
@@ -256,14 +252,12 @@ class SessionSystemRepository(ISystemRepository):
     @property
     def object_library(self) -> Optional[Tuple[str, Dict[str, Any]]]:
         """The slot's library: its file name and its library document, or None when the model has none."""
-        built("object-library-picking#library-slot-store:read")
         if self._object_library is _UNREAD:
             self.get_system_data_with_source()
         return None if self._object_library is _UNREAD else self._object_library
 
     @object_library.setter
     def object_library(self, value: Optional[Tuple[str, Dict[str, Any]]]) -> None:
-        built("object-library-picking#library-slot-store:set")
         self._object_library = value
 
     def save_data(self, data: Dict[str, Any], recovery_data: Optional[Dict[str, Any]] = None) -> None:
@@ -286,7 +280,6 @@ class SessionSystemRepository(ISystemRepository):
         if self._object_library is not _UNREAD:
             for payload in (data, recovery_data):
                 if payload is not None:
-                    built("object-library-picking#library-slot-store:keep")
                     write_object_library(payload, self._object_library)
 
         size_result = compute_json_size(data)

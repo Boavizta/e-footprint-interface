@@ -14,7 +14,6 @@ from model_builder.domain.interface_config import normalize_interface_config
 from model_builder.domain.interfaces import ISystemRepository
 from model_builder.adapters.repositories.workspace_base import WorkspaceRepositoryBase
 from model_builder.domain.services.system_import_service import object_library_of, write_object_library
-from model_builder.narrate import built
 
 # No library set: the one of the data held stands.
 _UNSET = object()
@@ -87,7 +86,6 @@ class InMemorySystemRepository(ISystemRepository):
 
     @property
     def object_library(self) -> Optional[Tuple[str, Dict[str, Any]]]:
-        built("object-library-picking#library-slot-store:in-memory")
         return object_library_of(self._data) if self._object_library is _UNSET else self._object_library
 
     @object_library.setter
@@ -107,7 +105,6 @@ class InMemorySystemRepository(ISystemRepository):
         if self._interface_config is not None:
             data["interface_config"] = deepcopy(self._interface_config)
             data["efootprint_interface_version"] = interface_version
-        built("object-library-picking#library-slot-store:keep-in-memory")
         if self._object_library is not _UNSET or object_library_of(self._data) is not None:
             write_object_library(data, self.object_library)
 

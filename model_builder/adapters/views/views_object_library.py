@@ -13,11 +13,9 @@ from model_builder.adapters.views.exception_handling import render_exception_mod
 from model_builder.adapters.views.views_workspace import rendered_download_menu_oob
 from model_builder.application.use_cases.object_library import add_library_entry, load_library_file
 from model_builder.domain.exceptions import FileKindError, PayloadSizeLimitExceeded
-from model_builder.narrate import built
 
 
 def open_object_library_panel(request):
-    built("object-library-picking#library-panel:open")
     repository = SessionWorkspaceRepository(request.session).active_repository()
     return render(request, "model_builder/side_panels/object_library.html",
                   context=library_panel_context(repository.object_library))
@@ -25,7 +23,6 @@ def open_object_library_panel(request):
 
 @render_exception_modal_if_error
 def load_object_library_file(request):
-    built("object-library-picking#load-library-file:view")
     file = request.FILES["object-library-input"]
     document = json.load(file)
     workspace = SessionWorkspaceRepository(request.session)
@@ -33,13 +30,11 @@ def load_object_library_file(request):
     try:
         load_library_file(repository, file.name, document)
     except PayloadSizeLimitExceeded as error:
-        built("object-library-picking#load-library-file:too-large")
         return render_exception_modal(request, ValueError(
             f"This library file ({file_size_label(file.size)}) would take your modeling past the size budget of "
             f"this instance ({error.limit_mb} MB). The library was not loaded."), status=413, preserve_panels=True)
     except FileKindError as error:
         return render_exception_modal(request, error, status=400, preserve_panels=True)
-    built("object-library-picking#library-download:after-load")
     panel = render_to_string("model_builder/side_panels/object_library.html",
                              context=library_panel_context(repository.object_library), request=request)
     return HttpResponse(panel + rendered_download_menu_oob(workspace, repository))
@@ -54,7 +49,6 @@ def file_size_label(size_bytes: int) -> str:
 
 @render_exception_modal_if_error
 def add_object_library_entry(request):
-    built("object-library-picking#add-from-library:view")
     repository = SessionWorkspaceRepository(request.session).active_repository()
     try:
         output = add_library_entry(repository, input_catalog, request.POST["entry_name"])

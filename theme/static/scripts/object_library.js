@@ -2,7 +2,6 @@
    left. Every entry is in the panel's markup, so the filter sends no request.
    See conventions.md → JavaScript (IIFE + delegated listener). */
 (function () {
-    // @built object-library-picking#library-panel:filter
     function filterLibraryEntries(filterInput) {
         const text = filterInput.value.trim().toLowerCase();
         document.querySelectorAll("[data-library-kind]").forEach((kind) => {

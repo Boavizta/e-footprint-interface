@@ -1,14 +1,11 @@
 {% extends "model_builder/side_panels/side_panel_structure.html" %}
-{% load narrate %}
 
 {% comment %}
 The Object library panel. Every entry is rendered when the panel opens: the name filter
 (object_library.js) and the details elements unfold in the browser with no request.
 {% endcomment %}
 {% block panel_body %}
-{% built "object-library-picking#library-panel:panel" %}
 <p class="px-2">Reference hardware from a library file. Adding an entry puts a copy of it in the model.</p>
-{% built "object-library-picking#load-library-file:form" %}
 <form id="object-library-load-form" class="px-2 mb-3{% if file_name %} d-none{% endif %}"
       hx-post="{% url 'load-object-library' %}" hx-encoding="multipart/form-data" hx-trigger="change"
       hx-target="#sidePanel" hx-swap="innerHTML" hx-disabled-elt="button:not(:disabled)">
@@ -42,7 +39,6 @@ The Object library panel. Every entry is rendered when the panel opens: the name
                 {% for entry in kind.entries %}
                 <details class="border rounded-2 px-3 py-2 mb-2" data-library-entry="{{ entry.name|lower }}">
                     <summary><b>{{ entry.name }}</b> <small class="text-muted">· {{ entry.class_label }}</small></summary>
-                    {% built "object-library-picking#add-from-library:button" %}
                     <button type="button" class="btn btn-primary rounded-pill w-100 mt-3"
                             hx-post="{% url 'add-object-library-entry' %}" hx-vals='js:{entry_name: "{{ entry.name|escapejs }}", ...recomputationVals()}'
                             hx-target="{% if kind.id == 'servers' %}#server-list{% else %}#edge-devices-list{% endif %}"

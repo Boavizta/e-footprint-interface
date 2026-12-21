@@ -17,12 +17,9 @@ from efootprint import __version__ as efootprint_version
 from e_footprint_interface.json_payload_utils import compute_json_size
 from model_builder.domain.all_efootprint_classes import MODELING_OBJECT_CLASSES_DICT
 from model_builder.domain.exceptions import FileKindError, PayloadSizeLimitExceeded
-from model_builder.narrate import built
 
 # A model's library is two keys of its document: its file name, then its library document.
 OBJECT_LIBRARY_KEYS = ("object_library_file_name", "object_library")
-built("object-library-picking#slot-metadata-keys:keys")
-built("object-library-picking#library-in-model-file:keys")
 # The keys a slot's stored document carries beside the model.
 SLOT_METADATA_KEYS = ("interface_config", "efootprint_interface_version", *OBJECT_LIBRARY_KEYS)
 
@@ -84,7 +81,6 @@ class SystemImportService:
             PayloadSizeLimitExceeded: If the final payload exceeds max_payload_size_mb.
         """
         if "System" not in system_data:
-            built("object-library-picking#file-kinds-kept-apart:refuse-library-file")
             if is_comparison_document(system_data):
                 raise FileKindError("This file is a comparison of several models: it opens with Open a file.")
             raise FileKindError("This file holds no model. An object library file loads in Object library, under "
@@ -140,7 +136,6 @@ class SystemImportService:
 
     @staticmethod
     def _object_ids_in_system_data(system_data: Dict[str, Any]) -> set[str]:
-        built("object-library-picking#slot-metadata-keys:object-ids")
         metadata_keys = {*SLOT_METADATA_KEYS, "efootprint_version", "Sources", CALCULATION_GRAPH_KEY}
         return {
             object_id
@@ -174,7 +169,6 @@ class SystemImportService:
 
     @staticmethod
     def _preserve_interface_metadata(source: Dict[str, Any], target: Dict[str, Any]) -> None:
-        built("object-library-picking#slot-metadata-keys:preserve")
         for metadata_key in SLOT_METADATA_KEYS:
             if metadata_key in source:
                 target[metadata_key] = source[metadata_key]

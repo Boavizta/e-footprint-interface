@@ -109,7 +109,7 @@ test("disposeShownWidgets disposes the scope element itself when it matches", ()
     expect(disposeCalls).toEqual(["tooltip:root"]);
 });
 
-test("object-library-picking#library-download: an out-of-band swap disposes the tooltip shown on the element it replaces", () => {
+test("an out-of-band swap disposes the tooltip shown on the element it replaces", () => {
     // htmx fires htmx:oobBeforeSwap on the element an out-of-band swap is about to replace.
     document.body.innerHTML = `
         <li id="download-menu"><a id="download-model" aria-describedby="tooltip42"></a></li>

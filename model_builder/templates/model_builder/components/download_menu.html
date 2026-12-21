@@ -1,11 +1,9 @@
 {% load static %}
-{% load narrate %}
 {% comment %}
 The export control: a link to this model's file, or a dropdown once there are two models or a library.
 Out-of-band swaps (a switch of model, a library load) replace it whole; those always draw the dropdown,
 so the tooltip bound to the link at page load is never lost to a swap.
 {% endcomment %}
-{% built "object-library-picking#library-download:menu" %}
 {% if workspace_slots|length > 1 or object_library %}
 <li id="download-menu" class="nav-item dropdown"{% if oob %} hx-swap-oob="outerHTML:#download-menu"{% endif %}>
     <button class="nav-link d-flex flex-row gap-2 mx-2 dropdown-toggle" type="button"

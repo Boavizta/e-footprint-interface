@@ -13,11 +13,13 @@ content-routes on the ``models`` key) through real Django views + session:
 RAISE_EXCEPTIONS=1 so a crashing view surfaces as a non-200 instead of being absorbed into a modal —
 except where a test deliberately asserts the graceful (modal) failure path, which clears it.
 """
+import html
 import json
 from copy import deepcopy
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from comprehension_harness.python.declare import titled
 
 from model_builder.domain.interface_config import normalize_interface_config
 from model_builder.adapters.repositories import SessionSystemRepository, SessionWorkspaceRepository
@@ -32,6 +34,7 @@ from model_builder.domain.services import SystemImportService
 from model_builder.domain.services.simplified_inputs import build_catalog, validate_definition
 from model_builder.domain.entities.web_core.model_web import ModelWeb
 from efootprint.api_utils.system_to_json import system_to_json
+from tests.fixtures.object_libraries import LIBRARY, library_upload, seed_model_with_library
 from tests.fixtures.form_data_builders import create_post_data_from_class_default_values
 from tests.fixtures.use_case_helpers import create_object
 
@@ -76,6 +79,11 @@ def _download(client, url) -> dict:
 def _upload(client, url, payload: dict, filename: str):
     file = SimpleUploadedFile(filename, json.dumps(payload).encode(), content_type="application/json")
     return client.post(url, {"import-json-input": file})
+
+
+def _slot_libraries(client):
+    workspace = SessionWorkspaceRepository(client.session)
+    return [workspace.repository_for(slot).object_library for slot in workspace.list_slots()]
 
 
 @pytest.mark.django_db
@@ -510,3 +518,78 @@ def test_workspace_preflight_measures_final_metadata_and_remapped_payload(
         for slot in [0, 1]:
             fields = restored.repository_for(slot).interface_config["simplified_inputs"]["fields"]
             assert fields[ids[slot]]["name"]["help"] == "Authored System help"
+
+
+@titled("a downloaded model carries its library, and opening "
+        "that file brings back the model and the library")
+@pytest.mark.django_db
+def test_a_downloaded_model_carries_its_library(client, minimal_system_data):
+    seed_model_with_library(client, minimal_system_data)
+
+    downloaded = json.loads(client.get("/model_builder/download-json/").content)
+    assert (downloaded["object_library_file_name"], downloaded["object_library"]) == LIBRARY
+    fresh = client.__class__()
+    response = _upload(fresh, "/model_builder/upload-json/", downloaded, "model.e-f.json")
+
+    assert response.status_code == 302
+    opened = SessionWorkspaceRepository(fresh.session).active_repository()
+    assert opened.object_library == LIBRARY
+    assert opened.get_system_data()["System"].keys() == minimal_system_data["System"].keys()
+    # A file without library leaves the model it replaces none.
+    _upload(client, "/model_builder/upload-json/", minimal_system_data, "other.json")
+    assert _slot_libraries(client) == [None]
+
+
+# The copy's fresh System id and the restore of a comparison file each rebuild a model's document: a key left out of
+# either, or a save that strips the keys its repository does not hold yet, loses the library in silence.
+@titled("a duplicate keeps its model's library, and a comparison "
+        "file brings each model's library back")
+@pytest.mark.django_db
+def test_a_duplicate_and_a_comparison_file_keep_each_model_library(client, minimal_system_data):
+    seed_model_with_library(client, minimal_system_data)
+
+    client.post("/model_builder/add-model/", {"source": "duplicate"})
+    assert _slot_libraries(client) == [LIBRARY, LIBRARY]
+    client.post("/model_builder/load-object-library/",
+                {"object-library-input": library_upload("copy-hardware.json", "Copy server")})
+    comparison = json.loads(client.get("/model_builder/download-workspace/").content)
+    fresh = client.__class__()
+    _upload(fresh, "/model_builder/upload-json/", comparison, "comparison.e-f.json")
+
+    first, second = _slot_libraries(fresh)
+    assert first == LIBRARY
+    assert (second[0], list(second[1]["Server"].values())[0]["name"]) == ("copy-hardware.json", "Copy server")
+
+
+@titled("a library that comes without a file name, in an opened, "
+        "added or comparison file, is named after that file")
+@pytest.mark.django_db
+def test_a_nameless_library_is_named_after_its_file(client, minimal_system_data):
+    nameless = {**minimal_system_data, "object_library": LIBRARY[1]}
+
+    _upload(client, "/model_builder/upload-json/", nameless, "alice.e-f.json")
+    assert [library[0] for library in _slot_libraries(client)] == ["alice-library.e-f.json"]
+    uploaded = SimpleUploadedFile("bob.json", json.dumps(nameless).encode(), content_type="application/json")
+    client.post("/model_builder/add-model/", {"source": "import", "import-json-input": uploaded})
+    assert [library[0] for library in _slot_libraries(client)] == ["alice-library.e-f.json", "bob-library.json"]
+    _upload(client, "/model_builder/upload-json/", {"models": [nameless, nameless]}, "team.e-f.json")
+    assert [library[0] for library in _slot_libraries(client)] == ["team-library.e-f.json"] * 2
+
+
+@titled("+Add refuses a comparison file, saying it opens with Open a "
+        "file, and adds no model")
+@pytest.mark.django_db
+def test_add_model_refuses_a_comparison_file(client, minimal_system_data, monkeypatch):
+    monkeypatch.delenv("RAISE_EXCEPTIONS", raising=False)
+    repository = seed_model_with_library(client, minimal_system_data)
+    stored_model = repository.get_system_data()
+
+    uploaded = SimpleUploadedFile("team.e-f.json", json.dumps({"models": [minimal_system_data]}).encode(),
+                                  content_type="application/json")
+    response = client.post("/model_builder/add-model/", {"source": "import", "import-json-input": uploaded})
+
+    message = html.unescape(response.content.decode())
+    assert "This file is a comparison of several models: it opens with Open a file." in message
+    workspace = SessionWorkspaceRepository(client.session)
+    assert workspace.list_slots() == [repository.slot]
+    assert workspace.active_repository().get_system_data() == stored_model

@@ -11,4 +11,4 @@ The interface delegates parsing and ordering to e-footprint. The delivery review
 
 The interface follows the upstream contract. A local sort or format check would create two contracts.
 
-Review evidence is in `git show 1caf323c:specs/features/object-library-picking/gates.md`.
+Review evidence is in `git show 87f7aa73:specs/features/object-library-picking/gates.md`.

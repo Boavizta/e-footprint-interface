@@ -9,12 +9,10 @@ from efootprint.core.hardware.server_base import ServerBase
 from efootprint.utils.tools import get_init_signature_params
 
 from model_builder.adapters.label_resolver import LabelResolver
-from model_builder.narrate import built
 
 
 def library_panel_context(object_library: Optional[Tuple[str, Dict[str, Any]]]) -> dict:
     """The panel's context for a slot's library, or for no library."""
-    built("object-library-picking#library-panel:context")
     if object_library is None:
         return {"header_name": "Object library", "file_name": None, "kinds": []}
     file_name, document = object_library
