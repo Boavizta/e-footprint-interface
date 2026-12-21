@@ -60,6 +60,17 @@ const REVIEW_SCRIPT = `<script>
     if (!bar) return;
     var keys = bar.dataset.keys ? bar.dataset.keys.split(' ') : [];
     var routine = bar.dataset.routine ? bar.dataset.routine.split(' ') : [];
+    function pendingAnswer(key) {
+      var given = answers[key];
+      return keys.indexOf(key) >= 0 ? !given || given.verdict !== 'approved' : !!given && given.verdict === 'refused';
+    }
+    document.querySelectorAll('.piece-pending').forEach(function (link) {
+      var items = link.dataset.decisions.split(' ');
+      var pending = items.filter(pendingAnswer);
+      var first = document.querySelector('[data-answer="' + (pending[0] || items[0]) + '"]');
+      if (first) link.href = first.dataset.at;
+      link.textContent = pending.length + (pending.length === 1 ? ' decision pending' : ' decisions pending') + ' · ' + items.length + ' total';
+    });
     var count = function (verdict) { return keys.filter(function (k) { return answers[k] && answers[k].verdict === verdict; }).length; };
     var yes = count('approved'), no = count('refused');
     var ready = yes === keys.length && !routine.some(function (k) { return answers[k] && answers[k].verdict === 'refused'; });
@@ -68,8 +79,7 @@ const REVIEW_SCRIPT = `<script>
     // The first item that still keeps the plan from being approved.
     var next = document.getElementById('review-next');
     var open = Array.from(document.querySelectorAll('[data-answer]')).find(function (at) {
-      var given = answers[at.dataset.answer];
-      return keys.indexOf(at.dataset.answer) >= 0 ? !given || given.verdict !== 'approved' : !!given && given.verdict === 'refused';
+      return pendingAnswer(at.dataset.answer);
     });
     if (next) { next.hidden = !open; if (open) next.href = open.dataset.at; }
     go.disabled = !served || !ready || approving || Object.keys(saving).length > 0;

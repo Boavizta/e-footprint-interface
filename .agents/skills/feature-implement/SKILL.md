@@ -193,8 +193,8 @@ The plan is the only record of a decision. No callout, no list in a report.
   the pages read the place as built until you write it.
 - **A paragraph names its commits.** A `Changed:` that a commit made, and a `To confirm:` built
   the proposed way, end with `→ commit <hash>` for each commit that did it, whatever piece its
-  message names (`workflow-formats.md` § "`plan.md`"). The reviewer then reads the decision
-  with what it changed under it, and opens the commit from the page. The check holds it for a
+  message names (`workflow-formats.md` § "`plan.md`"). The reviewer can open the decision's diff
+  or highlight its commits in the piece's history. The check holds it for a
   reproduction: each commit that edited one, or a helper of it, is named in its piece's section.
 - **`Note:`** for a choice that changes no line and that what follows stands on, taken from the
   implementer's deviations and the reviewer's remarks for the next lot. The next lot's brief

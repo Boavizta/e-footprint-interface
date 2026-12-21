@@ -294,7 +294,7 @@ describe('a narrative not as approved, on the delivery page', () => {
 });
 
 describe('lines a Changed paragraph names', () => {
-  it('stand open beside its affected work, and the lines it only holds fold', () => {
+  it('link the named row, leaving a test merely grouped with it unlinked', () => {
     const { plan: source, index } = example();
     const sites = source.pieces.flatMap((p) => p.sites);
     const [hook, convert] = [{ ...sites[0], slug: 'website', place: 'hook' }, { ...sites[1], slug: 'website', place: 'convert' }];
@@ -308,15 +308,12 @@ describe('lines a Changed paragraph names', () => {
     })[0];
     const before = build([], md(''));
     const current = build([todo('a copied value is rejected', 4), todo('an unnamed extra case', 9)], md('\nChanged: **Cover copies.** Copies bypassed the check. → test "a copied value"; affects #website:hook\n'), before);
-    // The edit alone: the piece's tests below it list every test of the piece.
     const page = renderDeliveryPage(current, [], index);
-    const html = page.slice(page.indexOf('<p class="chg">'), page.indexOf('class="pbox ledger"'));
-    const fold = html.indexOf('<summary>Additional changes</summary>');
-    const named = html.indexOf('a copied value is rejected');
-    expect(fold).toBeGreaterThan(-1);
-    expect(named).toBeGreaterThan(-1);
-    expect(named).toBeLessThan(fold);
-    expect(html.indexOf('an unnamed extra case')).toBeGreaterThan(fold);
+    const ledger = page.slice(page.indexOf('class="pbox ledger"'), page.indexOf('<p class="chg">'));
+    const named = ledger.slice(ledger.indexOf('a copied value is rejected')).split('</div>')[0];
+    expect(named).toContain('↳ Cover copies');
+    expect(ledger.split('an unnamed extra case')[1].split('</div>')[0]).not.toContain('decision-link');
+    expect(page.slice(page.indexOf('<p class="chg">'))).not.toContain('an unnamed extra case');
   });
 });
 
@@ -533,6 +530,7 @@ describe('a piece that is new since the approval', () => {
     const { plan, index, delta } = joined({ bug: false, changed: 'Changed: **Refunds join the plan.** Customers asked.\n' });
     const extra = { facet: BESIDE, sign: '+' as const, text: `function ${FILE} in charge — changed, and no place of the plan names it` };
     const other = { facet: BESIDE, sign: '+' as const, text: 'function shop/pricing.py in total — changed, and no place of the plan names it' };
+    delta.edits[0].change.claims.push({ kind: 'code', fragment: 'in charge' });
     delta.edits[0].lines.push(extra);
     delta.unclaimed.push(other);
     const delivery = card(renderDeliveryPage(plan, [], index));
@@ -577,8 +575,10 @@ describe('a piece that is new since the approval', () => {
     expect(piece).toContain('Return the amount.');
     expect(piece).toContain('The page tells the refund.');
     expect(html.indexOf('class="pbox ledger"')).toBeGreaterThan(html.indexOf('id="piece-refund-to-card"'));
-    const ledger = piece.slice(piece.indexOf('class="pbox ledger"'));
-    const delta = piece.slice(0, piece.indexOf('class="pbox ledger"'));
+    const end = piece.indexOf('<div class="plines">', piece.indexOf('class="pbox ledger"'));
+    expect(end).toBeGreaterThan(0);
+    const ledger = piece.slice(piece.indexOf('class="pbox ledger"'), end);
+    const delta = piece.slice(end);
     for (const text of [REPRODUCED, TO_WRITE, 'The override goes.']) expect(ledger).toContain(text);
     for (const text of [TO_WRITE, 'The override goes.']) expect(delta).not.toContain(text);
     // The tests draw no comment that stands on a reproduction: the delta keeps it, with the reproduction's title.
@@ -589,11 +589,70 @@ describe('a piece that is new since the approval', () => {
     expect(delta).toContain('It also reads the balance.');
   });
 
-  it('keeps the lines of its own edit beside the answer on the delivery page', () => {
+  it('uses one chronological history with independent whole-piece and overlapping decision scopes', () => {
+    const { plan, index, delta } = joined({ bug: false, changed: 'Changed: **First decision.** One. → commit 33333333; commit 11111111; commit 44444444\n\nChanged: **Second decision.** Two. → commit 33333333\n' });
+    const piece = plan.pieces.find((p) => p.slug === 'refund-to-card')!;
+    const commits = ['1', '2', '3', '4'].map((digit, n) => ({
+      sha: digit.repeat(40), subject: `Work ${digit}`, pieces: [n === 3 ? 'deduct-the-card' : piece.slug],
+      sinceApproval: true, files: [{ file: `shop/${digit}.py`, added: 1, removed: 0, line: 9 }], deleted: [], untagged: [], planned: [],
+    }));
+    plan.commits = commits;
+    piece.commits = commits.slice(0, 3);
+    plan.history = commits.map((c) => ({ sha: c.sha, files: c.files.map((f) => f.file) }));
+    const html = card(renderDeliveryPage(plan, [], index));
+    expect([...html.matchAll(/class="crow" id="commit-refund-to-card-([a-f0-9]+)"/g)].map((m) => m[1])).toEqual(commits.map((c) => c.sha));
+    expect(html).toContain('Referenced only · outside piece diff');
+    expect(html).toContain('shas=111111111111,333333333333,444444444444&amp;title=');
+    expect(html).toContain('shas=111111111111,222222222222,333333333333&amp;title=');
+    expect(html).toContain('View all 3 commits as one diff');
+    expect(html).toContain('View commit 33333333');
+    expect(html).toContain('Highlight in history · #1, #3, #4');
+    expect(html).toContain('Highlight in history · #3<');
+    expect(html.indexOf('class="pbox ledger"')).toBeLessThan(html.indexOf('class="edit"'));
+    expect(html.lastIndexOf('class="verdict"')).toBeLessThan(html.indexOf('class="commits piece-history"'));
+    expect(html.match(/data-origin="commit #3"/g)).toHaveLength(2);
+    expect(html).not.toContain('data-origin="commit #2"');
+    // An intervening touch to the same file splits only the subset which skipped it.
+    for (const c of commits.slice(0, 3)) c.files[0].file = FILE;
+    for (const c of plan.history.slice(0, 3)) c.files = [FILE];
+    const split = card(renderDeliveryPage(plan, [], index));
+    expect(split).toContain('Part 1 of 2 · View commit 11111111');
+    expect(split).toContain('Not one diff');
+    expect(split).toContain('View all 3 commits as one diff');
+    expect(split).not.toContain('shas=111111111111,333333333333');
+    expect(delta.edits[0].change.commits).toEqual(['33333333', '11111111', '44444444']);
+  });
+
+  it('links a removed title to its historical hunk, leaves the current test at source and never infers a replacement', () => {
+    const { plan, index, delta } = joined({ bug: false, changed: 'Changed: **Retire the old test.** It no longer applies. → test "old refund"; commit 12345678\n' });
+    const piece = plan.pieces.find((p) => p.slug === 'refund-to-card')!;
+    const lost = { title: 'old refund', file: TESTS };
+    const c = { sha: '12345678'.repeat(5), subject: 'Remove old test', pieces: [piece.slug], sinceApproval: true,
+      files: [{ file: TESTS, added: 1, removed: 1, line: 2 }], deleted: [lost], removals: [{ ...lost, oldLine: 18, line: 74 }], untagged: [], planned: [] };
+    plan.commits = piece.commits = [c];
+    plan.history = [{ sha: c.sha, files: [TESTS] }];
+    delta.edits[0].lines.push({ facet: UNPLANNED, sign: '+', text: `test ${TESTS} — deleted, and the plan removed no such test: old refund` });
+    const html = card(renderDeliveryPage(plan, [], index));
+    const removal = html.split('class="lrow go removed-test"')[1].split('</div>')[0];
+    expect(removal).toContain('Removed outside the approved plan');
+    expect(removal).toContain('old refund');
+    expect(removal).toContain(`commit?sha=${c.sha}&amp;file=tests%2Ftest_checkout.py&amp;line=74"`);
+    expect(removal).not.toContain('vscode://file');
+    expect(removal).toContain('class="decision-link"');
+    expect(html).toContain('test_checkout.py#L9:1');
+    expect(html.split('a refund is refused twice')[1].split('</div>')[0]).not.toContain('decision-link');
+    expect(html).not.toContain('deleted, and the plan removed no such test');
+    expect(html.match(/class="crow"/g)).toHaveLength(1);
+    expect(html).not.toContain('replaced by');
+  });
+
+  it('keeps the unique details beside the answer without repeating the ledger', () => {
     const { plan, index } = joined({ bug: false, changed: 'Changed: **Refunds join the plan.** Customers asked.\n' });
     const piece = card(renderDeliveryPage(plan, [], index));
     const edit = piece.slice(piece.indexOf('class="edit"'), piece.indexOf('class="verdict"'));
-    for (const text of [REPRODUCED, TO_WRITE, 'The override goes.']) expect(edit).toContain(text);
+    for (const text of [TO_WRITE, 'The override goes.']) expect(edit).not.toContain(text);
+    expect(edit).toContain('It also reads the balance.');
+    expect(edit).toContain(REPRODUCED);
   });
 });
 

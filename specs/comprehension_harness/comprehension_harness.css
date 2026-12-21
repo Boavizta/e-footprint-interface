@@ -346,6 +346,50 @@
   .bug .failure { margin-top: .4rem; } .bug .failure small { color: var(--faint); }
   .bug .failure pre { margin: .15rem 0 0; padding: .4rem .55rem; background: #fef2f2; border-radius: 4px; font-size: .76rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .piece.built { border-left: 3px solid #86efac; } .piece header b.ok { color: #15803d; }
+  /* Delivery navigation stays with the explanation, including on narrow screens. */
+  .piece-pending { display:inline-block; padding:.15rem .5rem; border-radius:.35rem; background:var(--accent-soft); font-size:.84rem; font-weight:600; }
+  .row-decision, .commit-decisions { display:flex; flex-wrap:wrap; align-items:baseline; gap:.2rem .5rem; margin-top:.24rem; font-size:.82rem; }
+  .decision-link, .back-to-row { scroll-margin-block:25vh; overflow-wrap:anywhere; }
+  .decision-state, .highlight-label { font-size:.74rem; font-weight:600; color:#92400e; }
+  .decision-state[data-state="approved"] { color:#047857; }
+  .decision-state[data-state="refused"] { color:#b91c1c; }
+  .lrow:has(:target), .pline:has(:target), .crow:has(:target), .edit:target { background:var(--accent-soft); }
+  .decisions-head, .piece-history { margin-top:1.2rem; padding-top:.7rem; border-top:1px solid var(--line); }
+  .related-rows, .back-to-row, .diff-actions { font-size:.84rem; margin:.3rem 0 .3rem .9rem; }
+  .related-rows summary { cursor:pointer; color:var(--muted); }
+  .history-head, .diff-actions { display:flex; align-items:baseline; flex-wrap:wrap; gap:.4rem 1rem; }
+  .history-head h3 { margin:.25rem 0; }
+  .history-head .csum, .diff-actions .csum { font-size:.85rem; font-weight:600; }
+  .show-history { font:inherit; border:1px solid var(--line); color:var(--accent); background:white; padding:.25rem .55rem; border-radius:5px; cursor:pointer; }
+  .show-history:hover { border-color:currentColor; }
+  .piece-history .crow { grid-template-columns:6.5rem minmax(0,1fr); padding:.55rem .35rem; border-top:1px solid var(--line); scroll-margin-top:1rem; }
+  .piece-history .crow.highlighted { background:#fffbeb; box-shadow:inset 3px 0 #f59e0b; }
+  .highlight-label { margin-left:.5rem; }
+  .piece-history .history-head .cpart, .history-selection, .diff-actions .cpart { font-size:.82rem; color:#92400e; background:#fffbeb; margin:.2rem 0; padding:.3rem .5rem; flex-basis:100%; }
+  .piece-history .cfile { white-space:normal; overflow-wrap:anywhere; }
+  .commit-number { color:var(--muted); }
+  .piece-history .commit-decisions { margin-bottom:.2rem; }
+  .commit-decisions small { display:block; font-size:.78rem; color:var(--muted); }
+  .piece .lrow > *, .piece .pline > *, .piece-history, .piece .edit { min-width:0; overflow-wrap:anywhere; }
+  @media (max-width:46rem) {
+    .rrow, .lrow, .pbox, .piece, footer { overflow-wrap:anywhere; }
+    .rrow .slug, .piece .slug, .pbox .slug { white-space:normal; max-width:100%; }
+    .rrow > *, .lrow > * { min-width:0; }
+    .lrow { grid-template-columns: minmax(0,1fr); gap:.2rem; padding:.5rem 0; }
+    .lrow .where { text-align:left; }
+    .review-ref { max-width:100%; }
+    .piece-history .csha { justify-self:start; }
+    .piece .edit .diff-actions, .piece .edit .related-rows { overflow-wrap:anywhere; }
+    .piece .edit .show-history { text-align:left; max-width:100%; }
+    .piece-history .crow { grid-template-columns:minmax(0,1fr); }
+    .piece-history .crow .cfiles { grid-column:1; }
+    .piece .place-rows { margin-left:0; padding-left:.4rem; }
+    .piece .place-class { padding-left:0; }
+    .piece .place-groups .pline { grid-template-columns:minmax(0,1fr); gap:.2rem; padding:.4rem 0; }
+    .piece .place-groups .pline > * { grid-column:1; }
+    .piece .verdict textarea { min-width:0; }
+    .piece .diff-actions, .piece .related-rows, .piece .back-to-row { margin-left:0; }
+  }
   .commits { margin-top: .5rem; border-top: 1px solid var(--line); padding-top: .35rem; }
   .crow { display: grid; grid-template-columns: 4.6rem 1fr; gap: .1rem .6rem; font-size: .86rem; padding: .12rem 0; align-items: baseline; }
   .crow > code, .crow > .csha code { font-size: .76rem; color: var(--muted); } .crow > .csha code { color: var(--accent); border-bottom: 1px dotted var(--accent); }

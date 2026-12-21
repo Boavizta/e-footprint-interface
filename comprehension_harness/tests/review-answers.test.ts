@@ -41,6 +41,7 @@ describe('what the page draws of them', () => {
         shown: () => (parts['.vstate'] as { textContent: string }).textContent,
       };
     });
+    const pending = { dataset: { decisions: [...keys, ...routine].join(' ') }, href: '', textContent: '' };
     let approve = () => {};
     const byId = {
       'review-answers': { dataset: { feature: 'gift-cards' }, textContent: JSON.stringify(answers) },
@@ -59,7 +60,8 @@ describe('what the page draws of them', () => {
       location: { protocol },
       document: {
         getElementById: (id: keyof typeof byId) => byId[id],
-        querySelectorAll: (selector: string) => (selector === '[data-answer]' ? listed : boxes),
+        querySelector: (selector: string) => listed.find((row) => selector === `[data-answer="${row.dataset.answer}"]`),
+        querySelectorAll: (selector: string) => selector === '[data-answer]' ? listed : selector === '.verdict' ? boxes : selector === '.piece-pending' ? [pending] : [],
         addEventListener: (event: string, handler: typeof told) => { if (event === ANSWER_EVENT) told = handler; },
       },
       fetch: (path: string, init: { body: string }) => new Promise((resolve, reject) => {
@@ -70,7 +72,7 @@ describe('what the page draws of them', () => {
         });
       }),
     });
-    return { boxes, byId, fold, listed, requests, approve: () => approve(), tell: (detail: object) => told({ detail }) };
+    return { boxes, byId, fold, listed, pending, requests, approve: () => approve(), tell: (detail: object) => told({ detail }) };
   }
 
   it('says it is saving at once, sends one request however often it is clicked, and says "approved" once it is saved', async () => {
@@ -110,6 +112,15 @@ describe('what the page draws of them', () => {
     expect([first.shown(), second.shown(), byId['approve-plan'].disabled]).toEqual(['saving…', 'approved', true]);
     await requests[0].reply(true, 'saved');
     expect([first.shown(), second.shown(), byId['approve-plan'].disabled]).toEqual(['approved', 'approved', false]);
+  });
+
+  it('keeps the pending count and first pending link current, including a refused routine edit', () => {
+    const { pending, tell } = open(['aa', 'bb'], { aa: given('approved') }, { routine: ['cc'] });
+    expect(pending).toMatchObject({ href: '#edit-bb', textContent: '1 decision pending · 3 total' });
+    tell({ feature: 'gift-cards', key: 'cc', verdict: 'refused', note: 'Read this too.' });
+    expect(pending.textContent).toBe('2 decisions pending · 3 total');
+    tell({ feature: 'gift-cards', key: 'bb', verdict: 'approved', note: '' });
+    expect(pending.href).toBe('#edit-cc');
   });
 
   it('draws the answers it was served with at every place of an item, then one saved from another page of the plan', () => {

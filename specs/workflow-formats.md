@@ -382,11 +382,14 @@ case.
 
 **A paragraph names the commits that did what it says**: `commit` and seven digits of the hash
 or more, after the same ` → `: `→ test "a wrapped order"; commit 1a2b3c4d`. A `To confirm:`
-names commits the same way, and no line: what was built the proposed way. The pages list under the paragraph what each
-commit changed; its hash opens the commit in the editor, every file in one diff, and each file
-what the commit changed in that file alone (`tools/vscode-plan-review-links`, the `commit` route). The commit is named whatever piece its
-message names: a fix is often a commit of another piece. The check fails a hash that no commit
-of the feature has, or that two open with.
+names commits the same way for work built as proposed. On the delivery page, read the code
+and tests first. Follow a row's link to its decision and return to the same row. Each decision
+opens its own diff and can highlight its commits in the piece's chronological history. The
+whole-piece diff covers only that piece's commits, even when a decision names another piece's
+commit. When intervening changes to the same file prevent a single diff, open each part
+separately. A commit hash opens its full diff and a filename opens just that file.
+Name the commit even if it belongs to another piece. The check rejects a hash that matches
+no commit of the feature or matches more than one.
 
 **A reproduction's edit is answered for a commit at a time.** Each commit of the feature made
 since the approval that changed a reproduction's lines, or those of a helper the approval holds,

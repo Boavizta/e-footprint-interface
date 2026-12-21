@@ -26,6 +26,7 @@
       "comprehension_harness/backlinks.ts",
       "comprehension_harness/commits.ts",
       "comprehension_harness/config.ts",
+      "comprehension_harness/delivery-review.ts",
       "comprehension_harness/dev.ts",
       "comprehension_harness/intent-md.ts",
       "comprehension_harness/journey-render.ts",
