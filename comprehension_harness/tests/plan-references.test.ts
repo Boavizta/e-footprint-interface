@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JsonSource, checkSourceIndex } from '../json-source';
 import { parseIntent } from '../intent-md';
 import { deriveNarratives, renderDeliveryPage, renderPlanPage } from '../render';
-import { assemblePlans, idsToKeep, UNPLANNED, type PlanSite, type PlanTodo, type StaticSite } from '../plan';
+import { assemblePlans, idsToKeep, BESIDE, UNPLANNED, type PlanSite, type PlanTodo, type StaticSite } from '../plan';
 import { SourceIndex } from '../source-index';
 import type { SourceIndexDocument, Story } from '../stack';
 import { LAYOUT } from './layout';
@@ -154,7 +154,8 @@ describe('affected work on review pages', () => {
     for (const html of [renderPlanPage(current, [], [], index), renderDeliveryPage(current, [], index)]) {
       expect(html).toContain('Pending work relocated, unchanged');
       expect(html).toContain('nothing to approve');
-      expect(html).toContain('shared-sections');
+      expect(html).toContain('id="change-gift-cards#deduct-the-card:shared-sections"');
+      expect(html.replace(/<[^>]+>/g, '')).not.toContain('shared-sections');
       expect(html).toContain('build_system');
       expect(html).toContain('(module)');
       expect(html).not.toContain('data-act="approve"');
@@ -522,9 +523,39 @@ describe('a piece that is new since the approval', () => {
     delta.unclaimed.push({ facet: UNPLANNED, sign: '+', text: 'file shop/other.py — changed by 11111111, and no place of the plan names it' });
     expect(rows(card(renderPlanPage(plan, [], [], index)))).toEqual(['file']);
     const delivery = card(renderDeliveryPage(plan, [], index));
-    expect(rows(delivery)).toContain('file');
+    expect(delivery).toContain('<span class="place-outside">File outside the plan</span>');
+    expect(rows(delivery)).not.toContain('file');
     // The commit it names opens what that commit changed in the file.
     expect(delivery).toContain('changed by <a class="csha" href="vscode://local.plan-review-links/commit?sha=1111111122&amp;file=shop%2Fother.py&amp;line=7"');
+  });
+
+  it('groups implementation changes by file, with links from the decision that claims them', () => {
+    const { plan, index, delta } = joined({ bug: false, changed: 'Changed: **Refunds join the plan.** Customers asked.\n' });
+    const extra = { facet: BESIDE, sign: '+' as const, text: `function ${FILE} in charge — changed, and no place of the plan names it` };
+    const other = { facet: BESIDE, sign: '+' as const, text: 'function shop/pricing.py in total — changed, and no place of the plan names it' };
+    delta.edits[0].lines.push(extra);
+    delta.unclaimed.push(other);
+    const delivery = card(renderDeliveryPage(plan, [], index));
+    const groups = delivery.slice(delivery.indexOf('class="plines place-groups"'), delivery.indexOf('class="pbox ledger"'));
+    expect(groups.match(/>checkout.py</g)).toHaveLength(1);
+    expect(groups.match(/<strong>shop\/<\/strong><\/span>/g)).toHaveLength(1);
+    expect(groups).toMatch(/>checkout.py<[\s\S]*class="artifact">[\s\S]*>def refund\(amount\):<\/a>[\s\S]*>Also changed<[\s\S]*>charge<\/a>[\s\S]*>pricing.py<[\s\S]*>File outside the plan</);
+    const observed = /id="(observed-refund-to-card-\d+)"/.exec(groups)![1];
+    expect(delivery).toContain(`href="#${observed}">checkout.py · charge</a>`);
+    expect(delivery).toContain('class="verdict"');
+    const proposed = card(renderPlanPage(plan, [], [], index));
+    expect(proposed).toContain('class="plines place-groups"');
+    expect(proposed).not.toContain('class="place-also"');
+  });
+
+  it('keeps a class together across the additional changes, including local helpers', () => {
+    const { plan, index, delta } = joined({ bug: false, changed: 'Changed: **Refunds join the plan.** Customers asked.\n' });
+    const piece = plan.pieces.find((p) => p.slug === 'refund-to-card')!;
+    piece.sites = [{ ...piece.sites[0], fn: 'Card.refund', signature: null }];
+    delta.unclaimed.push({ facet: BESIDE, sign: '+', text: `function ${FILE} in Card.save.<locals>.update — changed` });
+    const delivery = card(renderDeliveryPage(plan, [], index));
+    expect(delivery.match(/class="place-class"/g)).toHaveLength(1);
+    expect(delivery).toMatch(/<code>Card<\/code>.*>refund<\/a>.*>Also changed<.*>save\.&lt;locals&gt;\.update<\/code>/);
   });
 
   it('keeps on both pages the lines that several edits leave unnamed', () => {
@@ -657,12 +688,56 @@ describe('references to declarations introduced by a plan', () => {
     }
   });
 
-  it('draws the place a comment named with its id, and once built opens it where its built call stands', () => {
+  it('links a grouped class to its declaration only in the file that owns it', () => {
+    const { plan, index } = example();
+    const piece = plan.pieces.find((p) => p.slug === 'deduct-the-card')!;
+    piece.sites = [];
+    // Only checkout.py declares Basket. The other file must not link to it by name.
+    piece.built.sites = [FILE, 'shop/pricing.py'].flatMap((file) => [
+      `changed ${file} in Basket.__init__ — Keep the lines.`,
+      `changed ${file} in Basket.total — Add the amounts.`,
+    ]);
+    for (const html of [renderPlanPage(plan, [], [], index), renderDeliveryPage(plan, [], index)]) {
+      const headings = [...html.matchAll(/<div class="place-class"><code>(.*?)<\/code><\/div>/g)].map((m) => m[1]);
+      expect(headings).toHaveLength(2);
+      expect(headings[0]).toMatch(/href="vscode:\/\/file\/[^"]*shop\/checkout.py:5:7" data-review-source-href="[^"]*shop\/checkout.py#L5:7">Basket<\/a>/);
+      expect(headings[1]).toBe('Basket');
+      expect(html).toMatch(/checkout.py:6:1"[^>]*>__init__<\/a>/);
+      expect(html).toMatch(/checkout.py:9:1"[^>]*>total<\/a>/);
+    }
+  });
+
+  it('groups consecutive qualified members without merging accessors or losing their source locations', () => {
+    const { plan, index } = example();
+    const piece = plan.pieces.find((p) => p.slug === 'deduct-the-card')!;
+    const site = piece.sites[0];
+    const fn = 'Outer.Card.balance';
+    piece.sites = [
+      { ...site, fn: 'Card.pay', place: 'pay' },
+      { ...site, fn: 'local.<locals>.helper', place: 'helper' },
+      { ...site, fn, line: 18, column: 5, place: 'read', sentence: 'Read the balance.' },
+    ];
+    const line = `added ${FILE} in ${fn} — Set the balance.`;
+    piece.built.sites = [line];
+    piece.ids = { set: line };
+    piece.marks = [{ ...site, change: 'built', fn, line: 25, column: 9, place: 'set' }];
+    for (const html of [renderPlanPage(plan, [], [], index), renderDeliveryPage(plan, [], index)]) {
+      const group = html.split('id="piece-deduct-the-card"')[1].split('</section>')[0];
+      expect(group.match(/class="place-class"/g)).toHaveLength(1);
+      expect(group).toMatch(/>Card\.pay<\/a>.*>local\.&lt;locals&gt;\.helper<\/a>.*<code>Outer\.Card<\/code>/);
+      expect(group.match(/>balance<\/a>/g)).toHaveLength(2);
+      expect(group).toMatch(/:read".*checkout.py:18:5"[^>]*>balance<\/a>.*Read the balance\..*:set".*checkout.py:25:9"[^>]*>balance<\/a>.*>new function<.*Set the balance\./);
+      expect(group).toContain(`data-declaration="${FILE}#${fn}"`);
+      expect(group.replace(/<[^>]+>/g, '')).not.toMatch(/:read|:set|Outer\.Card\.balance/);
+    }
+  });
+
+  it('keeps a comment’s place id only in the anchor and opens the built call once built', () => {
     const { plan, index } = example();
     const piece = plan.pieces.find((p) => p.slug === 'deduct-the-card')!;
     const hook: StaticSite = { feature: 'gift-cards', slug: piece.slug, place: 'spent-card', file: FILE, line: 20, column: 7, text: 'A hook refuses a spent card.', removes: false, on: null };
     piece.statics = [hook];
-    expect(renderPlanPage(plan, [], [], index)).toMatch(/<div class="pline" id="change-gift-cards#deduct-the-card:spent-card"><span class="mark changed uncrossed" title="[^"]*nothing runs at a comment[^"]*">changed<\/span><span class="where"><a [^>]*>checkout.py:20<\/a> <small [^>]*>:spent-card<\/small><\/span>/);
+    expect(renderPlanPage(plan, [], [], index)).toMatch(/<div class="pline" id="change-gift-cards#deduct-the-card:spent-card"><span class="mark changed uncrossed" title="[^"]*nothing runs at a comment[^"]*">changed<\/span><span class="where"><code class="artifact"><a [^>]*checkout.py:20:7"[^>]*>Line 20<\/a><\/code><\/span>/);
     // Built: the comment is gone, and its line as approved finds the call by the id the approval kept.
     const HOOK = `changes ${FILE} — A hook refuses a spent card.`;
     piece.statics = [];
@@ -670,9 +745,9 @@ describe('references to declarations introduced by a plan', () => {
     piece.ids = { ...piece.ids, 'spent-card': HOOK };
     piece.marks = [{ ...piece.sites[0], change: 'built', place: 'spent-card', line: 21, column: 5, fn: 'refuse_spent', sentence: '' }];
     for (const html of [renderPlanPage(plan, [], [], index), renderDeliveryPage(plan, [], index)]) {
-      expect(html).toMatch(/<div class="pline built" id="change-gift-cards#deduct-the-card:spent-card"><span class="mark done">built<\/span><span class="where"><a [^>]*checkout.py:21:5"[^>]*>checkout.py:21<\/a> <code>refuse_spent<\/code> <small [^>]*>:spent-card<\/small><\/span>/);
-      // A comment that named no place is its file, as before.
-      expect(html).toMatch(/<div class="pline built"><span class="mark done">built<\/span><span class="where"><[^>]*>balances.md</);
+      expect(html).toMatch(/<div class="pline built" id="change-gift-cards#deduct-the-card:spent-card"><span class="mark done">built<\/span><span class="where"><code class="artifact"><a [^>]*checkout.py:21:5"[^>]*>refuse_spent<\/a><\/code><\/span>/);
+      expect(html).toContain('<div class="place-file-head"><code>balances.md</code></div>');
+      expect(html).toContain('<code class="artifact">File content</code></span><span class="clause">Explain balances.</span>');
     }
   });
 

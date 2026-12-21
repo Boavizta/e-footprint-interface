@@ -219,7 +219,26 @@
   .askmark { font: 700 .64rem/1.7 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #b45309; }
   .piece .also { color: var(--muted); font-size: .84rem; margin: .4rem 0 0; }
   .plines { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .2rem; }
-  .pline { display: grid; grid-template-columns: 4.6rem minmax(15rem, 34%) 1fr; gap: .6rem; padding: .16rem 0; align-items: baseline; font-size: .9rem; scroll-margin-top: .5rem; }
+
+  .place-module { margin-top: .55rem; }
+  .place-module + .place-module { margin-top: 1.1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+  .place-module-name { color: var(--muted); font: .85rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  .place-module-name strong { color: var(--ink); font-weight: 600; }
+  .place-file { margin-top: .45rem; }
+  .place-file + .place-file { margin-top: .9rem; }
+  .place-file-head { margin: 0 0 .25rem; overflow-wrap: anywhere; }
+  .place-file-head code { color: var(--ink); font-size: 1rem; font-weight: 600; background: none; padding: 0; }
+  .place-file-head a.src, .place-class a.src { color: inherit; border-color: var(--faint); }
+  .place-outside { color: var(--muted); font-size: .8rem; margin-left: .4rem; }
+  .place-rows { margin-left: .25rem; border-left: 2px solid var(--line); padding-left: .75rem; --code-width: 31%; }
+  .place-class { padding-left: 5.2rem; margin-top: .25rem; overflow-wrap: anywhere; }
+  .place-class code { font-size: .9rem; font-weight: 500; background: none; padding: 0; }
+  .place-members > .pline > .where { padding-left: 1rem; }
+  .place-groups .artifact { font-size: .85rem; font-weight: 400; }
+  .place-also { margin: .4rem 0 .1rem; color: var(--muted); font-size: .8rem; }
+  .place-groups .place-extra .artifact { font-size: .8rem; }
+  .place-extra .where { grid-column: 2; }
+  .pline { display: grid; grid-template-columns: 4.6rem minmax(15rem, var(--code-width, 34%)) 1fr; gap: .6rem; padding: .16rem 0; align-items: baseline; font-size: .9rem; scroll-margin-top: .5rem; }
   .pline .where { font-size: .8rem; overflow-wrap: anywhere; } .pline .where a.src { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .pline small { color: var(--faint); font-size: .76rem; }
   .pbox.rules .pline { grid-template-columns: 12rem 1fr minmax(18rem, 36%); }
