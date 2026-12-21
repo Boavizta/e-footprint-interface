@@ -318,7 +318,7 @@
         </div>
       </div>
     </div>
-    <div class="mock-help"><span class="lbl">On this screen</span>With one modeling the toolbar shows a direct <b>Export</b> (tooltip <em>"Export your modeling"</em>) that downloads it. With two, <b>Export ▾</b> opens a menu — <b>⬇ This modeling</b> or <b>⬇ Both modelings</b>. The file is named <code>{date} UTC {name}.e-f.json</code> (a workspace is <code>… comparison (A vs B).e-f.json</code>).</div>
+    <div class="mock-help"><span class="lbl">On this screen</span>With one modeling and no object library, <b>Export</b> downloads the modeling directly. With an attached library or a second modeling, <b>Export ▾</b> offers <b>This modeling</b>, <b>This modeling’s library</b> when available, and <b>Both modelings</b> when comparing. The file is named <code>{date} UTC {name}.e-f.json</code> (a workspace is <code>… comparison (A vs B).e-f.json</code>).</div>
   </div>
   <div class="info-col">
     <div class="step"><span class="n">1</span><h3>Save = download a file</h3></div>
@@ -326,9 +326,10 @@
        <b>just the active modeling</b> or the <b>whole workspace</b> in one file. The export includes selected calculated
        results and your UI settings. Loading can reuse those results when the saved library version and computation graph match.</p>
     <div class="states">
-      <div class="state"><span class="k">One modeling</span><span class="v">A direct <b>Export</b> link downloads the modeling immediately (new tab, no screen change).</span></div>
+      <div class="state"><span class="k">One modeling, no library</span><span class="v">A direct <b>Export</b> link downloads the modeling immediately (new tab, no screen change).</span></div>
       <div class="state"><span class="k">Two modelings</span><span class="v"><b>Export ▾</b> → <b>This modeling</b> (<code>download-json</code>) or <b>Both modelings</b> (<code>download-workspace</code>, one envelope).</span></div>
       <div class="state"><span class="k">Filename</span><span class="v"><code>{date} UTC {name}.e-f.json</code> — timestamped, sanitized; a workspace names both modelings.</span></div>
+      <div class="state"><span class="k">Object library attached</span><span class="v"><b>Export ▾</b> → <b>This modeling’s library</b> downloads it under its stored name.</span></div>
       <div class="state deferred"><span class="k">Sources xlsx</span><span class="v">A separate <em>"Export to xslx"</em> in the Results panel exports the sources table — not the modeling. See <a href="view-results.html">view-results</a>.</span></div>
     </div>
   </div>
@@ -359,7 +360,7 @@
         </div>
       </div>
     </div>
-    <div class="mock-help"><span class="lbl">On this screen</span>The toolbar <b>Open file</b> (upload icon, tooltip <em>"Open a file"</em>) opens a right-docked side panel titled <b>Open a file</b> — a native file input labelled <b>Choose a file (.e-f.json)</b> and an <b>Open</b> button. One panel handles both single-model and workspace files; the app routes by what's inside.</div>
+    <div class="mock-help"><span class="lbl">On this screen</span>The toolbar <b>Open file</b> (upload icon, tooltip <em>"Open a file"</em>) opens a right-docked side panel titled <b>Open a file</b> — a native file input labelled <b>Choose a file (.e-f.json)</b> and an <b>Open</b> button. One panel handles single-modeling and comparison files. To load an object library file, use <b>Modeling actions → Object library</b>.</div>
   </div>
   <div class="info-col">
     <div class="step"><span class="n">2</span><h3>Load = open a file</h3></div>
@@ -507,13 +508,13 @@ failed edits. Configure offers Save / Discard / Stay. An unfinished timeseries p
 its draft remains available until Save or Cancel.</p>
 
 <h2 class="sec">What's in the file</h2>
-<p style="font-size:.95rem;color:var(--muted);max-width:54rem;margin:0 0 .3rem">One extension, <code>.e-f.json</code>, for both shapes —
+<p style="font-size:.95rem;color:var(--muted);max-width:54rem;margin:0 0 .3rem">Single-modeling and comparison files share the <code>.e-f.json</code> extension —
   the app routes by <b>content, not extension</b>, so a single-model session can still open a workspace file. Modelings export
   with a <b>complete serialized result snapshot</b> and their UI settings (Sankey views, etc.), so an analysis round-trips intact
   regardless of which projections were opened before download.</p>
 <table>
   <tr><th>Shape</th><th>Contains</th><th>Notes</th></tr>
-  <tr><td><b>Single modeling</b><br><code>{date} UTC {name}.e-f.json</code></td><td>the modeling's inputs + complete serialized results and topology + its <code>interface_config</code> (Sankey settings, …) + the interface version</td><td>opens by <b>replacing the active modeling</b></td></tr>
+  <tr><td><b>Single modeling</b><br><code>{date} UTC {name}.e-f.json</code></td><td>the modeling's inputs + complete serialized results and topology + its <code>interface_config</code> (Sankey settings, …) + the interface version + its object library when present</td><td>opens by <b>replacing the active modeling</b></td></tr>
   <tr><td><b>Workspace</b><br><code>… comparison (A vs B).e-f.json</code></td><td>an envelope: <code>{ active_slot, models: [ &lt;single-model doc&gt;, … ] }</code> — each entry byte-for-byte a single-model document</td><td>opens by <b>restoring both slots</b> and the active one</td></tr>
   <tr><td><b>Recovered (raw)</b><br><code>… recovered-model.e-f.json</code></td><td>the stored session data <b>verbatim</b> — never rebuilt</td><td>served by the recovery page, even on a corrupt modeling</td></tr>
 </table>
@@ -541,7 +542,7 @@ its draft remains available until Save or Cancel.</p>
     <p>Where this lives in code. Start with <a href="../../architecture/persistence.html">Persistence and interface state</a> · <a href="../../architecture/workspace.html">Workspace and resident canvases</a> ("Persistence and <code>interface_config</code>", the workspace / multi-slot session). The toolbar is <code>upload_download_reboot_model_tooltips.html</code> (Open file · Export / Export ▾ · Reset).</p>
     <dl>
       <dt>Export (Phase A)</dt>
-      <dd><code>download-json/</code> → <code>download_json</code> (<code>_single_model_document</code> = <code>model_web.export_json()</code> (materializes the model and serializes selected calculated values) + <code>interface_config</code> + version; filename <code>{date} UTC {name}.e-f.json</code> via <code>sanitize_filename</code>/<code>smart_truncate</code>); <code>download-workspace/</code> → <code>download_workspace</code> (envelope <code>{efootprint_workspace_version, active_slot, models:[…]}</code>). Toolbar single <code>&lt;a&gt;</code> vs two-model <code>Export ▾</code> dropdown (<code>#download-menu-toggle</code>).</dd>
+      <dd><code>download-json/</code> → <code>download_json</code> (<code>_single_model_document</code> = <code>model_web.export_json()</code> (materializes the model and serializes selected calculated values) + <code>interface_config</code> + version; filename <code>{date} UTC {name}.e-f.json</code> via <code>sanitize_filename</code>/<code>smart_truncate</code>); <code>download-workspace/</code> → <code>download_workspace</code> (envelope <code>{efootprint_workspace_version, active_slot, models:[…]}</code>). See <a href="../../architecture/workspace.html#workspace-multi-slot-session">workspace export controls</a> for when the menu appears.</dd>
       <dt>Open / upload (Phase B)</dt>
       <dd><code>open-import-json-panel/</code> → <code>open_import_json_panel</code> → <code>side_panels/import_model.html</code> (<code>header_name="Open a file"</code>, <code>save_button_label="Open"</code>, label <em>Choose a file (.e-f.json)</em>, native <code>&lt;input type="file"&gt;</code>, no drag-drop). The view passes a slot-count-dependent <code>replace_confirmation</code> to the form's <code>data-confirm-when-model-not-empty</code> (click-time confirm, see Phase C). <code>upload-json/</code> → <code>upload_json</code>: content-routes on <code>"models" in data</code> → <code>views_workspace._restore_workspace</code>, else single-model (<code>upgrade_system_data</code> → <code>SystemImportService.import_system</code> → <code>distinctify_against_siblings</code> → <code>persist_to_cache</code>) → <code>redirect("model-builder")</code>. Failure → re-render with <code>error-import-modal</code> (<code>modals/import_error_modal.html</code>); messages in <code>upload_json</code>.</dd>
       <dt>Recovery &amp; reset (Phase C)</dt>

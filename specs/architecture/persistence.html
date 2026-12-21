@@ -13,10 +13,11 @@
 <main id="main">
 <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#persistence-and-interface_config">Persistence and interface_config</a></li><li><a href="#backend-payloads-and-computation-boundaries">Backend payloads and computation boundaries</a></li><li><a href="#canvas-card-order">Canvas card order</a></li><li><a href="#bounded-recovery-retention">Bounded recovery retention</a></li><li><a href="#import-and-re-id-snapshots">Import and re-id snapshots</a></li><li><a href="#security-and-data">Security and data</a></li></ul></nav>
 <h2 id="persistence-and-interface_config">Persistence and <code>interface_config</code></h2>
-<p>The repository layer manages two concerns:</p>
+<p>The repository layer persists the serialized modeling and its slot metadata.</p>
 <ol>
 <li><strong>System data</strong> — the efootprint model (serialized via <code>ModelWeb.to_json()</code>).</li>
 <li><strong>Interface config</strong> — UI-only state (e.g., Sankey diagram settings) stored as a top-level <code>interface_config</code> key in the cached JSON.</li>
+<li><strong>Object library</strong> — the modeling's attached library document and file name. See <a href="#object-library-storage">Object library storage</a>.</li>
 </ol>
 <p><strong>Key principle:</strong> <code>ModelWeb</code> stays pure efootprint domain — it never sees or touches <code>interface_config</code>. The repository owns it.</p>
 <ul>
@@ -68,14 +69,25 @@ temporarily disables buttons through its own HTMX form; independent requests hav
 Adding/removing comparison models, file uploads, reset and the Examples picker use their ordinary actions and destructive
 confirmations. Model removal keeps its existing confirmation and ordinary side-panel unsaved-changes warning.</p>
 <p>The <code>interface_config</code> is included in JSON exports (download) and restored on imports (upload), enabling Sankey settings to survive export/import cycles.
-Interface-only autosaves use <code>ISystemRepository.save_slot_metadata()</code>: the session repository patches the existing
-Redis canonical payload and Postgres inputs-only recovery payload independently, so a UI metadata change does not hydrate,
+Settings and library saves use <code>ISystemRepository.save_slot_metadata()</code>. The session repository patches the existing
+Redis canonical payload and Postgres inputs-only recovery payload independently, so a metadata change does not hydrate,
 compute, or reserialize <code>ModelWeb</code> and does not collapse the two backend representations into one.</p>
-<p>Config and model saves check the shared budget before publishing session fallback settings or backend payloads.
+<p>Metadata and modeling saves check the shared budget before publishing session fallback settings or backend payloads.
 The session fallback is keyed by slot and records its System ID, copied config and interface version; recovery reads
 accept it only for the same System in that slot, and clearing a slot removes only that slot's fallback. If Redis has
-expired, a config-only save adjusts the indexed canonical size by the recovery payload's metadata-size difference
+expired, a metadata-only save adjusts the indexed canonical size by the recovery payload's metadata-size difference
 instead of replacing that weight with the smaller inputs-only payload.</p>
+<h3 id="object-library-storage">Object library storage</h3>
+<p>The library document (<code>object_library</code>) and its name (<code>object_library_file_name</code>) sit beside
+<code>interface_config</code> in both stored payloads. This gives the library the modeling's expiry, recovery and share
+of the workspace budget. The single-modeling export embeds the same document, which e-footprint can read directly.
+Exporting the library alone serves the stored library document under its recorded name.</p>
+<p>A repository that has read or explicitly set the library writes that value on a modeling save. An unread
+library leaves the incoming metadata intact so a fresh repository can persist a duplicate or imported slot.
+<code>SLOT_METADATA_KEYS</code> is the shared list used when import, System re-ID or comparison restore rebuilds
+the modeling payload.</p>
+<p>Library entry parsing and serialization belong to e-footprint. Import raises <code>FileKindError</code> for a
+file routed to the wrong action so the adapter can direct the user to the right control.</p>
 <h2 id="canvas-card-order">Canvas card order</h2>
 <!-- @planned bug-fixes-2026-10#copies-keep-card-order The section says that the order holds object ids, read from data-id, and that earlier orders are dropped. -->
 <p><code>interface_config["card_order"]</code> stores the top-level modeling-canvas order for <code>up-list</code>, <code>uj-list</code>,

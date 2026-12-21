@@ -27,6 +27,7 @@
 <tr><td>Change fields, source metadata, weighted children, or backlinks</td><td><a href="forms-and-relationships.html">Forms and relationships</a></td></tr>
 <tr><td>Add a timeseries builder or change draft previews</td><td><a href="timeseries.html">Timeseries editors and previews</a></td></tr>
 <tr><td>Change saving, import/export, retention, or interface_config</td><td><a href="persistence.html">Persistence and interface state</a></td></tr>
+<tr><td>Change the object library panel, file handling, or slot ownership</td><td><a href="rendering.html#object-library-panel">Object library panel</a> · <a href="persistence.html#object-library-storage">Object library storage</a></td></tr>
 <tr><td>Change model switching, comparison files, or canvas IDs</td><td><a href="workspace.html">Workspace and resident canvases</a></td></tr>
 <tr><td>Change comparison output, dashboard behavior, or charts</td><td><a href="comparison.html">Comparison dashboard</a></td></tr>
 <tr><td>Debug stale UI, creation gates, OOB swaps, or layout</td><td><a href="rendering.html">Rendering and mutation feedback</a></td></tr>
@@ -37,7 +38,7 @@
 <h2 id="boundaries">Cross-cutting boundaries</h2>
 <ul>
 <li>Domain invariants and calculations belong to the library; adapter validation handles transport and immediate UX.</li>
-<li><code>ModelWeb</code> serializes domain state; repositories own <code>interface_config</code> and slot persistence.</li>
+<li><code>ModelWeb</code> serializes domain state. Repositories own slot persistence, including <code>interface_config</code> and the object library.</li>
 <li>Mutations emit OOB descriptors; presenters resolve them to the active canvas and shared controls.</li>
 </ul>
 <p>For library behavior, use the <a href="../../../e-footprint/specs/architecture/index.html">library architecture index</a>. For user journeys, use the <a href="../design/index.html">design hub</a>. Style and tests live in <a href="../conventions.md">conventions</a> and <a href="../testing.md">testing</a>.</p>

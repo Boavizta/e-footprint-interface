@@ -12,8 +12,8 @@ network intensity. No user request is recorded here.
 
 ## Why parked
 
-The object library (`../e-footprint/specs/features/object-library/spec.md`) was first imagined to hold these
-references too. Its first version holds infrastructure hardware, which is copied onto the canvas when picked. These
+The [object library](../../architecture/persistence.html#object-library-storage) holds infrastructure hardware,
+which is copied onto the canvas when picked. These
 three kinds are shared by every usage that picks them and stay off the canvas, so they need answers of their own.
 
 ## Constraints and questions

@@ -5,8 +5,7 @@
 
 ## Problem and evidence
 
-An object library holds reference servers and edge devices that belong to no model (library spec:
-`../e-footprint/specs/features/object-library/spec.md`). The first interface version loads a library and picks from
+An object library holds reference servers and edge devices that belong to no modeling. The interface loads a library and picks from
 it. A library is built in Python only, so a modeler who works in the interface alone cannot save a server of their
 canvas for another model, nor correct, rename or remove an entry. No user asked for it yet: the need is assumed
 from the reason the library exists, reusing one's own infrastructure across models.
@@ -24,5 +23,5 @@ the core, and starts from it.
   and what warns the user about edits it discards?
 - Is adding a canvas object to the library enough for a first step, without an entry editor?
 - What does a large library cost in the session store, in memory and in what a request reads back
-  ([Runtime and recovery](../../architecture/runtime-and-recovery.html))? It depends on where
-  `object-library-picking` keeps the library: with the model's saved state, or apart from it.
+  ([Runtime and recovery](../../architecture/runtime-and-recovery.html))? The library lives inside the modeling's
+  [stored payload](../../architecture/persistence.html#object-library-storage).
