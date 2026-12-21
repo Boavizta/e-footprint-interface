@@ -632,6 +632,8 @@ describe('a piece that is new since the approval', () => {
     expect(context).toContain('↳ Adjust refunds (inferred)</a>');
     expect(context).toContain('data-origin="refunds.py · File change (inferred)"');
     expect(related[0]).toContain('refunds.py · File change (inferred)</a>');
+    expect(related[0].match(/<li><a [^>]+>[^<]+<\/a><\/li>/g)).toHaveLength(3);
+    expect(related[0]).not.toContain('</a> · <a');
     expect(history).toContain('refunds.py · File change (inferred)</a>');
     expect(edits).toContain('Highlight in history · #1');
   });
@@ -659,6 +661,7 @@ describe('a piece that is new since the approval', () => {
     expect(html).toContain('shas=111111111111,333333333333,444444444444&amp;title=');
     expect(html).toContain('shas=111111111111,222222222222,333333333333&amp;title=');
     expect(html).toContain('View all 3 commits as one diff');
+    expect(html).not.toContain('class="history-group"');
     expect(html).toContain('View commit 33333333');
     expect(html).toContain('Highlight in history · #1, #3, #4');
     expect(html).toContain('Highlight in history · #3<');
@@ -675,6 +678,37 @@ describe('a piece that is new since the approval', () => {
     expect(split).toContain('View all 3 commits as one diff');
     expect(split).not.toContain('shas=111111111111,333333333333');
     expect(delta.edits[0].change.commits).toEqual(['33333333', '11111111', '44444444']);
+  });
+
+  it('interleaves each split explanation and part heading with just its own rows', () => {
+    const { plan, index } = joined({ bug: false, changed: 'Changed: **Handle refunds.** Use the new rule. → commit 44444444; commit 55555555\n' });
+    const piece = plan.pieces.find((p) => p.slug === 'refund-to-card')!;
+    const make = (digit: string, file: string) => ({
+      sha: digit.repeat(40), subject: `Work ${digit}`, pieces: [piece.slug], sinceApproval: true,
+      files: [{ file, added: 1, removed: 0, line: 9 }], deleted: [], untagged: [], planned: [],
+    });
+    const own = ['1', '2', '3', '4', '5'].map((digit) => make(digit, FILE));
+    const blockers = ['a', 'b', 'c'].map((digit) => make(digit, FILE));
+    const touch = (c: typeof own[number]) => ({ sha: c.sha, files: c.files.map((f) => f.file) });
+    piece.commits = plan.commits = own;
+    plan.history = own.flatMap((c, i) => blockers[i] ? [touch(c), touch(blockers[i])] : [touch(c)]);
+    const history = () => card(renderDeliveryPage(plan, [], index)).split('class="commits piece-history"')[1];
+    const order = (html: string) => [...html.matchAll(/<p class="cpart">|<h4><a [^>]+>Part (\d+) of 4|data-number="(\d+)"/g)]
+      .map(([, part, row]) => part ? `part ${part}` : row ? `#${row}` : 'split');
+    const html = history();
+    expect(order(html)).toEqual(['part 1', '#1', 'split', 'part 2', '#2', 'split', 'part 3', '#3', 'split', 'part 4', '#4', '#5']);
+    expect(html).toContain('shas=444444444444,555555555555&amp;title=');
+    expect(html).not.toContain('View all 5');
+    // A cited commit between two members of a safe diff stays in the timeline but outside that group.
+    const extra = { ...make('6', 'shop/elsewhere.py'), pieces: ['deduct-the-card'] };
+    plan.commits = [...own.slice(0, 4), extra, own[4]];
+    plan.history.splice(-1, 0, touch(extra));
+    plan.delta!.find((d) => d.name === '#refund-to-card')!.edits[0].change.commits.push('66666666');
+    const interrupted = history();
+    expect(interrupted.match(/class="crow"/g)).toHaveLength(6);
+    expect(interrupted).toMatch(/data-number="4"[\s\S]*?<\/div><div class="crow" id="commit-refund-to-card-6+" data-number="5"[\s\S]*?Referenced only · outside piece diff[\s\S]*?<h4>Part 4 of 4 · continued<\/h4><div class="crow" [^>]*data-number="6"/);
+    expect(interrupted).toContain('shas=444444444444,555555555555&amp;title=');
+    expect(interrupted).not.toContain('shas=444444444444,666666666666');
   });
 
   it('links a removed title to its historical hunk, leaves the current test at source and never infers a replacement', () => {

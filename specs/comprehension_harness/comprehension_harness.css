@@ -357,6 +357,9 @@
   .decisions-head, .piece-history { margin-top:1.2rem; padding-top:.7rem; border-top:1px solid var(--line); }
   .related-rows, .back-to-row, .diff-actions { font-size:.84rem; margin:.3rem 0 .3rem .9rem; }
   .related-rows summary { cursor:pointer; color:var(--muted); }
+  .related-rows ul { list-style:none; margin:.25rem 0 0; padding:0 0 0 1rem; }
+  .related-rows li { padding:.15rem 0; overflow-wrap:anywhere; }
+  .history-group h4 { margin:.6rem 0 .25rem; font-size:.85rem; font-weight:600; }
   .history-head, .diff-actions { display:flex; align-items:baseline; flex-wrap:wrap; gap:.4rem 1rem; }
   .history-head h3 { margin:.25rem 0; }
   .history-head .csum, .diff-actions .csum { font-size:.85rem; font-weight:600; }
@@ -365,7 +368,7 @@
   .piece-history .crow { grid-template-columns:6.5rem minmax(0,1fr); padding:.55rem .35rem; border-top:1px solid var(--line); scroll-margin-top:1rem; }
   .piece-history .crow.highlighted { background:#fffbeb; box-shadow:inset 3px 0 #f59e0b; }
   .highlight-label { margin-left:.5rem; }
-  .piece-history .history-head .cpart, .history-selection, .diff-actions .cpart { font-size:.82rem; color:#92400e; background:#fffbeb; margin:.2rem 0; padding:.3rem .5rem; flex-basis:100%; }
+  .history-selection, .diff-actions .cpart { font-size:.82rem; color:#92400e; background:#fffbeb; margin:.2rem 0; padding:.3rem .5rem; flex-basis:100%; }
   .piece-history .cfile { white-space:normal; overflow-wrap:anywhere; }
   .commit-number { color:var(--muted); }
   .piece-history .commit-decisions { margin-bottom:.2rem; }

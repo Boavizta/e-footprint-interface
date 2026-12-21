@@ -3219,7 +3219,7 @@ function pieceReview(piece: PlanPiece, plan: Plan, delta?: UnitDelta) {
     if (!decision) return '';
     const { commits, unresolved } = decision;
     const refs = origins.get(item.key) ?? [];
-    const back = `<a class="back-to-row" hidden></a>${refs.length ? `<details class="related-rows"><summary>Related rows (${refs.length})</summary>${refs.join(' · ')}</details>` : ''}`;
+    const back = `<a class="back-to-row" hidden></a>${refs.length ? `<details class="related-rows"><summary>Related rows (${refs.length})</summary><ul>${refs.map((ref) => `<li>${ref}</li>`).join('')}</ul></details>` : ''}`;
     const flags = unresolved.map((hash) => `<span class="flag">Unknown or ambiguous commit ${esc(hash)}</span>`).join('');
     if (!commits.length) return back + flags;
     const numbers = commits.map((c) => `#${number(c)}`).join(', ');
@@ -3228,8 +3228,9 @@ function pieceReview(piece: PlanPiece, plan: Plan, delta?: UnitDelta) {
   }
   function historyHtml() {
     if (!history.length) return '';
-    const diff = piece.commits.length ? commitBlocksHtml(piece.commits, plan, piece.slug, 'piece') : '';
-    const rows = history.map((c) => {
+    const parts = commitParts(piece.commits, plan, piece.slug, 'piece');
+    const diff = parts.length === 1 ? parts[0].content : '';
+    const renderRow = (c: PieceCommit) => {
       const links = decisions.filter((d) => d.commits.some((named) => named.sha === c.sha)).map(({ item }) => {
         const evidence = traced.get(`${c.sha}:${item.key}`);
         const targets = evidence ? ` <small>Related rows · ${[...evidence].join(' · ')}</small>` : '';
@@ -3237,7 +3238,25 @@ function pieceReview(piece: PlanPiece, plan: Plan, delta?: UnitDelta) {
       });
       const external = !piece.commits.some((own) => own.sha === c.sha);
       return commitRowHtml(c, plan, piece.slug, { id: commitId(c), number: number(c), external, links });
-    });
+    };
+    // A cited commit from another piece keeps its chronological position outside the diff groups.
+    // It may interrupt a safe group without changing the group's diff or adding a new part.
+    const membership = new Map(parts.flatMap((part) => part.block.commits.map((c) => [c.sha, part] as const)));
+    const rows: string[] = [];
+    for (let i = 0; i < history.length;) {
+      const part = membership.get(history[i].sha);
+      if (parts.length === 1 || !part) {
+        rows.push(renderRow(history[i++]));
+        continue;
+      }
+      const first = part.block.commits[0].sha === history[i].sha;
+      const label = `Part ${parts.indexOf(part) + 1} of ${parts.length}`;
+      const heading = first ? part.content : `${label} · continued`;
+      if (first) rows.push(part.explanation);
+      rows.push(`<div class="history-group" role="group" aria-label="${label}"><h4>${heading}</h4>`);
+      do { rows.push(renderRow(history[i++])); } while (i < history.length && membership.get(history[i].sha) === part);
+      rows.push('</div>');
+    }
     return `<div class="commits piece-history" id="history-${piece.slug}" tabindex="-1" role="region" aria-label="Commit history for ${piece.slug}">
       <div class="history-head"><h3>Commit history</h3>${diff}</div>
       <p class="history-selection" hidden><span role="status"></span> · <a>Back to decision</a></p>${rows.join('')}</div>`;
@@ -3251,7 +3270,12 @@ function pieceReview(piece: PlanPiece, plan: Plan, delta?: UnitDelta) {
  *  it left. The commits are one block, unless another commit changed one of their files between two of them:
  *  the list then says which commit, and which file, before the block that follows. `home` is the piece they are
  *  listed for, the title of the diff with the feature. */
-function commitBlocksHtml(commits: PieceCommit[], plan: Plan, home: string | null, scope?: 'piece' | 'decision'): string {
+function commitBlocksHtml(commits: PieceCommit[], plan: Plan, home: string | null, scope?: 'decision'): string {
+  return commitParts(commits, plan, home, scope).map((part) => part.explanation + part.content).join('');
+}
+
+/** Keep the boundary explanation and link attached to the exact commits they describe. */
+function commitParts(commits: PieceCommit[], plan: Plan, home: string | null, scope?: 'piece' | 'decision') {
   const blocks = commitBlocks(commits, plan.history);
   const shaLink = (sha: string) => `<a class="csha" href="vscode://local.plan-review-links/commit?sha=${sha}" title="Open the commit in VS Code — in a terminal: git show ${sha.slice(0, 8)}"><code>${sha.slice(0, 8)}</code></a>`;
   const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
@@ -3264,6 +3288,7 @@ function commitBlocksHtml(commits: PieceCommit[], plan: Plan, home: string | nul
   };
   const title = encodeURIComponent(home === null ? plan.feature : `${plan.feature}#${home}`);
   return blocks.map((block, n) => {
+    const explanation = n > 0 ? parted(block) : '';
     const shas = block.commits.map((c) => c.sha.slice(0, 12)).join(',');
     const first = block.commits[0].sha.slice(0, 8);
     const last = block.commits[block.commits.length - 1].sha.slice(0, 8);
@@ -3272,13 +3297,13 @@ function commitBlocksHtml(commits: PieceCommit[], plan: Plan, home: string | nul
       const link = count === 1 ? `commit?sha=${block.commits[0].sha}` : `commits?shas=${shas}&amp;title=${title}`;
       const label = count === 1 ? `View commit ${first}` : `View ${scope === 'piece' && blocks.length === 1 ? 'all ' : ''}${count} commits as one diff`;
       const part = blocks.length > 1 ? `Part ${n + 1} of ${blocks.length} · ` : '';
-      return `${n > 0 ? parted(block) : ''}<a class="csum" href="vscode://local.plan-review-links/${link}">${part}${label}</a>`;
+      return { block, explanation, content: `<a class="csum" href="vscode://local.plan-review-links/${link}">${part}${label}</a>` };
     }
     const whole = blocks.length === 1 ? `The ${block.commits.length} commits` : `These ${block.commits.length} commits`;
     const open = block.commits.length < 2 ? ''
       : `<p class="cblock"><a class="csum" href="vscode://local.plan-review-links/commits?shas=${shas}&amp;title=${title}" title="Open in VS Code what these commits come to, each file once: from before the first of them that changed it to what the last left. No other commit changed these files between them — in a terminal, a file at a time: git diff ${first}^ ${last} -- &lt;file&gt;">${whole} as one diff</a></p>`;
-    return `${n > 0 ? parted(block) : ''}${open}${block.commits.map((c) => commitRowHtml(c, plan, home)).join('')}`;
-  }).join('');
+    return { block, explanation, content: open + block.commits.map((c) => commitRowHtml(c, plan, home)).join('') };
+  });
 }
 
 /** What `c` changed in `file`, opened in the editor at the first line it changed: the `commit` route of the
