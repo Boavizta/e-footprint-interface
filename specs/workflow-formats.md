@@ -221,14 +221,31 @@ gate holds.
 
 ## Review references
 
-Use the project's glossary in ordinary prose. Plan and delivery pages offer a definition on
-the first matching term in a paragraph. Keep the sentence clear even if nobody opens it.
+Before writing or reviewing feature prose, consult the project's glossary if it has one.
+Use the path in `comprehension.config.json` under `review.glossary`, or look for `GLOSSARY.md`
+at the project root. Reuse agreed terms first. A project can work without a glossary.
 
-In `plan.md` prose, write `[[ui:<id>]]` for the label of one control or `[[action:<data-action>]]`
-for an action with different labels across screens. Choose an existing key from
-[`review.controls`](../comprehension.config.json). The action opens a list of labels linked to
-their template lines. Use backticks for literal examples. Check with `npm run map -- check <feature>`.
-See the [harness guide](../comprehension_harness/README.md#review-references) for adding a reference.
+Before sharing a spec or plan for review, preview only new or ambiguous recurring domain
+concepts in the discussion. Suggest a name and a short meaning in plain language. Explain
+what it distinguishes if helpful. Let the user agree or revise the wording. Until then,
+describe the case plainly. Skip the preview when there is nothing to propose. This is part
+of the conversation and adds no approval step or document section.
+
+When glossary edits are authorized, record only concepts agreed with the user. If the file
+is missing, create it with the first agreed term. Give the context briefly, then put each
+`**Preferred term**: short definition` on its own line under `## Language`. Refer to related
+terms where useful. An optional `_Avoid_` line can distinguish a confusing synonym.
+Keep UI labels in templates.
+
+Automatic definitions on plan and delivery pages are opt-in. Set `review.glossary` to the
+project-relative path to enable them. The file alone does not enable matching. Keep each
+explanation clear without opening a definition or following a link.
+
+In `plan.md` prose, use existing `review.controls` keys where available. Write `[[ui:<id>]]`
+for one control's label or `[[action:<data-action>]]` for a shared action and its labels on
+different screens. Otherwise describe the action plainly. Use backticks for literal examples.
+Run the project's `map check <feature>` to check references. The
+[harness guide](../comprehension_harness/README.md#review-references) covers configuration.
 
 ## `plan.md`
 

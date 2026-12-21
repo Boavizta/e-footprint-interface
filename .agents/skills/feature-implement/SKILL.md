@@ -171,6 +171,10 @@ run the lot check again.
 
 ### 5. Write what was decided
 
+For `Changed:` and `To confirm:`, use the project's glossary and configured UI references.
+Follow [Review references](../../../specs/workflow-formats.md#review-references) and explain
+each decision so it stands on its own.
+
 The plan is the only record of a decision. No callout, no list in a report.
 
 - **`Changed:`** for whatever changes a line of the plan: a deviation you accept, a fix that

@@ -19,6 +19,11 @@ Read `commands.journeys` in `comprehension.config.json` for screen-journey suppo
 disables that integration. UI presence alone does not enable it. Local commands and available
 test tiers come from repository settings, never from assumptions in this shared skill.
 
+Reuse the project's glossary first. Before the user reads the spec, briefly propose a name
+and plain meaning in discussion for any new or ambiguous recurring concept. Skip this if
+none arise. Let the user agree or revise before recording a term, following
+[Review references](../../../specs/workflow-formats.md#review-references).
+
 ## What the reviewer reads
 
 **The reviewer reads everything that is generated for them, so what is not worth reading is not
