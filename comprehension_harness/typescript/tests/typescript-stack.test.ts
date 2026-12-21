@@ -202,6 +202,27 @@ describe('where a function is handed on', () => {
     '  });',
     '  return <button onClick={onSend} />;',
     '}',
+    'export function Named() {',
+    '  setTimeout(function tick() {',
+    '    refresh(); // tick',
+    '    setTimeout(tick, 10);',
+    '  }, 10);',
+    '  const onReset = wrap(function reset() {',
+    '    refresh(); // reset',
+    '  });',
+    '  setTimeout(async function load() {',
+    '    await later();',
+    '    refresh(); // loaded',
+    '  }, 10);',
+    '  return <form onReset={onReset} />;',
+    '}',
+    'declare function startTimer(run: () => void): number; declare function stopTimer(id: number): void;',
+    'export function armOnce() {',
+    '  const id = startTimer(() => {',
+    '    refresh(); // once',
+    '  });',
+    '  stopTimer(id);',
+    '}',
   ];
   const source = () => sourceOf('__handed-demo.tsx', lines.join('\n'));
   /** The place of a word of the fixture, as a frame of a run would give it. */
@@ -215,14 +236,15 @@ describe('where a function is handed on', () => {
   it('is each reference that hands a named function on, with who does and who refers to that one; a call that takes it back is none', () => {
     const useRefresh = fn('useRefresh', 'function useRefresh');
     expect(source().handed(at('refresh(); // sync'))).toEqual([
-      { fn: 'onVisible', how: "handed to document.addEventListener('visibilitychange')", file: FILE, line: line('addEventListener'), by: useRefresh, from: [fn('Form', 'function Form')] },
-      { fn: 'onVisible', how: "handed to emitter.on('change').then", file: FILE, line: line('emitter.on'), by: useRefresh, from: [fn('Form', 'function Form')] },
+      { fn: 'onVisible', how: "handed to document.addEventListener('visibilitychange')", file: FILE, line: line('addEventListener'), by: useRefresh, from: [{ ...fn('Form', 'function Form'), uses: [line('  useRefresh();')] }] },
+      { fn: 'onVisible', how: "handed to emitter.on('change').then", file: FILE, line: line('emitter.on'), by: useRefresh, from: [{ ...fn('Form', 'function Form'), uses: [line('  useRefresh();')] }] },
     ]);
   });
 
   it('is nothing for a function that is only called, and nothing past an await of a named function: it was resumed there', () => {
     expect(source().handed(at('function refresh'))).toEqual([]);
     expect(source().handed(at('refresh(); // resumed'))).toEqual([]);
+    expect(['refresh(); // resumed', 'refresh(); // sync', 'refresh(); // loaded', 'declare const document'].map((word) => source().resumed(at(word)))).toEqual([true, false, false, false]);
   });
 
   it('is the property a function is set as, in the call or the variable that takes the object, at the top of a file too', () => {
@@ -233,6 +255,26 @@ describe('where a function is handed on', () => {
   it('is where an inline callback is written; one a call only wraps into a variable is handed on where that variable is', () => {
     expect(source().handed(at('refresh(); // timer'))).toEqual([{ fn: null, how: 'handed to setTimeout', file: FILE, line: line('setTimeout(() =>'), by: fn('arm', 'function arm'), from: [] }]);
     expect(source().handed(at('refresh(); // send'))).toEqual([{ fn: 'onSend', how: 'handed as onClick to <button>', file: FILE, line: line('<button'), by: fn('Form', 'function Form'), from: [] }]);
+  });
+
+  it('is where an inline callback is written when it has a name of its own too, under that name', () => {
+    const by = fn('Named', 'function Named');
+    expect(source().handed(at('refresh(); // tick'))).toEqual([{ fn: 'tick', how: 'handed to setTimeout', file: FILE, line: line('function tick'), by, from: [] }]);
+    // It has the one place, so where it was resumed takes nothing from it.
+    expect(source().handed(at('refresh(); // loaded'))).toEqual([{ fn: 'load', how: 'handed to setTimeout', file: FILE, line: line('function load'), by, from: [] }]);
+    expect(source().handed(at('refresh(); // reset'))).toEqual([{ fn: 'onReset', how: 'handed as onReset to <form>', file: FILE, line: line('<form'), by, from: [] }]);
+  });
+
+  it('is where the callback is written when the variable holds what the call returned and no function', () => {
+    expect(source().handed(at('refresh(); // once'))).toEqual([{ fn: null, how: 'handed to startTimer', file: FILE, line: line('startTimer(() =>'), by: fn('armOnce', 'function armOnce'), from: [] }]);
+  });
+
+  it('says whether the source calls the function: by name or as an element, not where it is handed on or taken back, nor in its own body', () => {
+    const called = (word: string) => source().called(at(word));
+    expect(['function refresh', '  useRefresh();'].map(called)).toEqual([true, false]);
+    expect(called('document.addEventListener')).toBe(true);
+    expect(['refresh(); // sync', 'refresh(); // resumed', '/* guard */', 'refresh(); // timer', 'refresh(); // tick', 'refresh(); // send'].map(called)).toEqual([false, false, false, false, false, false]);
+    expect(called('declare const document')).toBe(true);
   });
 
   it('is nothing outside the source, and nothing where no function holds the place', () => {

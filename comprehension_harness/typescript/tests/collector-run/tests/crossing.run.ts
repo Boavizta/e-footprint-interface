@@ -41,3 +41,20 @@ it('crosses calls the source maps do not give', () => {
     Error.prepareStackTrace = installed;
   }
 });
+
+async function descend(left: number): Promise<void> {
+  if (left > 0) {
+    await descend(left - 1);
+    return;
+  }
+  await Promise.resolve();
+  narrate('The bottom is reached.');
+}
+
+async function outermost(): Promise<void> {
+  await descend(20);
+}
+
+it('crosses a step deeper than the stack a run keeps by default', async () => {
+  await outermost();
+});

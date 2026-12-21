@@ -107,8 +107,9 @@ Fixtures and environment setup: `specs/testing.md`.
 - **A Django model changed**: its migration file is committed (§2.5).
 - **Production code delivered**: one consolidated entry under `## [Unreleased]` of `CHANGELOG.md`
   in each repository whose production code changed. Each lot adds its part to that entry in its
-  last commit, and a review fix that makes a line of it false corrects it. Production changes
-  only: no spec, plan, tooling or test (§2.6).
+  last commit, and a review fix that makes a line of it false corrects it. Lots built at the same
+  time leave the file alone, since each would edit the same entry: their parts are written in one
+  commit once the group is merged. Production changes only: no spec, plan, tooling or test (§2.6).
 - **`pyproject.toml` and `poetry.lock`** name `efootprint` from PyPI before a commit reaches
   `main` (§2.4). An edit of them that was there before the work is preserved; the published pin
   is restored deliberately, never as a side effect.
@@ -210,6 +211,30 @@ What is kept apart: a change in the library is no lot here. It is delivered by t
 own plan, and a lot that consumes it says so in its reason. Nothing else is particular to this
 project: the rules of `spec-tasks` apply.
 
+**A lot marked `parallel`** is built in a worktree that stands next to this checkout
+(§ "Branches and checkouts"), on a branch of its own cut from the run's head. From the run's
+checkout:
+
+```bash
+LOT=<feature>-<lot>; WT=../e-footprint-interface-$LOT
+git worktree add -b lot/$LOT $WT HEAD
+"$(poetry run python -c 'import sys; print(sys._base_executable)')" -m venv $WT/.venv
+cp .env $WT/
+(cd $WT && poetry install --with dev && npm ci && npm --prefix comprehension_harness ci \
+  && npm run build:js:dev && poetry run python manage.py collectstatic --noinput)
+mkdir -p $WT/node_modules/.cache && cp -R node_modules/.cache/comprehension_harness $WT/node_modules/.cache/
+```
+
+The virtualenv is made first because Poetry otherwise asks for a `python` the new folder may not
+have; it goes with the worktree. Tests fail without the collected static files. The cache, copied
+last because `npm ci` empties `node_modules`, holds the stories the lot check reads. Poetry installs the `efootprint` that `poetry.lock` names:
+while `dev` needs a later one, run the tests with `PYTHONPATH` set to the absolute path of
+`../e-footprint`.
+
+Such a lot holds no Django migration and no change of the saved JSON's shape: two of either number
+themselves the same. The one lot of a group that needs the browser tests against a running server is
+its first, which stays in the run's checkout.
+
 ## Review surfaces
 
 - **FULL**: domain and application boundaries, repositories and session persistence, migrations
@@ -235,9 +260,14 @@ project: the rules of `spec-tasks` apply.
 Granted to a run with nobody there: everything local. The suites, a local development server
 for the browser tests, local commits.
 
+Granted too, in a run whose delivery marks lots `parallel`, for a branch `lot/<feature>-<lot>` the
+supervisor cut in that run and for nothing else: its merge into the run's own branch, then
+`git worktree remove` and `git branch -d` once it is merged, never `--force` nor `-D`. Both commands
+refuse when something would be lost; what they refuse is left, and named under "Parked".
+
 Never without the user's word for that instance: anything in production (a deployment, a
 production database or service), a paid inference call (the AI bootstrap tests run on a local
-fake), a force push, a branch deletion or a hard reset (constitution §3.3), a change of the
+fake), a force push, any other branch deletion or a hard reset (constitution §3.3), a change of the
 `efootprint` pin.
 
 ## Sub-agents and the ledger
