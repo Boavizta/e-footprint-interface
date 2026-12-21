@@ -219,6 +219,17 @@ fails its run. The piece is built when its evidence is gone and its
 reproductions are declared as written tests; until then its lot is not delivered and the archive
 gate holds.
 
+## Review references
+
+Use the project's glossary in ordinary prose. Plan and delivery pages offer a definition on
+the first matching term in a paragraph. Keep the sentence clear even if nobody opens it.
+
+In `plan.md` prose, write `[[ui:<id>]]` for the label of one control or `[[action:<data-action>]]`
+for an action with different labels across screens. Choose an existing key from
+[`review.controls`](../comprehension.config.json). The action opens a list of labels linked to
+their template lines. Use backticks for literal examples. Check with `npm run map -- check <feature>`.
+See the [harness guide](../comprehension_harness/README.md#review-references) for adding a reference.
+
 ## `plan.md`
 
 A piece's section order is its authored review order, preserved by the detailed cards on the plan

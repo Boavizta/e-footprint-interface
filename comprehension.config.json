@@ -11,6 +11,22 @@
   "docs": "specs",
   "hub": { "label": "architecture index", "page": "specs/architecture/index.html" },
   "actor": "user",
+  "review": {
+    "glossary": "GLOSSARY.md",
+    "after": { "modeling": ["a", "each", "one", "your", "active", "current", "first", "second", "incoming", "previous", "new", "same"] },
+    "controls": {
+      "ui:add-model-toggle": {
+        "templates": { "Desktop": "model_builder/templates/model_builder/components/model_tab_strip.html" }
+      },
+      "action:open-add-model-import": {
+        "name": "Import a second modeling from a file",
+        "templates": {
+          "Desktop": "model_builder/templates/model_builder/components/model_tab_strip.html",
+          "Mobile": "model_builder/templates/model_builder/upload_download_reboot_model_tooltips.html"
+        }
+      }
+    }
+  },
   "source": {
     "scan": ["model_builder", "e_footprint_interface", "theme", "tests", "js_tests", "specs"],
     "app": ["model_builder/", "e_footprint_interface/", "theme/"],

@@ -122,6 +122,7 @@ import { loadPlanDiff, openSource, strip, titles } from './project-stack';
 import { reviewHtml } from './review-answers';
 import { SourceIndex, type SourceSite } from './source-index';
 import type { Declaration, Handing, Location, NarrativeTag, PlannedSite, Resolution, SourceReader, Story, StoryFrame, StoryHit, Stripped, SymbolContext, TestTitle } from './stack';
+import { readReferences, referenceIssues, reviewHtmlWithReferences } from './review-references';
 import { affectedBehavior, approvalRefusal, assemblePlans, narrativeOfStory, isOpenItem, isRoutine, opensAChange, REWRITTEN, type BuiltComment, builtPlaceOf, markOfComment, scanBuiltComments, stripFile, idsToKeep, landingsToFreeze, markOf, namesLine, commentLineOf, commitBlocks, commitsNamed, editItems, filesNamed, glanceItems, IN_PERSON, findings, isOpenTest, isOwnNotice, namesFeature, isStoryOf, lotLeft, lotWaves, names, shared, siteLineOf, unexpected, type CommitBlock, type Crossing, type FrozenChain, type FunctionLines, BESIDE, HELPERS, NOTES, asksNoEdit, changedAway, REPRODUCTIONS, UNPLANNED, chainsToFreeze, fixedChains, isBuiltPlace, placesCrossed, helperLinesOf, reproductionKeyOf, reproductionLineOf, testLineOf, type PieceCommit, overArrivalBudget, overSentenceBudget, parseTag, pieceDocOf, pieceQuestion, planDocOf, reviewItems, waiverQuestion, writeAcceptedAnswers, type PointerTarget, replaceSlugRefs, scanJourneyCases, scanJourneyTests, scanPlannedComments, scanTodos, todosByTier, TIERS, type FeatureDocs, type JourneyCase, type JourneyTest, type PlanBaseline, type DeltaLine, type PlanChange, type PlanSplit, type PlanFeedback, type PlanLot, type PlanMove, type ReviewItem, type UnitDelta, type Plan, type PlanGroup, type PlanSite, type PlanSection, type PlanPiece, type PlanTodo, type StaticSite, unitNameOf } from './plan';
 import { commitBeforePlan, commitsOfLines, hunkReader, readPieceCommits, textAt, type HunkReader } from './commits';
 import { buildBacklinks, describeEntry, markersFor, unresolvedDeclaredLooking, untracedEntries, type BacklinkIndex, type Marker, type PageEntry, type StepKeys } from './backlinks';
@@ -1910,7 +1911,7 @@ export function derivePlans(stories: Story[], narratives: Narrative[], index: So
     const story = todo.reproduction ? stories.find((s) => isStoryOf(todo, s)) : undefined;
     return story ? { ...todo, run: { state: story.state, failure: story.failure ?? null } } : todo;
   });
-  return assemblePlans({
+  const plans = assemblePlans({
     narrativePlans: narratives.filter((n) => n.intended).flatMap((n) => {
       const features = new Set(n.intended!.steps.flatMap((step) => stepChanges(step).map((tag) => tag.split('#')[0])));
       if (n.canonicalTest?.includes('#')) features.add(n.canonicalTest.split('#')[0]);
@@ -1938,6 +1939,13 @@ export function derivePlans(stories: Story[], narratives: Narrative[], index: So
     },
     layout,
   });
+  if (config.review) {
+    const refs = projectReferences();
+    for (const plan of plans) if (plan.doc) {
+      plan.referenceIssues = referenceIssues(refs, plan.doc.file, readFileSync(join(ROOT, plan.doc.file), 'utf8'));
+    }
+  }
+  return plans;
 }
 
 // ── The database change of a plan ──────────────────────────────────────────────
@@ -2148,6 +2156,15 @@ function functionPlace(index: SourceIndex, file: string, fn: string): { file: st
 
 const declarationKey = (file: string, fn: string) => `${file}#${fn}`;
 const declarationRow = (file: string, fn: string) => ` data-declaration="${esc(declarationKey(file, fn))}"`;
+
+const projectReferences = () => readReferences(config.review ?? {}, (file) =>
+  existsSync(join(ROOT, file)) ? readFileSync(join(ROOT, file), 'utf8') : null);
+
+function reviewBody(body: string, plan: Plan, index: SourceIndex): string {
+  const marked = withIntroducedReferences(body, plan, index);
+  return config.review ? reviewHtmlWithReferences(marked, projectReferences(), (t) =>
+    srcLink(t.file, t.line, t.column, t.label, ` title="${esc(t.file)}:${t.line}"`)) : marked;
+}
 
 /** Mark resolved references by their declaration, so aliases work and namesakes stay distinct. */
 function withIntroducedReferences(body: string, plan: Plan, index: SourceIndex): string {
@@ -2755,7 +2772,7 @@ ${undrawn.map((d) => `<section class="piece moved" id="unit-${anchorFor(d.name)}
 ${reviewHtml(plan.feature, plan.feedback)}
 `;
   const crumb = `comprehension · plans / ${esc(plan.feature)} · <b>generated</b> from ${stories.length} stor${stories.length === 1 ? 'y' : 'ies'} at ${generatedAt}`;
-  return pageHtml(`Plan — ${plan.feature}`, crumb, withIntroducedReferences(body, plan, index), `${doc ? 'each piece\'s statement and reason hand-written in plan.md' : 'no hand-written input'}; the places from the <code>planned</code> calls under ${APP} and the <code>@planned</code> comments, the tests from the tagged titles, the narratives it adds or changes from the sequences their reference tests declare, the step a place runs near from the reference case of each narrative`, dbCss, plan.beforePlan);
+  return pageHtml(`Plan — ${plan.feature}`, crumb, reviewBody(body, plan, index), `${doc ? 'each piece\'s statement and reason hand-written in plan.md' : 'no hand-written input'}; the places from the <code>planned</code> calls under ${APP} and the <code>@planned</code> comments, the tests from the tagged titles, the narratives it adds or changes from the sequences their reference tests declare, the step a place runs near from the reference case of each narrative`, dbCss, plan.beforePlan);
 }
 
 
@@ -3429,7 +3446,7 @@ ${loose.length && lots.length ? `<h2 id="loose">In no lot</h2>${piecesHtml(null,
 ${reviewHtml(plan.feature, plan.feedback)}
 `;
   const crumb = `comprehension · plans / ${esc(plan.feature)} / delivery · <b>generated</b> from ${stories.length} stor${stories.length === 1 ? 'y' : 'ies'} at ${generatedAt}`;
-  return pageHtml(`Delivery — ${plan.feature}`, crumb, withIntroducedReferences(body, plan, index), 'the lots hand-written in plan.md § "Delivery", each <code>Changed:</code> in its section; the approval read from plan.approved.json; every other line from the <code>planned</code> calls, the <code>@planned</code> comments and the tagged test titles; a piece\'s commits from git, by the line <code>Piece: feature#piece</code> of their message.', '', plan.beforePlan);
+  return pageHtml(`Delivery — ${plan.feature}`, crumb, reviewBody(body, plan, index), 'the lots hand-written in plan.md § "Delivery", each <code>Changed:</code> in its section; the approval read from plan.approved.json; every other line from the <code>planned</code> calls, the <code>@planned</code> comments and the tagged test titles; a piece\'s commits from git, by the line <code>Piece: feature#piece</code> of their message.', '', plan.beforePlan);
 }
 
 const anchorFor = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

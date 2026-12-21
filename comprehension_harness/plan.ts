@@ -757,6 +757,7 @@ export interface PlanRule {
 }
 
 export interface Plan {
+  referenceIssues?: string[];
   feature: string;
   /** `specs/features/<feature>/` exists. */
   folderExists: boolean;
@@ -2730,7 +2731,7 @@ const at = (s: At) => `${s.file}:${s.line}`;
  *  tagged. The gate passes with those marks standing: the strip then takes them off (`namesFeature` reads
  *  what it left). */
 export function findings(plan: Plan, archive = false): { failures: string[]; info: string[] } {
-  const failures: string[] = [];
+  const failures: string[] = [...(plan.referenceIssues ?? [])];
   const info: string[] = [];
   const all = plan.pieces.flatMap((s) => [...s.sites, ...s.statics, ...s.todos]);
   const open = (s: PlanPiece) => [...s.sites, ...s.statics, ...s.todos.filter(isOpenTest)];

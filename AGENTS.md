@@ -11,6 +11,10 @@ This file orients agents and contributors. It is intentionally short. Substance 
 3. **`specs/mission.md`** — scope, audience, and eco-design priorities for weighing user value against complexity.
 4. The companion library: `../e-footprint/` (or upstream PyPI). The interface assumes familiarity with the library's modeling concepts; when in doubt, read [`../e-footprint/specs/architecture/index.html`](../e-footprint/specs/architecture/index.html).
 
+For feature and review prose, use the agreed domain terms in [GLOSSARY.md](GLOSSARY.md).
+Add a term only once its meaning is agreed in discussion. Keep screen labels in templates.
+See [review references](specs/workflow-formats.md#review-references) for linking controls and actions.
+
 ## Where things live
 
 | If you need... | Read |

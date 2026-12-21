@@ -13,6 +13,28 @@
          background: var(--bg); margin: 0 auto; max-width: 72rem; padding: 2rem 1.25rem 5rem; }
   a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
   a.src { border-bottom: 1px dotted var(--accent); }
+  .review-ref { display:inline; font:inherit; color:inherit; padding:0; border:0; background:none; cursor:help;
+    text-decoration:underline dotted var(--muted); text-underline-offset:.2em; }
+  .review-ref.action { color:var(--accent); cursor:pointer; text-decoration-style:dashed; }
+  .review-ref:hover, .review-ref:focus-visible { background:var(--accent-soft); color:var(--accent); }
+  .ref-panel { max-width:min(26rem, 92vw); border:1px solid var(--line); border-radius:.6rem; padding:1rem 1.2rem;
+    color:var(--ink); background:var(--card); box-shadow:0 .6rem 2rem #11182726; }
+  .ref-panel::backdrop { background:#11182716; }
+  .ref-panel > button { float:right; margin-left:1rem; border:0; background:var(--bg); color:var(--ink); cursor:pointer; font:inherit; }
+  /* Match the interface's Bootstrap tooltip, keeping native popover controls. */
+  .ref-panel.definition { position:fixed; inset:auto; margin:0; width:200px; max-width:calc(100vw - 16px);
+    padding:.25rem .5rem; border:0; border-radius:.375rem; overflow:visible; overflow-wrap:anywhere;
+    background:#000; color:#fff; opacity:.9; box-shadow:none; text-align:center; font-size:.875rem; line-height:1.5; }
+  .ref-panel.definition::backdrop { background:transparent; }
+  .ref-panel.definition > strong { display:block; padding:0 1rem; }
+  .ref-panel.definition > button { position:absolute; right:.25rem; top:.25rem; margin:0; padding:0; width:1.25rem;
+    color:inherit; background:none; }
+  .ref-panel.definition > div { overflow:auto; }
+  .ref-panel.definition::after { content:""; position:absolute; left:clamp(10px, var(--pointer), 100% - 10px);
+    transform:translateX(-50%); border:6px solid transparent; }
+  .ref-panel.definition[data-side="top"]::after { top:100%; border-top-color:#000; border-bottom:0; }
+  .ref-panel.definition[data-side="bottom"]::after { bottom:100%; border-bottom-color:#000; border-top:0; }
+  .ref-panel p { margin:.5em 0 0; }
   .crumb { color: var(--faint); font-size: .85rem; margin: 0 0 1rem; }
   h1 { font-size: 1.7rem; margin: 0 0 .25rem; }
   .lede { color: var(--muted); margin: 0 0 1.4rem; } .lede b { color: var(--ink); }
