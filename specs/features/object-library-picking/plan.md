@@ -15,7 +15,7 @@ stored payloads without hydrating the model. The in-memory repository follows, f
 
 Confirmed: **The library is kept in its model's stored document, written again with each save of the model.**
 
-To confirm: **A library loaded between Start with AI and its generation stays with the generated model.** The generation reads the slot before it saves the generated model, so the repository writes back the library it read. The alternative: the generated model begins with no library, set where the generation replaces the started model. → commit bac7e7a0
+Note: **Generate keeps a library loaded after Start with AI.** It reads and saves through the same slot repository (`bac7e7a0`). Clearing the library at Generate was raised as an alternative and would require a separate rule.
 
 Note: **A repository that has not read its slot writes the incoming document's library keys as they come.** A duplicate, an added model and a restored comparison keep their library that way; load_system_into_session sets a loaded document's library, or none.
 
@@ -53,14 +53,6 @@ file without the keys has no library: no upgrade handler. Reset, an example and 
 
 Confirmed: **A model's file holds its library inside the model's document, under object_library, with its file name beside it, and a duplicate keeps its model's library.** e-footprint writes and reads its files the same way: its spec of object-library-picking moves the workspace file's library from beside the models into each model's document, before the next release.
 
-Changed: **Every import now supplies a missing filename for an embedded object library.** e-footprint can save a modeling with a library but no library filename. Without that filename, the interface could save the modeling and then fail to read it. The approved plan derived a filename from the source file only for Open a file. The same rule now covers [[action:open-add-model-import]] on desktop and mobile. On desktop, that action is in the [[ui:add-model-toggle]] menu. The rule also applies when you open a modeling from disk with the development shortcut or restore a comparison file. If both modelings in `trial.json` have unnamed libraries, downloading either library separately suggests `trial-library.json`. The two libraries stay separate. Existing filenames are preserved. → affects #library-in-model-file:open; affects #library-in-model-file "comes without a file name"; code add_model; code prepare_system_for_session; code views_onboarding.py; commit d0cdbe5c; commit dfc6ffa9
-
-Changed: **Opening a modeling from disk now keeps its object library.** The approved plan restored the library explicitly only through Open a file. Developers can also open a file directly from disk with a shortcut. That shortcut loaded the modeling but silently dropped its library. The shared loader, load_system_into_session, now takes the library from the incoming modeling and clears the previous library when the file has none. Reset, opening an example and Start with AI all use this loader and start without a library. → code load_system_into_session; commit dfc6ffa9
-
-Changed: **Import now converts an older object library once and rejects the whole file if it cannot read the library.** The approved plan copied the library as it arrived when opening a modeling, adding a second modeling or restoring a comparison file. That left e-footprint to upgrade an older library on every read. An unreadable library could slip through and prevent the Object library panel from opening, leaving no way to choose Load another file there. Import now reads and saves each library in the current format, just as Load another file does. The size check runs on the converted data. → commit 2c482a03
-
-Changed: **The import module now defines the field names and helpers for reading and writing an object library and its filename.** The approved plan listed both fields among the values to keep when copying a modeling. The helpers originally lived with the storage code, which the import service cannot depend on. Import had to repeat the field names, so a change in one place could leave the other reading the wrong field. The helpers now share one pair of names, OBJECT_LIBRARY_KEYS, with the list of fields to keep, SLOT_METADATA_KEYS. The empty-model test and the documentation for detecting an empty modeling and changing a system ID use that list too. The file format stays the same. → code empty_model.py; commit 52966be5
-
 ## #library-panel
 
 Modeling actions gains Object library, a side panel: the library's file, a name filter, then servers and edge
@@ -79,7 +71,7 @@ Written again, the library is at the current e-footprint version, so no read upg
 both kinds of file; a model's file only changes the name. A file that would take the workspace past the budget
 fails the repository's own check before any write, and its modal gives the file's size and the budget.
 
-To confirm: **A file named alice.e-f.json gives its library the name alice-library.e-f.json.** The interface downloads its own files under .e-f.json, and a library file carries the same ending. The approved clause, written for alice-model.json, would give alice.e-f-library.json. A name ending in .json alone is named as approved. The alternative: -library before the last .json, whatever stands before it. → commit 6b058929
+Confirmed: **A file named alice.e-f.json gives its library the name alice-library.e-f.json.**
 
 ## #library-download
 
@@ -89,8 +81,6 @@ file name; the menu follows each switch and load.
 The export control already turns from a link into a dropdown with a second model; a library is the other reason.
 switch_model sends it out of band with the shared chrome; open, reset and a model's addition render the whole page.
 A swapped menu is always a dropdown, so no tooltip bound at page load is lost.
-
-Changed: **An out-of-band swap disposes the tooltip shown on the element it replaces.** The approved reason counted the tooltips of the menu swapped in. The element swapped out is the export link: its tooltip, shown while the link is hovered, stayed on the page after a load, since the script disposed shown tooltips on the main swap alone. It now does on an out-of-band swap too, held by a jest test. → code bootstrap_widgets.js; test "an out-of-band swap disposes"; commit c8722c7d
 
 ## #file-kinds-kept-apart
 
@@ -102,9 +92,7 @@ sits in the import, which every path that opens a model's document crosses, +Add
 load checks no key itself: e-footprint refuses a comparison file and a model's file without library, in messages
 naming Python calls.
 
-To confirm: **+Add's import of a comparison file is refused as a comparison of several models, which opens with Open a file.** The approved clause gives every document without System the library hint, which told this file that it loads in Object library. is_comparison_document recognises the envelope once, for the import, Open a file and the library load. The alternative: the library hint for every document without System, as approved. → commit 724d35ba
-
-Changed: **A test holds +Add's refusal of a comparison file.** The approved test of the refusals posts to Open a file and to the library load, and its title names those two. +Add reaches the same refusal by its own view and its own modal, which no test ran: a test of its own posts a comparison file there, reads the message and counts the models. → test "+Add refuses a comparison file"; commit b2ed1b41
+Confirmed: **+Add's import of a comparison file is refused as a comparison of several models, which opens with Open a file.**
 
 ## #add-from-library
 
@@ -114,10 +102,6 @@ a created object, and the panel stays open.
 The created-object response already draws the card, switches Edge modeling on for a first edge device and
 refreshes the storage status. The button targets the server or edge device list, as the add forms do, so the side
 panel is not replaced. Refused: CreateObjectUseCase, whose hooks build an object from posted values.
-
-Changed: **The journey's reference run is retitled: it loads the team's library, checks a server's values and adds it to the model.** The approved plan planned the six cases of the journey's screens and said nothing of its first test, which told today's flow: no place for reference hardware, and the team's server described by hand. The last lot captures the journey on the finished panel, so that test now runs the new flow under a title that says so. → test "loads the team's library"; test "finds no place for reference hardware"; commit 8dfa8f4d; commit e51c47a8
-
-Changed: **CreateObjectUseCase and add_library_entry end on one function, persist_created_object, in create_object.py.** The approved plan refused the use case for the add, whose hooks build an object from posted values, and named no place in its file. Built that way, the add repeated the use case's end: the persisted change, its side effects and the output's ten fields, one already computed differently. The use case's behaviour is unchanged. → code create_object.py; commit 8dcf3be5
 
 ## Delivery
 
