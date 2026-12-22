@@ -42,8 +42,11 @@
  *    test), then tells the pieces in the order of `plan.md`, each with its sites, the narrative step
  *    each runs near, the tests that reach it, its planned tests by tier, and — for the piece that
  *    carries the feature folder's proposed `.sql` — the `db:plan` diff of the database view; it ends
- *    with the rules of `spec.md` and the one test that owns each. A narrative page draws a planned
- *    hit as a dashed row at its position; `--check --archive <feature>` fails while any site remains;
+ *    with the rules of `spec.md` and the one test that owns each. A narrative page tells what the code
+ *    does today: the places of a plan its story crosses are one closed line under the cause that reached
+ *    them, each with its call chain. A place a narrative it rides on crosses is told on that one's page,
+ *    and a bug's evidence and a place already built on the plan's alone. `--check --archive <feature>`
+ *    fails while any site remains;
  *  - a step's identity is derived, `<file>#<function>#<ordinal>`: the ordinal counts the
  *    `narrate` sites of one function in source order, read from the source index, so a
  *    story's hit is matched to a step by its call site alone — no id is written anywhere;
@@ -247,6 +250,8 @@ export interface Narrative {
   /** Its territory: every site any story of the narrative hit, a variant's included. A site only a variant
    *  reaches (the wrapper's disabled branch) would otherwise surface as a step of whichever narrative rides on it. */
   siteIds: Set<string>;
+  /** The places of a plan, still to build, that any story of the narrative crossed. */
+  placeIds: Set<string>;
   /** Every narrative it rides on, directly or through another, the nearest first. */
   rides: Narrative[];
   /** The sites of its territory that a narrative it rides on tells, each with that narrative. */
@@ -254,6 +259,9 @@ export interface Narrative {
 }
 
 const EMPTY = new Set<string>();
+
+/** The changes a place still waits for: a bug's evidence says what is there today, and a built place is no more to come. */
+const TO_BUILD: ReadonlySet<PlannedSite['change']> = new Set(['changed', 'removed', 'added']);
 
 /** The step hits grouped by call site, in first-hit order, leaving out the sites in `exclude` (another
  *  narrative's). Events are not steps: see `deriveSegments`. */
@@ -357,13 +365,19 @@ export function deriveNarratives(stories: Story[], index: SourceIndex): Narrativ
       summary: declared.summary, declaredAt: declared.line,
       canonicalTest, canonical,
       variants: group.filter((s) => s !== canonical).sort((a, b) => a.order - b.order),
-      steps: [], stepIds: new Set(), siteIds: new Set(), rides: [], folded: new Map(),
+      steps: [], stepIds: new Set(), siteIds: new Set(), placeIds: new Set(), rides: [], folded: new Map(),
     });
   }
   narratives.sort((a, b) => a.title.localeCompare(b.title));
   for (const n of narratives) {
     n.rides = ridesOf(n, narratives);
-    for (const story of narrativeStories(n)) for (const h of story.hits) if (h.kind === 'step') n.siteIds.add(index.identity(h.site).id);
+    for (const story of narrativeStories(n)) for (const h of story.hits) {
+      if (h.kind === 'step') n.siteIds.add(index.identity(h.site).id);
+      else if (h.kind === 'planned') {
+        const site = index.identity(h.site);
+        if (TO_BUILD.has(site.planned!.change)) n.placeIds.add(site.id);
+      }
+    }
   }
   for (const n of narratives) {
     // A site several of the narratives it rides on reach is told by the one the others ride on.
@@ -1190,7 +1204,7 @@ function ridesHtml(mechanism: Narrative, hits: StoryHit[], ctx: RenderContext): 
   </details>`;
 }
 
-/** The planned row: a `planned` site's hits in this segment, at the first — what this place will do once its
+/** The planned row: a `planned` site's hits in this segment — what this place will do once its
  *  piece of the feature's plan lands, linking the piece on the plan page. A removed site's row says so. */
 function plannedRowHtml(site: SourceSite, hits: StoryHit[], chain: ChainCell, ctx: RenderContext): string {
   const p = site.planned!;
@@ -1205,17 +1219,46 @@ function plannedRowHtml(site: SourceSite, hits: StoryHit[], chain: ChainCell, ct
 type Item =
   | { kind: 'step'; step: Step; stops: StoryHit[] }
   | { kind: 'rides'; ridden: Narrative; hits: StoryHit[] }
-  | { kind: 'arrival'; crossing: ArrivalCrossing }
-  | { kind: 'planned'; site: SourceSite; hits: StoryHit[] };
+  | { kind: 'arrival'; crossing: ArrivalCrossing };
+
+/** The hits of a segment at each place of a plan this narrative tells, in the order they were reached: a place still
+ *  to build that no narrative it rides on crosses. */
+function plannedPlaces(segment: Segment, ctx: RenderContext): Array<{ site: SourceSite; hits: StoryHit[] }> {
+  const places = new Map<string, { site: SourceSite; hits: StoryHit[] }>();
+  for (const hit of segment.hits) {
+    if (hit.kind !== 'planned') continue;
+    const site = ctx.index.identity(hit.site);
+    if (!ctx.narrative.placeIds.has(site.id) || ctx.narrative.rides.some((m) => m.placeIds.has(site.id))) continue;
+    const place = places.get(site.id);
+    if (place) place.hits.push(hit);
+    else places.set(site.id, { site, hits: [hit] });
+  }
+  return [...places.values()];
+}
+
+/** The planned changes a segment crosses, as one closed line that names their features. Their chains are compared
+ *  among themselves: no row outside the line may stand on one it hides. */
+function plannedHtml(segment: Segment, story: Story, ctx: RenderContext): string {
+  const places = plannedPlaces(segment, ctx);
+  if (places.length === 0) return '';
+  const features = [...new Set(places.map(({ site }) => site.planned!.feature))];
+  const chain = chainColumn(places.map(({ hits }) => hits));
+  return `
+  <details class="planned-changes">
+    <summary>${plural(places.length, 'planned change')}: ${features.map((f) => `<a href="${ctx.links.plan(f)}">${esc(f)}</a>`).join(', ')}</summary>${places.map(({ site, hits }) =>
+    plannedRowHtml(site, hits, chain(hits, '⋯', undefined, entryOf(hits[0], story, ctx.index)), ctx)).join('')}
+  </details>`;
+}
 
 /** One segment's hits as rows, in execution order: a step with its consecutive stops, a
- *  ridden narrative's sites collapsed into one "rides on" row at the first hit, a planned site's hits as one
- *  planned row at the first, or an arrival at each crossing of a name some step needs. */
+ *  ridden narrative's sites collapsed into one "rides on" row at the first hit, or an arrival at each crossing of
+ *  a name some step needs. The places of a plan are none: `plannedHtml` tells them, and they part no stops. */
 function deriveItems(segment: Segment, steps: Step[], needed: Needed, story: Story, ctx: RenderContext): Item[] {
   const items: Item[] = [];
   const links = [...needed.values()].flat();
   const names = new Set(links.map((l) => l.name));
-  for (const [i, hit] of segment.hits.entries()) {
+  const hits = segment.hits.filter((h) => h.kind !== 'planned');
+  for (const [i, hit] of hits.entries()) {
     if (hit.kind === 'arrival') {
       const name = ctx.index.identity(hit.site).arrival!;
       if (!names.has(name)) continue;
@@ -1225,12 +1268,6 @@ function deriveItems(segment: Segment, steps: Step[], needed: Needed, story: Sto
     }
     const source = ctx.index.identity(hit.site);
     const id = source.id;
-    if (hit.kind === 'planned') {
-      const open = items.find((i): i is Item & { kind: 'planned' } => i.kind === 'planned' && i.site.id === id);
-      if (open) open.hits.push(hit);
-      else items.push({ kind: 'planned', site: source, hits: [hit] });
-      continue;
-    }
     const ridden = ctx.narrative.folded.get(id);
     if (ridden) {
       const open = items.find((i): i is Item & { kind: 'rides' } => i.kind === 'rides' && i.ridden === ridden);
@@ -1241,7 +1278,7 @@ function deriveItems(segment: Segment, steps: Step[], needed: Needed, story: Sto
     const step = steps.find((s) => s.id === id);
     if (!step) throw new Error(`comprehension-render: ${id} fired in "${ctx.narrative.title}" but is no step of it — a site the canonical did not reach`);
     const open = items.at(-1);
-    if (open?.kind === 'step' && open.step === step && open.stops.at(-1) === segment.hits[i - 1]) open.stops.push(hit);
+    if (open?.kind === 'step' && open.step === step && open.stops.at(-1) === hits[i - 1]) open.stops.push(hit);
     else items.push({ kind: 'step', step, stops: [hit] });
   }
   return items;
@@ -1249,14 +1286,13 @@ function deriveItems(segment: Segment, steps: Step[], needed: Needed, story: Sto
 
 /** The hits of each row of a segment that tells a chain, in order. */
 const rowsOf = (items: Item[]): StoryHit[][] =>
-  items.flatMap((item) => (item.kind === 'rides' ? [] : [item.kind === 'arrival' ? [item.crossing.hit] : item.kind === 'planned' ? item.hits : item.stops]));
+  items.flatMap((item) => (item.kind === 'rides' ? [] : [item.kind === 'arrival' ? [item.crossing.hit] : item.stops]));
 
 /** The rows of one segment, each led by its call chain; a ridden narrative's row tells the chains on its own page. */
 function segmentStepsHtml(segment: Segment, steps: Step[], needed: Needed, story: Story, variants: Story[], chain: ChainColumn, ctx: RenderContext): string {
   return deriveItems(segment, steps, needed, story, ctx).map((item) => {
     if (item.kind === 'rides') return ridesHtml(item.ridden, item.hits, ctx);
     if (item.kind === 'arrival') return arrivalHtml(item.crossing, chain([item.crossing.hit], '◆', undefined, entryOf(item.crossing.hit, story, ctx.index)), ctx);
-    if (item.kind === 'planned') return plannedRowHtml(item.site, item.hits, chain(item.hits, '⋯', undefined, entryOf(item.hits[0], story, ctx.index)), ctx);
     // A step's stops are numbered as its watch numbers them: over the whole story.
     const stops = { noun: 'stop', first: item.step.stops.indexOf(item.stops[0]) + 1 };
     return stepHtml(item.step, chain(item.stops, item.step.n, stops, entryOf(item.stops[0], story, ctx.index)), variants, ctx, item.stops, needed.get(item.step) ?? []);
@@ -1304,7 +1340,7 @@ function stepsHtml(story: Story, steps: Step[], variants: Story[], ctx: RenderCo
   let n = 0;
   return segments.map((segment) => {
     if (segment.event) n += 1;
-    return `${eventHtml(segment, chain, ctx, n)}\n  <div class="segment">${segmentStepsHtml(segment, steps, needed, story, variants, chain, ctx)}\n  </div>`;
+    return `${eventHtml(segment, chain, ctx, n)}\n  <div class="segment">${segmentStepsHtml(segment, steps, needed, story, variants, chain, ctx)}${plannedHtml(segment, story, ctx)}\n  </div>`;
   }).join('');
 }
 
@@ -1329,7 +1365,7 @@ function hitCounts(story: Story, ctx: RenderContext): { steps: number; ridden: M
 function runDetailsHtml(story: Story, steps: Step[], ctx: RenderContext, extra = ''): string {
   const counts = hitCounts(story, ctx);
   const segments = deriveSegments(story);
-  const plannedRows = segments.reduce((n, s) => n + new Set(s.hits.filter((h) => h.kind === 'planned').map((h) => ctx.index.identity(h.site).id)).size, 0);
+  const planned = segments.reduce((n, s) => n + plannedPlaces(s, ctx).length, 0);
   const ridden = [...counts.ridden].map(([m, n]) => `<li>${plural(n, 'step hit')} of <a href="${ctx.links.narrative(m)}">${esc(m.title)}</a></li>`).join('');
   return `<details class="run-details">
     <summary>Run details</summary>
@@ -1337,7 +1373,7 @@ function runDetailsHtml(story: Story, steps: Step[], ctx: RenderContext, extra =
       <li>${plural(segments.filter((s) => s.event).length, 'event')}</li>
       <li>${plural(counts.steps, 'narrative step hit')} across ${plural(steps.length, 'distinct step')}</li>
       ${ridden}
-      ${plannedRows ? `<li>${plural(plannedRows, 'planned row')}</li>` : ''}
+      ${planned ? `<li>${plural(planned, 'planned change')} crossed</li>` : ''}
       <li>Result: ${esc(story.state ?? 'unknown')} · Test duration: ${story.durationMs ?? '?'} ms</li>
       ${extra}
     </ul>

@@ -184,6 +184,11 @@
   .named details.via-sentence > summary { display: inline-block; margin: 0; padding: .05rem .4rem; border: 1px dashed var(--muted); border-radius: 999px; font-size: .72rem; line-height: 1.3; color: var(--muted); list-style: none; }
   .named details.via-sentence > summary::-webkit-details-marker { display: none; }
   .named details.via-sentence[open] > summary { margin-right: .4rem; }
+  .planned-changes { margin: .2rem 0 .3rem calc(var(--chain) + .9rem); font-size: .78rem; color: #b45309; }
+  .planned-changes > summary { margin: 0; font-size: inherit; color: inherit; }
+  .planned-changes > summary a { color: inherit; }
+  .planned-changes > .planned { margin-left: calc(-1 * (var(--chain) + .9rem)); }
+  @media (max-width: 46rem) { .planned-changes { margin-left: var(--mark); } .planned-changes > .planned { margin-left: calc(-1 * var(--mark)); } }
   .planned { display: grid; grid-template-columns: var(--chain) 1fr; gap: 0 .9rem; padding: .4rem 0; font-size: .88rem; color: var(--muted); border-top: 1px dashed #fbbf24; border-bottom: 1px dashed #fbbf24; align-items: start; }
   .planned > .chain > b { color: #b45309; }
   .planned .test { display: block; margin-top: .15rem; font-size: .74rem; color: var(--faint); }

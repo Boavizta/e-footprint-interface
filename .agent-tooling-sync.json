@@ -137,6 +137,7 @@
       "comprehension_harness/typescript/tests/collector-run/vitest.config.ts",
       "comprehension_harness/typescript/tests/collector-run/tests/crossing.run.ts",
       "comprehension_harness/typescript/tests/collector-run/tests/phases.run.ts",
+      "comprehension_harness/typescript/tests/collector-run/tests/reading.run.ts",
       "comprehension_harness/typescript/tests/collector-run/tests/reproducing.run.ts",
       "comprehension_harness/typescript/tests/collector-run/tests/sequence.run.ts"
     ],
