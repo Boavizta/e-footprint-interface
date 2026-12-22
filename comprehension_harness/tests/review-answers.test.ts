@@ -85,7 +85,7 @@ describe('what the page draws of them', () => {
 
     await requests[0].reply(true, 'saved');
     expect({ shown: box.shown(), off: box.buttons.approve.disabled, count: byId['review-count'].textContent, approvable: !byId['approve-plan'].disabled, blocked: !byId['review-blocked'].hidden })
-      .toEqual({ shown: 'approved', off: false, count: '1 approved, 0 not approved, 0 not read', approvable: true, blocked: false });
+      .toEqual({ shown: 'approved', off: false, count: '1 of 1 approved', approvable: true, blocked: false });
   });
 
   it.each([
@@ -96,7 +96,7 @@ describe('what the page draws of them', () => {
     box.press('approve');
     await end(requests[0]);
     expect({ shown: box.shown(), off: box.buttons.approve.disabled, count: byId['review-count'].textContent })
-      .toEqual({ shown: 'not saved: no plan', off: false, count: '0 approved, 0 not approved, 1 not read' });
+      .toEqual({ shown: 'not saved: no plan', off: false, count: '0 of 1 approved' });
 
     box.press('approve');
     expect(box.shown()).toBe('saving…');
@@ -151,7 +151,7 @@ describe('what the page draws of them', () => {
 
   it('waits for no answer on a routine item, and for a refused one to be settled', async () => {
     const { boxes: [, routine], byId, fold, listed, requests } = open(['aa'], { aa: given('approved') }, { routine: ['rr'] });
-    expect([byId['review-count'].textContent, byId['approve-plan'].disabled, fold.open]).toEqual(['1 approved, 0 not approved, 0 not read', false, false]);
+    expect([byId['review-count'].textContent, byId['approve-plan'].disabled, fold.open]).toEqual(['1 of 1 approved', false, false]);
 
     routine.area.value = 'This changes what a reader sees.';
     routine.press('send');

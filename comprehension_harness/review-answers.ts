@@ -74,7 +74,7 @@ const REVIEW_SCRIPT = `<script>
     var count = function (verdict) { return keys.filter(function (k) { return answers[k] && answers[k].verdict === verdict; }).length; };
     var yes = count('approved'), no = count('refused');
     var ready = yes === keys.length && !routine.some(function (k) { return answers[k] && answers[k].verdict === 'refused'; });
-    if (keys.length) document.getElementById('review-count').textContent = yes + ' approved, ' + no + ' not approved, ' + (keys.length - yes - no) + ' not read';
+    if (keys.length) document.getElementById('review-count').textContent = yes + ' of ' + keys.length + ' approved' + (no ? ', ' + no + ' not approved' : '');
     document.getElementById('review-blocked').hidden = ready;
     // The first item that still keeps the plan from being approved.
     var next = document.getElementById('review-next');

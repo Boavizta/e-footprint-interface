@@ -3146,14 +3146,17 @@ function reviewBarHtml(plan: Plan): string {
   const routine = all.filter((i) => i.routine);
   const delivery = deliveryToApprove(plan);
   if (all.length === 0 && plan.approved !== null && !delivery) return '';
-  const asks = items.filter((i) => i.kind === 'question').length;
-  const blocked = (routine.length ? ' Every item to review is approved first, and no routine one refused.' : ' Every item is approved first.') + (asks ? ` The approval writes a question answered "Yes, as proposed" into plan.md as a \`Confirmed:\` paragraph; any other answer is written in by the agent first.` : '');
+  const asks = items.some((i) => i.kind === 'question');
+  const approves = delivery ? 'delivery' : 'plan';
+  // Why the button is off, beside it and only while it is.
+  const waits = [...(items.length ? [items.length === 1 ? 'the item is approved' : `all ${items.length} items are approved`] : []), ...(routine.length ? ['no routine change is refused'] : [])];
   const standing = items.length === 0 ? `<b>Nothing to answer.</b>${delivery ? ' The delivery is not approved yet.' : ''} `
     : `<b>${plural(items.length, 'item')} to answer</b> — <span id="review-count"></span>. <a id="review-next" hidden>Go to the next one ↓</a> `;
   const covered = routine.length ? `<b>${plural(routine.length, 'routine change')}</b> need${routine.length === 1 ? 's' : ''} no answer: your approval covers ${routine.length === 1 ? 'it' : 'them'}, and you can refuse any. ` : '';
-  const where = all.length === 0 ? '' : `Your answers go to <code>${esc(featureFolder(plan.feature))}/${FEEDBACK_FILE}</code>; the agent reads them with <code>npm run map -- feedback ${esc(plan.feature)}</code>. `;
-  return `<div class="pbox review" id="review-bar" data-keys="${items.map((i) => i.key).join(' ')}" data-routine="${routine.map((i) => i.key).join(' ')}">${standing}${covered}${where}`
-    + `<button type="button" id="approve-plan" disabled>Approve the ${delivery ? 'delivery' : 'plan'}</button> <span id="review-blocked">${blocked}</span><span id="approve-state"></span></div>`;
+  const confirms = asks ? ` Approving the ${approves} writes each question answered “Yes, as proposed” into <code>plan.md</code>, as a <code>Confirmed:</code> paragraph. Any other answer goes to the agent, which updates <code>plan.md</code> before you can approve.` : '';
+  const where = all.length === 0 ? '' : `<details class="pfold"><summary>What happens to your answers</summary><p>They are saved in <code>${esc(featureFolder(plan.feature))}/${FEEDBACK_FILE}</code>. Tell the agent when you are done: it reads them with <code>npm run map -- feedback ${esc(plan.feature)}</code>.${confirms}</p></details>`;
+  return `<div class="pbox review" id="review-bar" data-keys="${items.map((i) => i.key).join(' ')}" data-routine="${routine.map((i) => i.key).join(' ')}"><div>${standing}${covered}</div>`
+    + `<div class="approve"><button type="button" id="approve-plan" disabled>Approve the ${approves}</button> <small id="review-blocked">${waits.length ? `Available once ${waits.join(' and ')}.` : ''}</small><span id="approve-state"></span></div>${where}</div>`;
 }
 
 // ── What is built ──
