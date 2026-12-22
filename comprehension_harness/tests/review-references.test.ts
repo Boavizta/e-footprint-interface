@@ -42,6 +42,12 @@ describe('plan and delivery references', () => {
     expect(render(plain)).toBe(plain);
   });
 
+  it('links no term in the words of the harness, and a control there all the same', () => {
+    const own = '<div class="pbox review"><details><p>Object library.</p></details></div><p class="note red">Object library.</p>';
+    expect(render(own)).toBe(own);
+    expect(render('<p class="legend">Object library: [[ui:add]].</p><p>Object library.</p>').match(/class="review-ref term"|menu.html#L1/g)).toEqual(['menu.html#L1', 'class="review-ref term"']);
+  });
+
   it('centers a definition on its opener, flips below wrapped text and keeps its pointer aligned at the edge', () => {
     const html = render('<p>Object library</p><p>Object library</p>');
     const style: Record<string, string> = {};

@@ -237,6 +237,10 @@ is missing, create it with the first agreed term. Give the context briefly, then
 terms where useful. An optional `_Avoid_` line can distinguish a confusing synonym.
 Keep UI labels in templates.
 
+Prefer a term nobody would write by accident ("object library" over "library"). Where the right
+word is an everyday one ("done"), list under `review.after` the words that precede it in its agreed
+sense. A missed link costs little; a wrong one casts doubt on the others.
+
 Automatic definitions on plan and delivery pages are opt-in. Set `review.glossary` to the
 project-relative path to enable them. The file alone does not enable matching. Keep each
 explanation clear without opening a definition or following a link.

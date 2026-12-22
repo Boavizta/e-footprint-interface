@@ -91,6 +91,11 @@ export function referenceIssues(refs: References, file: string, markdown: string
   return issues;
 }
 
+/** The classes of what a page says in the harness's own words (its legends, notes, headings of evidence and the
+ *  approval bar): the glossary defines the project's, so no term is looked for there. */
+const OWN_WORDS = ['legend', 'note', 'fine', 'also', 'bug-head', 'review'];
+const isOwnWords = (element: Html.Element) => (attr(element, 'class') ?? '').split(/\s+/).some((c) => OWN_WORDS.includes(c));
+
 /** Patch text ranges only. In particular, keep the page's markup, source links and saved answers byte-for-byte. */
 export function reviewHtmlWithReferences(html: string, refs: References, source: (target: Target) => string): string {
   const panels = new Map<string, { id: string; html: string }>();
@@ -107,13 +112,14 @@ export function reviewHtmlWithReferences(html: string, refs: References, source:
     return `<button type="button" class="review-ref ${kind}" popovertarget="${panels.get(key)!.id}" aria-haspopup="dialog">${esc(shown)}</button>`;
   }
 
-  function visit(node: Html.ParentNode, seen?: Set<string>, summary = false) {
+  function visit(node: Html.ParentNode, seen?: Set<string>, summary = false, own = false) {
     for (const child of node.childNodes) {
       if ('tagName' in child) {
         const tag = child.tagName;
         const row = tag === 'a' && attr(child, 'class') === 'rwhat';
         if (!row && ['a', 'button', 'script', 'style', 'textarea', 'pre', 'code', 'summary'].includes(tag)) continue;
-        visit(child, tag === 'p' || tag === 'li' ? new Set() : seen, summary || row);
+        const ours = own || isOwnWords(child);
+        visit(child, ours ? undefined : tag === 'p' || tag === 'li' ? new Set() : seen, summary || row, ours);
       } else if ('value' in child && child.sourceCodeLocation) {
         const { startOffset: start, endOffset: end } = child.sourceCodeLocation;
         const text = html.slice(start, end);

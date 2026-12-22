@@ -144,7 +144,8 @@ All paths are relative to the project root.
 - `glossary` names a Markdown file. Under `## Language`, write one `**Term**: definition` per line.
   Definitions may name other terms in bold. Context and separate `_Avoid_` lines stay in the file.
   Matching uses whole terms, longest first, once per paragraph or list item. For an ambiguous term,
-  `after` maps its lowercase name to the preceding words that identify the intended sense.
+  `after` maps its lowercase name to the preceding words that identify the intended sense. No term is
+  linked in the harness's own words (legends, notes, the approval bar).
 - `controls` maps `ui:<id>` or `action:<data-action>` to an object with `templates` mapping surface
   names to HTML paths. A single control uses its exact label. Give a shared action one `name`.
   Use `[[ui:…]]` or `[[action:…]]` in plan prose. Each template must contain one match with static
