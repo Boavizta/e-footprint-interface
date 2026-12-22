@@ -28,9 +28,10 @@
  *    followed; the rest are listed as not walked;
  *  - a planned screen (`screen(…, { planned })`) is drawn against its mockup fragment, which must carry
  *    the screen's address (`data-journey-screen`), the lines that differ outlined on both sides;
- *  - a new screen (`plannedScreen(…)`) is drawn under the screen it is reached from: that one's capture, what
- *    the user does there, then the mockup, nothing outlined since neither is a change of the other. Once a case
- *    reaches it, its capture is held against the mockup as a changed screen's is;
+ *  - a new screen (`plannedScreen(…)`) is drawn after the screen it is reached from, with what the user does
+ *    there, nothing outlined since neither is a change of the other. When the feature changes that screen too, it
+ *    is reached from its mockup. One row holds a chain of them, and a screen is drawn once (`rowsOf`). Once a
+ *    case reaches it, its capture is held against the mockup as a changed screen's is;
  *  - a named server step (`serverStep`) is a boundary row under the cause that reached it: what the app
  *    sent, what the stub answered, and the test that pins what the real server does — one line, the rest
  *    behind a click.
@@ -421,34 +422,76 @@ function plannedBlock(J: Loaded, c: JourneyCase, s: ScreenRecord, feature: strin
   };
 }
 
+/** New screens drawn in one row, each reached from the one before it. `from` says how the row starts, at the screen
+ *  `start`: `changed`, the feature plans it too, so today's capture then its mockup; `captured`, today's capture;
+ *  `planned`, the mockup of another feature's new screen; `drawn`, on another row already, so a link; `missing`. */
+interface Row { start: string; from: 'changed' | 'captured' | 'planned' | 'drawn' | 'missing'; news: NewScreen[] }
+
+/** A feature's new screens as rows: a screen is drawn once, so the second one reached from it opens a row of its own. */
+function rowsOf(J: Loaded, feature: string): Row[] {
+  const rows: Row[] = [];
+  const drawn = new Set<string>();
+  // The screen a new one is reached from comes first, wherever it is declared.
+  const news = newScreensOf(J).filter((n) => n.feature === feature).sort((a, b) => trailOf(J, a).length - trailOf(J, b).length);
+  for (const n of news) {
+    const row = rows.find((r) => r.news[r.news.length - 1].screen === n.from);
+    if (row) row.news.push(n);
+    else {
+      rows.push({ start: n.from, news: [n], from: drawn.has(n.from) ? 'drawn'
+        : J.cases[0].screens.find((s) => s.id === n.from)?.planned?.feature === feature ? 'changed'
+        : captured(J, n.from) ? 'captured'
+        : newScreensOf(J).some((o) => o.screen === n.from) ? 'planned' : 'missing' });
+    }
+    drawn.add(n.from).add(n.screen);
+  }
+  return rows;
+}
+
 /**
- * A screen a feature will add: the screen it is reached from, what the user does there, then its mockup. The first is
- * a capture, or the mockup of another new screen. Reached by a case, the new screen is no longer only a mockup: its
- * capture stands against it, the differences outlined.
+ * A row of new screens, from the screen it starts at: each with what the user does to reach it, its mockup and the
+ * cases to add there. A new screen a case reaches is no longer only a mockup: its capture stands before it, the
+ * differences outlined. `anchor` gives the id a screen's figure is linked by, and the link to a screen drawn elsewhere.
  */
-function newScreenBlock(J: Loaded, n: NewScreen, base: string, { named = false, id = '' } = {}): { html: string; pair: Pair | null } {
+function rowBlock(J: Loaded, row: Row, feature: string, base: string, anchor: (screen: string) => string, { named = false } = {}): { html: string; pairs: Pair[] } {
   const spine = J.cases[0];
-  const from = captured(J, n.from);
-  const via = from ? undefined : newScreensOf(J).find((o) => o.screen === n.from);
-  const css = from?.s.css ?? spine.screens[0].css;
-  const mockup = mockupHtml(n.mockup, css);
-  const built = captured(J, n.screen);
-  const cases = casesToAdd(spine, n.feature, n.screen);
-  const cmp = built && mockup !== null ? compare(J.html(built.c, built.s), mockup) : null;
-  const figure = (caption: string, html: string, label: string, says: string) => `<figure><figcaption>${caption}</figcaption>${frame(html, base, label)}<p class="says">${esc(says)}</p></figure>`;
-  const viaMockup = via ? mockupHtml(via.mockup, css) : null;
-  const before = cmp ? figure('built (captured)', cmp.a, `${n.screen} built`, built!.s.why)
-    : from ? figure(`today (captured) · ${esc(n.from)}`, J.html(from.c, from.s), `${n.from} today`, from.s.why)
-    : via && viaMockup !== null ? figure(`planned (mockup) · ${esc(n.from)}`, viaMockup, `${n.from} planned`, via.what)
-    : via ? '' : `<p class="bad">No case reaches <code>${esc(n.from)}</code>, the screen this one is reached from.</p>`;
-  const after = mockup === null ? `<p class="bad">The mockup ${src(n.mockup)} does not exist.</p>`
-    : figure(`${cmp ? 'planned (mockup) · differences outlined' : `new screen (mockup) · ${esc(n.screen)}`}`, cmp?.b ?? mockup, `${n.screen} planned`, n.what);
-  return {
-    pair: cmp ? { what: `${n.screen} built → its ${n.feature} mockup`, lines: cmp.linesA, changed: cmp.onlyA + cmp.onlyB } : null,
-    html: `<div class="planned"${id ? ` id="${esc(id)}"` : ''}><p class="reach"><span class="new">New screen</span> From <code>${esc(n.from)}</code>, the ${esc(config.actor)} ${lite(n.by)} → <b>${esc(n.screen)}</b></p><div class="pair">${before}${after}</div>
-      <div class="note">${named ? `<h4>Planned — <code>${esc(n.feature)}</code></h4>` : ''}${cases}${cases || built ? '' : `<p class="bad"><small>No case is planned at this screen: nothing would say it is still to build.</small></p>`}
-      <p class="facts"><small>${mockup === null ? '' : `mockup ${src(n.mockup)} · `}declared at ${src(spine.journey.file, n.line, `line ${n.line}`)}</small></p>${mockup === null ? '' : misaddressed(mockup, `${J.slug}#${n.screen}`)}</div></div>`,
+  const start = captured(J, row.start);
+  const css = start?.s.css ?? spine.screens[0].css;
+  const pairs: Pair[] = [];
+  const figures: string[] = [];
+  const figure = (id: string, state: string, html: string, says: string, { by = '', under = '', at = '' } = {}) => figures.push(
+    `<figure${at ? ` id="${esc(at)}"` : ''}><figcaption>${by ? `<span>The ${esc(config.actor)} ${lite(by)} →</span>` : ''}<span>${by ? '<span class="new">New screen</span> ' : ''}<b>${esc(id)}</b> · ${state}</span></figcaption>${frame(html, base, `${id} ${state}`)}<p class="says">${esc(says)}</p>${under}</figure>`);
+  const facts = (text: string) => `<p class="facts"><small>${text}</small></p>`;
+  /** A mockup's figure, against the capture of the same screen when there is one. */
+  const against = (id: string, capture: { state: string; html: string; why: string } | null, planned: { mockup: string; what: string }, under: string, by = '', at = '') => {
+    const mockup = mockupHtml(planned.mockup, css);
+    const cmp = capture && mockup !== null ? compare(capture.html, mockup) : null;
+    if (capture) figure(id, `${capture.state} (captured)`, cmp?.a ?? capture.html, capture.why, { by, at });
+    if (cmp) pairs.push({ what: `${id} ${capture!.state} → its ${feature} mockup`, lines: cmp.linesA, changed: cmp.onlyA + cmp.onlyB });
+    if (mockup === null) { figures.push(`<div${at && !capture ? ` id="${esc(at)}"` : ''}><p class="bad">The mockup ${src(planned.mockup)} of <code>${esc(id)}</code> does not exist.</p>${under}</div>`); return; }
+    figure(id, `${cmp ? 'planned (mockup), differences outlined' : 'mockup'}`, cmp?.b ?? mockup, planned.what, {
+      by: capture ? '' : by, at: capture ? '' : at,
+      under: `${under}${facts(`mockup ${src(planned.mockup)}`)}${misaddressed(mockup, `${J.slug}#${id}`)}${cmp && cmp.onlyA + cmp.onlyB === 0 && capture!.state === 'today' ? '<p class="bad"><small>The mockup is today\'s capture, unedited: it plans no change.</small></p>' : ''}`,
+    });
   };
+
+  const casesAt = (id: string) => casesToAdd(spine, feature, id);
+  const via = newScreensOf(J).find((o) => o.screen === row.start);
+  if (row.from === 'changed') {
+    const s = spine.screens.find((o) => o.id === row.start)!;
+    against(row.start, { state: 'today', html: J.html(spine, s), why: s.why }, s.planned!, casesAt(row.start));
+  } else if (row.from === 'captured') figure(row.start, 'today (captured)', J.html(start!.c, start!.s), start!.s.why, { under: casesAt(row.start) });
+  else if (row.from === 'planned') against(row.start, null, via!, '');
+  const lead = row.from === 'drawn' ? `<p class="reach">From <a href="#${esc(anchor(row.start))}"><code>${esc(row.start)}</code></a>, drawn on another row:</p>`
+    : row.from === 'missing' ? `<p class="reach bad">No case reaches <code>${esc(row.start)}</code>, the screen this one is reached from.</p>` : '';
+  for (const n of row.news) {
+    const built = captured(J, n.screen);
+    const cases = casesAt(n.screen);
+    against(n.screen, built && { state: 'built', html: J.html(built.c, built.s), why: built.s.why }, n,
+      `${cases}${cases || built ? '' : '<p class="bad"><small>No case is planned at this screen: nothing would say it is still to build.</small></p>'}${facts(`declared at ${src(spine.journey.file, n.line, `line ${n.line}`)}`)}`, n.by, anchor(n.screen));
+  }
+  // Three screens captured wide are scaled down to stand side by side.
+  const scale = figures.length > 2 && isWide(spine.journey) ? ` style="--s:${(450 / spine.journey.viewport!.width).toFixed(3)}"` : '';
+  return { pairs, html: `<div class="planned">${named ? `<h4>Planned — <code>${esc(feature)}</code></h4>` : ''}${lead}<div class="pair row"${scale}>${figures.join('')}</div></div>` };
 }
 
 function render(slug: string, linkOf: (site: StorySite, sentence: string) => StepLink | null): { html: string; report: string[] } {
@@ -528,12 +571,6 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
   const facts = (c: JourneyCase, s: ScreenRecord) =>
     `<small class="facts"><code>${esc(s.url)}</code>${s.capture ? ` · <a href="${esc(`${slug}/${s.capture}`)}">open the capture</a>` : ''} · ${src(c.journey.file, s.line, `line ${s.line}`)}</small>${lossy(s)}`;
 
-  const plannedHtml = (c: JourneyCase, s: ScreenRecord, features: string[]): string[] => features.map((feature) => {
-    const { html, pair } = plannedBlock(J, c, s, feature, slug, { named: features.length > 1 });
-    if (pair) pairs.push(pair);
-    return html;
-  });
-
   // Variants, attached by comparing screen sequences with the spine.
   const attached = new Map<string, string[]>();
   const attach = (at: string, html: string) => attached.set(at, [...(attached.get(at) ?? []), html]);
@@ -557,23 +594,28 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
     });
   }
 
-  // The screens a feature adds, under the captured screen their trail starts at, or the first when it starts at none.
-  const added = new Map<string, NewScreen[]>();
-  for (const n of newScreensOf(J)) {
-    const [start] = trailOf(J, n);
-    const at = captured(J, start) ? start : spine.screens[0].id;
-    added.set(at, [...(added.get(at) ?? []), n]);
-  }
-  /** Everything that hangs under the screen `at`, whose own planned changes are given. */
-  const underScreen = (label: string, at: string, changing: string[], changes: string[]): string => {
-    const news = added.get(at) ?? [];
-    const features = [...new Set([...changing, ...news.map((n) => n.feature)])];
-    const blocks = news.map((n) => {
-      const { html, pair } = newScreenBlock(J, n, slug, { named: features.length > 1, id: captured(J, n.screen) ? '' : n.screen });
-      if (pair) pairs.push(pair);
-      return html;
+  // The rows of new screens, each under the captured screen its trail starts at, or the first when it starts at none.
+  const rows = [...new Set(newScreensOf(J).map((n) => n.feature))].flatMap((feature) => rowsOf(J, feature).map((row) => {
+    const [root] = trailOf(J, row.news[0]);
+    return { feature, row, at: captured(J, root) ? root : spine.screens[0].id };
+  }));
+  /** Everything that hangs under the captured screen `at`: what each feature plans there, then its variants. The row
+   *  that starts at the screen draws the change of the screen itself. */
+  const underScreen = (label: string, at: string, s: ScreenRecord | null): string => {
+    const mine = rows.filter((r) => r.at === at);
+    const changing = s ? featuresAt(spine, s) : [];
+    const features = [...new Set([...changing, ...mine.map((r) => r.feature)])];
+    const named = features.length > 1;
+    const blocks = features.flatMap((feature) => {
+      const own = mine.filter((r) => r.feature === feature);
+      const starts = own.some(({ row }) => row.start === at && row.from !== 'drawn');
+      const change = s && changing.includes(feature) && !starts ? [plannedBlock(J, spine, s, feature, slug, { named })] : [];
+      for (const { pair } of change) if (pair) pairs.push(pair);
+      const drawn = own.map(({ row }) => rowBlock(J, row, feature, slug, (screen) => (captured(J, screen) && screen !== at ? `${feature}--${screen}` : screen), { named }));
+      for (const block of drawn) pairs.push(...block.pairs);
+      return [...change, ...drawn].map((block) => block.html);
     });
-    return under(label, features, [...changes, ...blocks], attached.get(at) ?? []);
+    return under(label, features, blocks, attached.get(at) ?? []);
   };
 
   /** What hangs under a screen — its planned comparisons, its variants — as one band across the row its cell is on,
@@ -606,12 +648,12 @@ function render(slug: string, linkOf: (site: StorySite, sentence: string) => Ste
         <div class="screen-body">${frame(J.html(spine, s), slug, s.id)}
           <div class="side"><p class="why">${esc(s.why)}</p>${facts(spine, s)}${controlsHtml(s)}</div>
         </div></section>
-      ${underScreen(`<span class="n">${k + 1}</span> <a href="#${esc(s.id)}"><code>${esc(s.id)}</code></a>`, s.id, featuresAt(spine, s), plannedHtml(spine, s, featuresAt(spine, s)))}`;
+      ${underScreen(`<span class="n">${k + 1}</span> <a href="#${esc(s.id)}"><code>${esc(s.id)}</code></a>`, s.id, s)}`;
   }).join('\n');
 
   // An action branch can itself be branched from: its attachments hang in a band of their own, after the spine.
-  const orphans = [...new Set([...attached.keys(), ...added.keys()])].filter((id) => !firstVisit.has(id))
-    .map((id) => underScreen(`the branch <a href="#${esc(id)}"><code>${esc(id)}</code></a>`, id, [], [])).join('');
+  const orphans = [...new Set([...attached.keys(), ...rows.map((r) => r.at)])].filter((id) => !firstVisit.has(id))
+    .map((id) => underScreen(`the branch <a href="#${esc(id)}"><code>${esc(id)}</code></a>`, id, null)).join('');
 
   const path = [...spine.screens.map((s) => `<a href="#${esc(s.id)}">${esc(s.id)}</a>${s.returnsTo !== null ? ' ↩' : ''}`)].join(' → ');
   const branches = variants.map((v) => `<li>${esc(v.title)} <small>— ${v.screens.map((s) => esc(s.id)).join(' → ')}</small></li>`).join('');
@@ -716,7 +758,10 @@ h2.part{font-size:17px;margin:24px 0 2px}.changes{margin-top:8px}.change h3{font
 .changes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(600px,100%),1fr));gap:12px}
 .change{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;scroll-margin-top:8px}
 .change .planned{border-left:0;padding-left:0;max-width:none;margin-top:8px}.change .note{max-height:none;background:none}
-/* A new screen: how it is reached, over the screen it is reached from and its mockup. */
+/* A row of new screens: over each, what leads to it. The captions keep two lines, so the frames start level. */
+.row{--fw:calc(var(--vw)*var(--s));--fh:calc(var(--vh)*var(--s));gap:12px}.row figure{scroll-margin-top:8px}
+.row figcaption{contain:inline-size;display:flex;flex-direction:column;justify-content:flex-end;min-height:3.2em}.row figcaption>span:first-child:not(:last-child){color:var(--ink);font-size:13.5px}
+.row>div{width:var(--fw)}.row .todos,.row .facts,.row .bad{contain:inline-size}.row .todos{font-size:13.5px}
 .reach{flex:0 0 100%;margin:0;font-size:14px}.new{background:var(--plan);color:#fff;border-radius:4px;padding:1px 6px;font-size:11.5px;font-weight:600}
 html.wide .reach{flex:none}
 .todos{margin-top:8px}.todos ul{margin:4px 0 0;padding-left:18px}.todos li{margin:0 0 5px}
@@ -938,18 +983,25 @@ function renderSpec(feature: string, journeys: Loaded[], linkOf: (site: StorySit
       ? `<b><a href="${page}#${esc(s.id)}">${esc(s.id)}</a></b>`
       : `${esc(s.id)}${s.returnsTo !== null ? ' ↩' : ''}`)).join(' → ');
     const later = unreached.length === 0 ? '' : `<div class="todos"><b>At a screen this journey does not reach yet</b><ul>${unreached.map((t) => `<li><code>${esc(t.screen)}</code> — ${lite(t.title)} <small>${src(meta.file, t.line, `line ${t.line}`)}</small></li>`).join('')}</ul></div>`;
-    /** The way to a new screen: the journey's path up to the screen its trail starts at, then the trail. */
-    const pathTo = (n: NewScreen) => {
-      const trail = trailOf(J, n);
+    /** The way to the last screen of a row: the journey's path up to the screen its trail starts at, then the trail. */
+    const pathTo = (row: Row) => {
+      const trail = trailOf(J, row.news[row.news.length - 1]);
       const at = spine.screens.findIndex((s) => s.id === trail[0]);
-      return [...spine.screens.slice(0, Math.max(at, 0)).map((s) => s.id), ...trail.slice(0, -1)].map(esc).concat(`<b><a href="${page}#${esc(n.screen)}">${esc(n.screen)}</a></b>`).join(' → ');
+      const plans = (id: string) => row.news.some((n) => n.screen === id) || (row.from === 'changed' && row.start === id);
+      return [...spine.screens.slice(0, Math.max(at, 0)).map((s) => s.id), ...trail].map((id) => (plans(id) ? `<b><a href="${page}#${esc(id)}">${esc(id)}</a></b>` : esc(id))).join(' → ');
     };
+    const anchor = (screen: string) => `${J.slug}--${screen}`;
+    const drawRow = (row: Row) => ({ id: row.from === 'changed' || row.from === 'captured' ? row.start : '', path: pathTo(row), html: rowBlock(J, row, feature, base, anchor).html });
+    // A changed screen new ones are reached from is drawn at the head of their row, and not on its own.
+    const rows = rowsOf(J, feature);
+    const headed = (s: ScreenRecord) => rows.find((row) => row.start === s.id && row.from !== 'drawn');
+    const heads = new Set(changed.map(headed));
     const blocks = [
-      ...changed.map((s) => ({ id: s.id, path: path(s), html: plannedBlock(J, spine, s, feature, base, { today: true }).html })),
-      ...added.map((n) => ({ id: n.screen, path: pathTo(n), html: newScreenBlock(J, n, base).html })),
+      ...changed.map((s) => { const row = headed(s); return row ? drawRow(row) : { id: s.id, path: path(s), html: plannedBlock(J, spine, s, feature, base, { today: true }).html }; }),
+      ...rows.filter((row) => !heads.has(row)).map(drawRow),
     ];
     if (blocks.length === 0) return `<section class="change"><h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path(null)}</small></h3>${later}</section>`;
-    return blocks.map((b, k) => `<section class="change" id="${esc(J.slug)}--${esc(b.id)}">
+    return blocks.map((b, k) => `<section class="change"${b.id ? ` id="${esc(anchor(b.id))}"` : ''}>
         <h3><a href="${page}">${esc(meta.name)}</a> <small>— ${b.path}</small></h3>
         ${b.html}${k === blocks.length - 1 ? later : ''}</section>`).join('\n');
   }).join('\n');
@@ -964,7 +1016,7 @@ function renderSpec(feature: string, journeys: Loaded[], linkOf: (site: StorySit
 ${planned ? `<p class="lead">How it is built: <a href="${esc(relative(join(FEATURES, feature), join(PLANS_DIR, `${feature}.html`)))}">the plan</a>.</p>` : ''}
 <div class="cards">${intent.cards}</div>
 <h2 class="part">What changes on screen — ${screens} screen${screens === 1 ? '' : 's'} of ${journeys.length} journey${journeys.length === 1 ? '' : 's'}${news ? ` (${news} new)` : ''}, ${cases} case${cases === 1 ? '' : 's'} to add</h2>
-<p class="lead">${[screens > news ? 'Each changed screen today against its mockup, the elements that differ outlined.' : '', news ? 'Each new screen after the one it is reached from.' : ''].filter(Boolean).join(' ')} A journey's other screens are on its own page.</p>
+<p class="lead">${[screens > news ? 'Each changed screen today against its mockup, the elements that differ outlined.' : '', news ? 'Each new screen after the one it is reached from, as the feature leaves that one.' : ''].filter(Boolean).join(' ')} A journey's other screens are on its own page.</p>
 <div class="changes">
 ${sections}
 </div>

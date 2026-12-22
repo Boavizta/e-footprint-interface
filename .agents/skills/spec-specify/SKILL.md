@@ -119,6 +119,8 @@ the umbrella's brief.
    - Mark each changed screen as planned, with a mockup: a full edited copy of today's capture.
      What only shows once the user has acted is no change of the screen they acted on: declare it
      as a new screen, with the screen it is reached from and that action, and plan its cases there.
+     A control the action needs, and which is not there today, is a change of that first screen:
+     plan it too, with its mockup.
      It opens with a comment saying what was edited in. The lot's brief prints that comment, so
      whoever writes the screen's case reads it and not the mockup.
    - **A case to write is one criterion, as a title that says what the screen reads.** Its title
