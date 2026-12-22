@@ -317,7 +317,10 @@ export function installRecorder({ selector, calls }: { selector: string; calls: 
   // Built at run time: Playwright compiles this file to CommonJS, where a literal `import()` is a `require`.
   const load = new Function('url', 'return import(url)') as (url: string) => Promise<unknown>;
   (load(`${location.origin}${calls}`) as Promise<never>).then((m: { installNarrateCollector: (c: (hit: { kind: string; sentence: string; watch?: () => unknown; error: Error }) => void) => void }) => {
+    // Whether a watch is being computed: a call it crosses is this recorder's, and no step of the app.
+    let reading = false;
     m.installNarrateCollector((hit) => {
+      if (reading) return;
       // A journey tells causes and steps. An arrival is drawn by a narrative page alone, for the step that needs it,
       // and a place of a plan by the plan's.
       if (hit.kind !== 'event' && hit.kind !== 'step') return;
@@ -325,7 +328,8 @@ export function installRecorder({ selector, calls }: { selector: string; calls: 
       // render crosses hundreds of them.
       let watch: unknown = null;
       if (hit.kind === 'event' && hit.watch) {
-        try { watch = plain(hit.watch()); } catch (err) { watch = { error: String(err) }; }
+        reading = true;
+        try { watch = plain(hit.watch()); } catch (err) { watch = { error: String(err) }; } finally { reading = false; }
       }
       push({ kind: 'hit', hitKind: hit.kind, sentence: hit.sentence, stack: hit.error.stack ?? '', watch });
     });

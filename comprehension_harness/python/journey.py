@@ -58,7 +58,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from comprehension_harness.python.collector import CONFIG_FILE, plain, title_of
+from comprehension_harness.python.collector import CONFIG_FILE, title_of
 from comprehension_harness.python.declare import has_empty_body
 
 PAGE_SCRIPT = Path(__file__).with_name("journey_page.js")
@@ -384,6 +384,8 @@ class Journeys:
                                                         f"its folder: {self.command}"))
 
     def collect(self, kind, sentence, watch, frame, planned_as) -> None:
+        if self.recorder.is_reading:
+            return
         self.recorder.collect(kind, sentence, watch, frame, planned_as)
         # In the test's own thread a call is nobody's action: the case called the code itself.
         if kind not in ("step", "event") or not _runs or threading.current_thread() is threading.main_thread():
@@ -394,13 +396,8 @@ class Journeys:
             for run in list(_runs.values()):
                 run.unannounced = run.unannounced or f"{site['file']}:{site['line']}"
             return
-        value = None
         # The watch is read for causes only: a step's watch is the narrative page's subject.
-        if kind == "event" and watch is not None:
-            try:
-                value = plain(watch())
-            except Exception as error:
-                value = {"error": f"{type(error).__name__}: {error}"}
+        value = self.recorder.read(watch) if kind == "event" else None
         hit = {"seq": action, "kind": kind, "sentence": sentence, "watch": value,
                "site": {"file": site["file"], "line": site["line"], "fn": site["fn"]}}
         for run in list(_runs.values()):

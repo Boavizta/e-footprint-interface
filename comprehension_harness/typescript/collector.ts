@@ -33,7 +33,8 @@
  * the renderer derives `<file>#<function>#<ordinal>` from the source.
  *
  * Watch: the thunk is called here, once per hit; a throw is recorded as
- * `{ error: message }` and never fails the test.
+ * `{ error: message }` and never fails the test. A call it crosses is no hit: the
+ * collector made it, and the app does not.
  *
  * Phase: a hit says whether the test's body made it (`call`) or a hook around it (`setup`, `teardown`): a
  * narrative is told from the body alone. No hook of vitest runs between the last `beforeEach` and the body, so
@@ -224,14 +225,20 @@ function plain(value: unknown, depth = 0): unknown {
   return value;
 }
 
+/** Whether a watch, or what a place expects, is being computed. */
+let reading = false;
+
 /** A watch's value, or what a place expects: a thunk is called, anything else is the value. A throw is recorded,
  *  and never fails the test. */
 function read(said: unknown): unknown {
   if (said === undefined) return undefined;
+  reading = true;
   try {
     return plain(typeof said === 'function' ? (said as () => unknown)() : said);
   } catch (err) {
     return { error: err instanceof Error ? err.message : String(err) };
+  } finally {
+    reading = false;
   }
 }
 
@@ -250,6 +257,7 @@ function nest(siteKey: string): string | null {
 }
 
 function collect(hit: NarrateHit): void {
+  if (reading) return;
   if (hit.kind === 'canonical') {
     markedCanonical = true;
     return;

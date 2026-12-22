@@ -106,7 +106,8 @@ are left out, and so are those of a folder `testsUnder` gives null.
 
 The calls are inert in production: none does anything unless a collector is installed,
 which only a test run does. The watch is passed as a function the collector calls, so nothing
-is computed for it outside a test.
+is computed for it outside a test. A call crossed while a watch or an expectation is computed is no
+hit: the collector made it, and the app does not.
 
 ### Arrivals
 

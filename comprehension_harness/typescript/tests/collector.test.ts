@@ -93,6 +93,16 @@ describe('the collector', () => {
     expect(stories[0].hits.map((h) => h.step)).toEqual(['checkout:read', 'checkout:write', 'checkout:read']);
   }, 60_000);
 
+  it('takes no hit of a call crossed while a watch or an expectation is computed, and goes on after one that threw', () => {
+    run('reading.run.ts');
+    const [{ hits }] = JSON.parse(readFileSync(storyOf('reading.run.ts'), 'utf8')) as Array<{ hits: Array<{ sentence: string; watch: unknown; expect?: unknown }> }>;
+    expect(hits.map((h) => [h.sentence, h.watch, h.expect])).toEqual([
+      ['The late ones are shown.', { late: [1] }, undefined],
+      ['One cannot be read.', { error: 'no value' }, undefined],
+      ['The day is compared.', { due: 1 }, { due: 2 }],
+    ]);
+  }, 60_000);
+
   it('keeps the outermost callers of a step many functions deep', () => {
     run('crossing.run.ts');
     const stories = JSON.parse(readFileSync(storyOf('crossing.run.ts'), 'utf8')) as Array<{ test: string; hits: Array<{ stack: Array<{ fn: string | null }> }> }>;
