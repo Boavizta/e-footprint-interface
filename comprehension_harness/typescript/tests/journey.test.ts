@@ -34,7 +34,7 @@ const ENTRY = `import './narrate';
 
 void import('./basket').then(({ opened }) => opened(document.getElementById('root')!));
 `;
-const APP = `import { event, narrate } from './narrate';
+const APP = `import { built, event, narrate, planned } from './narrate';
 
 let articles = 0;
 
@@ -55,6 +55,8 @@ function tapped(root: HTMLElement): void {
 
 function add(): void {
   for (let i = 0; i < 2; i += 1) narrate('The basket **counts one more**.');
+  planned('gift-cards#pay:cover', 'The gift card covers the article.');
+  built('gift-cards#balance:read');
   articles += 1;
 }
 
@@ -306,7 +308,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
       sentence: 'The customer adds an article.', watch: { before: 0 },
       site: { file: 'shop/basket.ts', line: lineOf(APP, 'The customer adds an article.'), fn: 'tapped' },
     }]);
-    // A step crossed twice is one step, counted.
+    // A step crossed twice is one step, counted. The places of a plan crossed beside it are none.
     expect(click.steps).toEqual([{
       sentence: 'The basket **counts one more**.', count: 2, site: { file: 'shop/basket.ts', line: lineOf(APP, 'counts one more'), fn: 'add' },
     }]);

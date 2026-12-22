@@ -318,8 +318,9 @@ export function installRecorder({ selector, calls }: { selector: string; calls: 
   const load = new Function('url', 'return import(url)') as (url: string) => Promise<unknown>;
   (load(`${location.origin}${calls}`) as Promise<never>).then((m: { installNarrateCollector: (c: (hit: { kind: string; sentence: string; watch?: () => unknown; error: Error }) => void) => void }) => {
     m.installNarrateCollector((hit) => {
-      // An arrival is neither a cause nor a step: only a narrative page draws it, for the step that needs it.
-      if (hit.kind === 'canonical' || hit.kind === 'arrival') return;
+      // A journey tells causes and steps. An arrival is drawn by a narrative page alone, for the step that needs it,
+      // and a place of a plan by the plan's.
+      if (hit.kind !== 'event' && hit.kind !== 'step') return;
       // The watch is read for causes only: a step's watch is the narrative page's subject, and a page
       // render crosses hundreds of them.
       let watch: unknown = null;
