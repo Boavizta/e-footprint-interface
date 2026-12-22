@@ -2730,6 +2730,13 @@ function planRulesHtml(plan: Plan): string {
 <div class="pbox rules">${[...rows, ...stray].join('')}</div>`;
 }
 
+/** What the user will see, as a link to the spec: its page once a journey run drew it, else `spec.md`; null for a
+ *  feature with none, as a batch of bugs is. */
+export function specRefHtml(plan: Plan, drawn = isGeneratedSpec(join(ROOT, featureFolder(plan.feature), 'spec.html'))): string | null {
+  if (plan.rulesFile === null) return null;
+  return drawn ? `<a href="${esc(relative(PLANS_DIR, join(ROOT, featureFolder(plan.feature), 'spec.html')))}">the spec</a>` : srcLink(plan.rulesFile, 1, 1, 'the spec');
+}
+
 export function renderPlanPage(plan: Plan, stories: Story[], narratives: Narrative[], index: SourceIndex, diffs: DbDiffs = new Map()): string {
   const generatedAt = new Date().toISOString();
   const intended = narrativesOfPlan(narratives, plan.feature);
@@ -2751,6 +2758,7 @@ export function renderPlanPage(plan: Plan, stories: Story[], narratives: Narrati
   const waiversToConfirm = plan.rules.filter((r) => r.waiver?.toConfirm);
   const points = asks.length + waiversToConfirm.length;
   const bar = doc ? reviewBarHtml(plan) : '';
+  const spec = specRefHtml(plan);
   const places = plan.pieces.reduce((n, s) => n + s.sites.length + s.statics.length, 0);
   const toWrite = plan.pieces.reduce((n, s) => n + s.todos.filter((t) => !t.written).length, 0);
   const builtPlaces = plan.pieces.reduce((n, s) => n + s.built.sites.filter(isBuiltPlace).length + s.built.comments.length, 0);
@@ -2792,6 +2800,7 @@ export function renderPlanPage(plan: Plan, stories: Story[], narratives: Narrati
   const body = `
 <h1>${esc(doc ? doc.title : `Plan — ${plan.feature}`)}</h1>
 ${lede}
+${spec ? `<p class="legend">What the user will see: ${spec}.</p>` : ''}
 ${doc && (plan.approved || doc.lots.length) ? `<p class="legend">${plan.approved ? `Approved on ${esc(plan.approved.approvedOn)}${plan.delta!.length ? `; <b>${plural(plan.delta!.length, 'unit')} not as approved</b>` : ', and as approved'}. ` : ''}<a href="${deliveryPage(plan.feature)}">The delivery${doc.lots.length ? `, in ${plural(doc.lots.length, 'lot')}` : ''}, and what moved since the approval</a>.</p>` : ''}
 ${points || bar ? `
 <h2 id="answers">Your answers${points ? ` — ${plural(points, 'point')} to confirm, each answered where it is stated` : ''}</h2>
@@ -3584,6 +3593,7 @@ export function renderDeliveryPage(plan: Plan, stories: Story[], index: SourceIn
     return `<div class="pline"><span class="mark">planned</span><span class="where">${esc(narrativeOfStory(d.name))}</span><span class="clause">steps still to build, ${d.state === 'new' ? 'planned' : 'planned otherwise'} since your approval — read them on ${cards ? `the plan page: ${cards}` : `<a href="${esc(plan.feature)}.html">the plan page</a>`}</span></div>`;
   };
   // The rules are drawn on the plan page: a waiver to confirm is answered here too, under the bar.
+  const spec = specRefHtml(plan);
   const answers = `${reviewBarHtml(plan)}${doc.waivers.filter((w) => w.toConfirm).map((w) => askHtml(waiverQuestion(w), `<b>No test holds <span class="rule">${esc(w.rule)}</span>.</b> ${planInline(w.reason, plan)}`, `ask-rule-${w.rule}`)).join('')}${reviewListHtml(plan)}`;
   const terminalApproval = !plan.approved || delta.length || deliveryToApprove(plan)
     ? `<details><summary>Approve from the terminal</summary><code>${esc(typed(config.commands.tool, SELF))} --approve ${esc(plan.feature)}</code></details>`
@@ -3611,7 +3621,7 @@ ${others.map((d) => d.story ? `<section class="piece moved">${departedStoryHtml(
 ${piecesHtml(lot, lot.pieces)}`;
   const body = `
 <h1>${esc(doc.title.replace(/\s+[—–-]\s+plan$/i, ''))} — delivery</h1>
-<p class="lede">The design is on <a href="${esc(plan.feature)}.html">the plan page</a>.${lots.length ? ` Lots: ${lots.map((l, i) => `<a href="#lot-${l.slug}">${i + 1} · ${esc(l.slug)}</a>`).join(' → ')}` : ''}</p>
+<p class="lede">The design is on <a href="${esc(plan.feature)}.html">the plan page</a>${spec ? `, and what the user will see in ${spec}` : ''}.${lots.length ? ` Lots: ${lots.map((l, i) => `<a href="#lot-${l.slug}">${i + 1} · ${esc(l.slug)}</a>`).join(' → ')}` : ''}</p>
 ${since}
 ${lots.length ? lots.map((l, i) => lotHtml(l, i + 1)).join('\n') : `<h2>No delivery yet</h2><p class="pbox">plan.md holds no "## Delivery": the tasks stage writes it.</p>`}
 ${loose.length && lots.length ? `<h2 id="loose">In no lot</h2>${piecesHtml(null, loose.map((x) => x.slug))}` : ''}

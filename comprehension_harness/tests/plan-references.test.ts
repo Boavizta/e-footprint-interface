@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JsonSource, checkSourceIndex } from '../json-source';
 import { parseIntent } from '../intent-md';
-import { deriveNarratives, renderDeliveryPage, renderPlanPage } from '../render';
+import { deriveNarratives, renderDeliveryPage, renderPlanPage, specRefHtml } from '../render';
 import { assemblePlans, idsToKeep, BESIDE, UNPLANNED, type PlanSite, type PlanTodo, type StaticSite } from '../plan';
 import { SourceIndex } from '../source-index';
 import type { SourceIndexDocument, Story } from '../stack';
@@ -64,6 +64,17 @@ describe('plan review order', () => {
     // A crossing is a position in the card's header, and no section of its own.
     expect(html).not.toContain('id="flows"');
     if (withFlow) expect(html).toContain('crossed by The customer pays a basket, near step <a href="../narratives/the-customer-pays-a-basket.html#the-customer-pays-a-basket-step-1">1</a>');
+  });
+});
+
+describe('the spec of a plan', () => {
+  it('is linked from the top of its two pages, as its page once that is drawn, and not named when there is none', () => {
+    const { index, plan } = example();
+    const pages = () => [renderPlanPage(plan, [], [], index), renderDeliveryPage(plan, [], index)];
+    for (const html of pages()) expect(html).not.toContain('>the spec</a>');
+    plan.rulesFile = 'specs/features/gift-cards/spec.md';
+    for (const html of pages()) expect(html.split('<h2')[0]).toMatch(/<a [^>]*specs\/features\/gift-cards\/spec\.md[^>]*>the spec<\/a>/);
+    expect(specRefHtml(plan, true)).toBe('<a href="../../features/gift-cards/spec.html">the spec</a>');
   });
 });
 

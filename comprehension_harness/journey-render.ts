@@ -55,7 +55,7 @@ import { blocksHtml, parseIntent } from './intent-md';
 import { renderStamp } from './render-stamp';
 import { FEATURES as FEATURES_FOLDER, JOURNEYS, MAP_DIR, PAGES, ROOT, config, featureFolder, typed } from './config';
 import { openSource } from './project-stack';
-import { INDEX_PAGE, NO_STORIES, SourceIndex, deriveNarratives, generatedPages, homeLink, readPlanSources, readStories, renderIndexPage, specsAwaited, type Narrative } from './render';
+import { PLANS_DIR, INDEX_PAGE, NO_STORIES, SourceIndex, deriveNarratives, generatedPages, homeLink, readPlanSources, readStories, renderIndexPage, specsAwaited, type Narrative } from './render';
 
 const OUT = join(ROOT, JOURNEYS);
 /** This script, from the root: an input of what it writes. */
@@ -847,6 +847,7 @@ function renderSpec(feature: string, journeys: Loaded[], linkOf: (site: StorySit
         <h3><a href="${page}">${esc(meta.name)}</a> <small>— ${path(s)}</small></h3>
         ${plannedBlock(J, spine, s, feature, base, { today: true }).html}${k === changed.length - 1 ? later : ''}</section>`).join('\n');
   }).join('\n');
+  const planned = existsSync(join(FEATURES, feature, 'plan.md'));
   const html = `<!doctype html>
 <html lang="en"${viewportStyle(journeys[0]?.cases[0].journey ?? {})}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${GENERATED}
 <title>${esc(intent.title)} — spec</title>
@@ -854,6 +855,7 @@ function renderSpec(feature: string, journeys: Loaded[], linkOf: (site: StorySit
 <div class="crumb">${homeLink(join(ROOT, featureFolder(feature)))}features / ${esc(feature)} · spec · <b>generated</b> from ${src(`${featureFolder(feature)}/spec.md`, null, 'spec.md')} and ${journeys.map((J) => src(J.cases[0].journey.file, null, J.cases[0].journey.file.split('/').pop())).join(', ')} · ${esc(renderStamp())}</div>
 <h1>${esc(intent.title)}</h1>
 <div class="lead">${intent.lead}</div>
+${planned ? `<p class="lead">How it is built: <a href="${esc(relative(join(FEATURES, feature), join(PLANS_DIR, `${feature}.html`)))}">the plan</a>.</p>` : ''}
 <div class="cards">${intent.cards}</div>
 <h2 class="part">What changes on screen — ${screens} screen${screens === 1 ? '' : 's'} of ${journeys.length} journey${journeys.length === 1 ? '' : 's'}, ${cases} case${cases === 1 ? '' : 's'} to add</h2>
 <p class="lead">Each changed screen today against its mockup, the elements that differ outlined. A journey's other screens are on its own page.</p>
