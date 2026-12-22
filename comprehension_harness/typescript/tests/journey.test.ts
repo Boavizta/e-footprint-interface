@@ -88,7 +88,7 @@ const STOCK_STEP = `const readStock = declareServerStep<{ left: number }>({
 });
 `;
 const IMPORTS = `import { expect, test } from '@playwright/test';
-import { elapse, journey, pauseClock, screen, seeded, serverCalls, serverStep, todo } from '${STACK}/journey';
+import { elapse, journey, pauseClock, plannedScreen, screen, seeded, serverCalls, serverStep, todo } from '${STACK}/journey';
 import { declareServerStep } from '${STACK}/server-steps';
 `;
 const JOURNEY = `${IMPORTS}
@@ -134,6 +134,7 @@ journey('Fill a basket', { who: 'A customer', wants: 'Their articles in the bask
   });
 
   todo(FEATURE, 'basket', 'a gift card shows its balance');
+  plannedScreen(FEATURE, 'card-typed', { from: 'basket', by: 'types a card number', what: 'The balance is shown.', mockup: 'docs/card-typed.html' });
 });
 `;
 // The cases of a run that fails: each says what it was refused for.
@@ -282,6 +283,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
       name: 'Fill a basket', slug: 'fill-a-basket', who: 'A customer', wants: 'Their articles in the basket',
       now: '2026-01-15T10:00:00Z', viewport: VIEWPORT, file: 'checks/basket.journey.spec.ts',
       todos: [{ feature: 'gift-cards', screen: 'basket', title: 'a gift card shows its balance', line: lineOf(JOURNEY, 'todo(FEATURE') }],
+      newScreens: [{ feature: 'gift-cards', screen: 'card-typed', from: 'basket', by: 'types a card number', what: 'The balance is shown.', mockup: 'docs/card-typed.html', line: lineOf(JOURNEY, 'plannedScreen(FEATURE') }],
     });
     expect(readdirSync(join(walked, FOLDER, 'cases')).sort()).toEqual([
       `${String(lines[0]).padStart(4, '0')}-adds-an-article.json`,
@@ -401,6 +403,10 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     ['a `todo` whose feature is no folder name',
       `${IMPORTS}\njourney('A', { who: 'a', wants: 'b', now: '2026-01-15T10:00:00Z' }, () => {\n  todo('Gift cards', 'basket', 'a title');\n});\n`,
       {}, 'a feature folder\'s name, then a screen id'],
+    ['a new screen beside no case of a journey', `${IMPORTS}\nplannedScreen('gift-cards', 'typed', { from: 'basket', by: 'types', what: 'w', mockup: 'm' });\n`, {}, 'journey: plannedScreen() is declared inside journey(…), beside its cases'],
+    ['a new screen reached from itself',
+      `${IMPORTS}\njourney('A', { who: 'a', wants: 'b', now: '2026-01-15T10:00:00Z' }, () => {\n  plannedScreen('gift-cards', 'basket', { from: 'basket', by: 'types', what: 'w', mockup: 'm' });\n});\n`,
+      {}, 'then the id of the screen it is reached from'],
     ['a server step whose truth is no server test',
       `${IMPORTS}\n${STOCK_STEP.replace('server-checks/stock.test.ts', 'checks/basket.journey.spec.ts')}`,
       {}, 'names checks/basket.journey.spec.ts as its truth, and a truth is a test of the real server'],

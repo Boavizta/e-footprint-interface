@@ -93,12 +93,14 @@ JOURNEY = '''
     from playwright.sync_api import expect
 
     from comprehension_harness.python.declare import titled
-    from comprehension_harness.python.journey import journey, planned_case, screen, seeded
+    from comprehension_harness.python.journey import journey, planned_case, planned_screen, screen, seeded
 
     FEATURE = "gift-cards"
 
 
     @journey("Fill a basket", who="A customer", wants="Their articles in the basket", now="2026-01-15T10:00:00Z")
+    @planned_screen(FEATURE, "card-typed", from_screen="basket", by="types a card number",
+                    what="The balance is shown.", mockup="docs/card-typed.html")
     class TestFillABasket:
         @titled("adds an article")
         def test_adds_an_article(self, page, site):
@@ -168,11 +170,13 @@ def test_a_journey_is_its_declaration_with_its_pages_viewport_and_a_case_a_file_
     assert declared == {
         "name": "Fill a basket", "slug": "fill-a-basket", "who": "A customer", "wants": "Their articles in the basket",
         "now": "2026-01-15T10:00:00Z", "viewport": {"width": 390, "height": 844}, "file": "checks/test_basket.py",
-        "todos": [{"feature": "gift-cards", "screen": "basket", "title": "a gift card shows its balance", "line": 34}]}
+        "todos": [{"feature": "gift-cards", "screen": "basket", "title": "a gift card shows its balance", "line": 36}],
+        "newScreens": [{"feature": "gift-cards", "screen": "card-typed", "from": "basket", "by": "types a card number",
+                        "what": "The balance is shown.", "mockup": "docs/card-typed.html", "line": 10}]}
     assert [file.name for file in sorted((walked / FOLDER / "cases").iterdir())] == [
-        "0011-adds-an-article.json", "0025-test-looks-only.json"]
+        "0013-adds-an-article.json", "0027-test-looks-only.json"]
     first, second = cases_of(walked)
-    assert (first["title"], first["line"], first["status"], first["journey"]) == ("adds an article", 11, "passed", declared)
+    assert (first["title"], first["line"], first["status"], first["journey"]) == ("adds an article", 13, "passed", declared)
     assert second["title"] == "test_looks_only"
 
 
@@ -210,8 +214,8 @@ def test_a_screen_is_captured_one_tag_a_line_with_its_stylesheet_apart(walked):
 def test_a_screen_is_at_the_line_of_its_own_call_not_its_cases(walked):
     case = cases_of(walked)[0]
 
-    assert case["line"] == 11
-    assert [screen["line"] for screen in case["screens"]] == [14, 18, 22, 23]
+    assert case["line"] == 13
+    assert [screen["line"] for screen in case["screens"]] == [16, 20, 24, 25]
 
 
 def test_a_return_is_compared_with_the_first_visit_and_kept_only_when_it_differs(walked):
@@ -278,11 +282,15 @@ def test_a_server_that_does_not_announce_its_requests_fails_the_case_saying_so(p
      "checks/test_bad.py:4 — @planned_case stands on a test of a @journey(…) class"),
     ('@planned_case("gift-cards", "basket", "a title")\ndef test_x():\n    assert True\n',
      "checks/test_bad.py:4 — @planned_case stands on a test with an empty body"),
+    ('@planned_screen("gift-cards", "typed", from_screen="basket", by="types", what="w", mockup="m")\ndef test_x():\n'
+     '    pass\n', "checks/test_bad.py:4 — @planned_screen stands on a @journey(…) class"),
+    ('@planned_screen("gift-cards", "typed", from_screen="typed", by="types", what="w", mockup="m")\ndef test_x():\n'
+     '    pass\n', "then the id of the screen it is reached from"),
     ('@planned_case("Gift cards", "basket", "a title")\ndef test_x():\n    pass\n',
      "takes a feature folder's name, then a screen id"),
 ])
 def test_a_declaration_or_a_call_that_does_not_have_the_shape_fails_the_run(project, declaration, said):
-    imports = "from comprehension_harness.python.journey import journey, planned_case, screen\n\n\n"
+    imports = "from comprehension_harness.python.journey import journey, planned_case, planned_screen, screen\n\n\n"
     root = project({**PROJECT, "checks/test_basket.py": "", "checks/test_bad.py": imports + declaration})
 
     done = run_journeys(root)

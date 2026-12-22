@@ -37,6 +37,11 @@ case a feature will add at a screen: one criterion of its spec, as a title. A ru
 page lists it under the screen, and the plan counts it as a case to write. Written, it keeps its title with
 ``@titled("<title>")`` (``declare.py``).
 
+``@planned_screen("<feature>", "<screen id>", from_screen=…, by=…, what=…, mockup=…)`` on the class, under its
+``@journey``, declares a screen a feature will add: no case reaches it yet, so there is no capture to hold its
+mockup against. It is drawn after the screen it is reached from, a captured one or another planned one, with
+what the user does there (``by``, as the rest of "The user …").
+
 ``seeded(page)`` ends the fixture part of a case: what was recorded so far is not part of the journey.
 
 ``pause_clock(page)`` stops the page's timers; from there ``elapse(page, ms, why)`` is the only way its time
@@ -107,6 +112,20 @@ def planned_case(feature: str, screen_id: str, title: str):
         return pytest.mark.skip(reason=f"planned: {feature} · {screen_id}: {title}")(case(function))
 
     return declare
+
+
+def planned_screen(feature: str, screen_id: str, *, from_screen: str, by: str, what: str, mockup: str):
+    """Declares, on the class of a journey, the screen ``screen_id`` that ``feature`` will add: reached from
+    ``from_screen`` when the user does what ``by`` says."""
+    if not all(isinstance(name, str) and ADDRESS.match(name) for name in (feature, screen_id, from_screen)) \
+            or from_screen == screen_id:
+        raise ValueError(f"@planned_screen({feature!r}, {screen_id!r}, from_screen={from_screen!r}, …) takes a feature "
+                         f"folder's name, a new screen's id, then the id of the screen it is reached from")
+    if not all(isinstance(text, str) and text.strip() for text in (by, what, mockup)):
+        raise TypeError("@planned_screen(…) says by=<what the user does>, what=<what the screen is> and "
+                        "mockup=<its page, from the root>, a string each")
+    return pytest.mark.planned_screen(feature=feature, screen=screen_id, **{"from": from_screen}, by=by, what=what,
+                                      mockup=mockup, line=sys._getframe(1).f_lineno)
 
 
 def _path(url: str) -> str:
@@ -364,12 +383,22 @@ class Journeys:
         self.started: set[str] = set()
         # The cases to write, by journey.
         self.todos: dict[str, list[dict]] = {}
+        # The screens to add, by journey.
+        self.new_screens: dict[str, list[dict]] = {}
         self.is_parallel = getattr(config, "workerinput", {}).get("workercount", 1) > 1
         self.command = " ".join(settings["commands"]["journeys"])
 
     def pytest_collection_modifyitems(self, items):
         for item in items:
             declared, case = item.get_closest_marker("journey"), item.get_closest_marker("planned_case")
+            for new in item.iter_markers("planned_screen"):
+                if declared is None:
+                    raise pytest.UsageError(f"{item.location[0]}:{new.kwargs['line']} — @planned_screen stands on a "
+                                            f"@journey(…) class")
+                new_screens = self.new_screens.setdefault(slug(declared.args[0]), [])
+                # The class's marker is met on each of its cases.
+                if new.kwargs not in new_screens:
+                    new_screens.append(new.kwargs)
             if case:
                 if declared is None:
                     raise pytest.UsageError(f"{item.location[0]}:{case.kwargs['line']} — @planned_case stands on "
@@ -411,7 +440,8 @@ class Journeys:
                                     f'one: the page fixture opens its context with viewport={{"width": …, "height": …}}')
         meta = {"name": name, "slug": slug(name), **marker.kwargs, "viewport": page.viewport_size,
                 "file": Path(str(item.path)).resolve().relative_to(self.recorder.root).as_posix(),
-                "todos": sorted(self.todos.get(slug(name), []), key=lambda todo: todo["line"])}
+                "todos": sorted(self.todos.get(slug(name), []), key=lambda todo: todo["line"]),
+                "newScreens": sorted(self.new_screens.get(slug(name), []), key=lambda new: new["line"])}
         folder = self.out / meta["slug"]
         if meta["slug"] not in self.started:
             self.started.add(meta["slug"])
@@ -470,4 +500,5 @@ def _journey_case(request):
 def pytest_configure(config):
     config.addinivalue_line("markers", "journey(name, who, wants, now): the test class walks a design journey (journey.py)")
     config.addinivalue_line("markers", "planned_case(feature, screen, title): a case to write in a journey (journey.py)")
+    config.addinivalue_line("markers", "planned_screen(feature, screen, from, by, what, mockup): a screen to add to a journey (journey.py)")
     config.pluginmanager.register(Journeys(config), "journeys")

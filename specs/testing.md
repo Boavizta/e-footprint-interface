@@ -238,7 +238,7 @@ it reached has been waited for. Between two screens the page shows the user's ac
   project's journeys are captured at. A capture that still moves between two runs
   names something else to pin there.
 - **A feature that changes a screen of a journey** declares it in the journey test: a planned
-  screen with its mockup, and a `@planned_case` per state worth seeing
+  screen with its mockup (`@planned_screen` for one the feature adds), and a `@planned_case` per state worth seeing
   (`.agents/repository.md` § "The stack").
 
 **Key helpers** (from `tests/e2e/utils.py` and `tests/e2e/conftest.py`):

@@ -117,6 +117,8 @@ the umbrella's brief.
    - **The screens the feature changes are walked by a journey first.** A screen no journey
      reaches gets its journey before the spec, on today's behaviour, in a commit of its own.
    - Mark each changed screen as planned, with a mockup: a full edited copy of today's capture.
+     What only shows once the user has acted is no change of the screen they acted on: declare it
+     as a new screen, with the screen it is reached from and that action, and plan its cases there.
      It opens with a comment saying what was edited in. The lot's brief prints that comment, so
      whoever writes the screen's case reads it and not the mockup.
    - **A case to write is one criterion, as a title that says what the screen reads.** Its title

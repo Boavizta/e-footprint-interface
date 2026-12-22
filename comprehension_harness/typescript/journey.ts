@@ -73,6 +73,12 @@
  * will add at a screen: one criterion of that feature's spec, as a title with
  * no body. Playwright lists it as a fixme; the feature's spec page lists it
  * under the screen (`comprehension_harness/journey-render.ts`).
+ *
+ * `plannedScreen(feature, screenId, { from, by, what, mockup })`, beside the cases,
+ * declares a screen a feature will add: no case reaches it yet, so there is no
+ * capture to hold its mockup against. It is drawn after the screen it is reached
+ * `from`, a captured one or another planned one, with what the user does there
+ * (`by`). A screen that exists and changes is `planned` on its own `screen(…)`.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -88,10 +94,10 @@ import {
   addStep, answerRequest, bindStep, unansweredLines, type BoundStep, type ServerCall, type ServerStep,
 } from './server-steps';
 import { CONFIG_FILE, JOURNEYS } from '../config';
-import type { Cause, Control, JourneyCase, PlannedCase, ScreenRecord, StorySite } from '../stack';
+import type { Cause, Control, JourneyCase, NewScreen, PlannedCase, ScreenRecord, StorySite } from '../stack';
 
 // What a run writes is the shape the journey pages read: the tools' own types (`comprehension_harness/stack.ts`).
-export type { Cause, Control, JourneyCase, PlannedCase, ScreenRecord, ServerCall, StorySite };
+export type { Cause, Control, JourneyCase, NewScreen, PlannedCase, ScreenRecord, ServerCall, StorySite };
 
 const ROOT = process.cwd();
 export const JOURNEYS_OUT = join(ROOT, JOURNEYS);
@@ -579,21 +585,29 @@ async function detach(page: Page, testInfo: TestInfo): Promise<void> {
   failOnUnnamedCalls(run, 'by the end of the case');
 }
 
-/** The journey whose cases are being declared: where a `todo` goes. */
-let declaring: PlannedCase[] | null = null;
+/** The journey whose cases are being declared: where a `todo` and a `plannedScreen` go. */
+let declaring: { todos: PlannedCase[]; newScreens: NewScreen[] } | null = null;
+const ADDRESS = /^[a-z][a-z0-9-]*$/;
 
 /** Declares a case `feature` will add at screen `screenId`: a criterion of its spec, as a title. It runs nothing. */
 export function todo(feature: string, screenId: string, title: string): void {
   if (!declaring) throw new Error('journey: todo() is declared inside journey(…), beside its cases');
-  if (!/^[a-z][a-z0-9-]*$/.test(feature) || !/^[a-z][a-z0-9-]*$/.test(screenId)) throw new Error(`journey: todo("${feature}", "${screenId}", …) — a feature folder's name, then a screen id`);
-  declaring.push({ feature, screen: screenId, title, line: callerLine() });
+  if (!ADDRESS.test(feature) || !ADDRESS.test(screenId)) throw new Error(`journey: todo("${feature}", "${screenId}", …) — a feature folder's name, then a screen id`);
+  declaring.todos.push({ feature, screen: screenId, title, line: callerLine() });
   test.fixme(`todo ${feature} · ${screenId}: ${title}`, () => {});
+}
+
+/** Declares a screen `feature` will add, reached `from` another when the user does what `by` says. It runs nothing. */
+export function plannedScreen(feature: string, screenId: string, { from, by, what, mockup }: Pick<NewScreen, 'from' | 'by' | 'what' | 'mockup'>): void {
+  if (!declaring) throw new Error('journey: plannedScreen() is declared inside journey(…), beside its cases');
+  if (![feature, screenId, from].every((name) => ADDRESS.test(name)) || from === screenId) throw new Error(`journey: plannedScreen("${feature}", "${screenId}", { from: "${from}", … }) — a feature folder's name, a new screen's id, then the id of the screen it is reached from`);
+  declaring.newScreens.push({ feature, screen: screenId, from, by, what, mockup, line: callerLine() });
 }
 
 /** Declares a journey: the cases inside are its runs, the first one canonical. */
 export function journey(name: string, intent: JourneyIntent, cases: () => void): void {
   test.describe(name, () => {
-    const todos: PlannedCase[] = [];
+    const declared = { todos: [] as PlannedCase[], newScreens: [] as NewScreen[] };
     // One worker, declaration order: the folder is rewritten from nothing by the run, and the first case is the spine.
     test.describe.configure({ mode: 'default' });
     test.use({ viewport: viewport(), timezoneId: 'UTC', locale: 'en-US', colorScheme: 'light', contextOptions: { reducedMotion: 'reduce' } });
@@ -601,7 +615,7 @@ export function journey(name: string, intent: JourneyIntent, cases: () => void):
     let meta: JourneyCase['journey'];
     let dir: string;
     test.beforeAll(({}, testInfo) => {
-      meta = { name, slug: slug(name), ...intent, viewport: viewport(), file: relative(ROOT, testInfo.file), todos };
+      meta = { name, slug: slug(name), ...intent, viewport: viewport(), file: relative(ROOT, testInfo.file), ...declared };
       dir = join(JOURNEYS_OUT, meta.slug);
       // A stale case or capture would be rendered as if this run had written it.
       for (const sub of ['cases', 'captures', 'shots']) rmSync(join(dir, sub), { recursive: true, force: true });
@@ -612,7 +626,7 @@ export function journey(name: string, intent: JourneyIntent, cases: () => void):
     test.beforeEach(async ({ page }, testInfo) => attach(page, testInfo, meta, dir));
     test.afterEach(async ({ page }, testInfo) => detach(page, testInfo));
 
-    declaring = todos;
+    declaring = declared;
     try { cases(); } finally { declaring = null; }
   });
 }

@@ -332,7 +332,7 @@ plugin and the declarations, which are pytest's.
 | `collector.py` | The pytest plugin that writes the stories |
 | `source_index.py`, `titles.py` | The two commands of the configuration |
 | `strip.py` | The strip of an archive, a fourth command: a feature's `built` calls and tags, its tests' title tags and its planned screens, taken off one file |
-| `journey.py`, `journey_page.js` | The journey helper, a pytest plugin over Playwright's browser tests, and what it runs in the page: `@journey`, `screen`, `@planned_case`, `seeded`, `pause_clock`, `elapse` |
+| `journey.py`, `journey_page.js` | The journey helper, a pytest plugin over Playwright's browser tests, and what it runs in the page: `@journey`, `screen`, `@planned_case`, `@planned_screen`, `seeded`, `pause_clock`, `elapse` |
 
 What the project writes to use it, the same in every project:
 

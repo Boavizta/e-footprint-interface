@@ -3,14 +3,15 @@
  * takes off one file, on the TypeScript parser. It is the stack's, not the tools': it knows that a built
  * place is a `built('<feature>#<slug>:<place>')` statement of the calls' file (`narrate.ts`), that a test's title is the
  * first argument of `it(…)`, `test(…)` or `reproduction(…)`, and that a journey's planned screen is the
- * `planned: { feature, mockup, what }` entry of the options `screen(…)` takes (`journey.ts`).
+ * `planned: { feature, mockup, what }` entry of the options `screen(…)` takes, or a `plannedScreen('<feature>', …)`
+ * statement for a screen it adds (`journey.ts`).
  *
  * Three things go, by their node and never by a pattern over the text:
- *  - each `built` statement of the feature, with the line it stands on; the `built` import goes with the last
- *    call of the file;
+ *  - each `built` statement of the feature, with the line it stands on; its import goes with the last call of
+ *    the file, and so does `plannedScreen`'s;
  *  - the tag and the `[rule]` of each test titled `<feature>#<slug>: <title> [<rule-slug>]`, which leaves `<title>`
  *    (`RULE_SUFFIX` of the contract: a bracket holding anything but a slug is the title's own words, and stays);
- *  - each planned screen entry that names the feature.
+ *  - each planned screen that names the feature, the entry of a changed one and the statement of a new one.
  *
  * A `built` call that is no statement of a block (an expression's operand, the only body of an `if`) is refused
  * with its line: taking it off would change what the code does.
@@ -69,31 +70,35 @@ export function stripTypeScript(file: string, text: string, feature: string): St
   const constants = new Map<string, string>();
   const edits: Edit[] = [];
   const taken: Stripped['taken'] = [];
-  const builtCalls = new Set<ts.Node>();
-  let builtElsewhere = false;
-  let builtImport: ts.ImportSpecifier | null = null;
+  // The two calls that go whole, each with its import once no use of it is left.
+  const calls = new Map(['built', 'plannedScreen'].map((name) => [name, { gone: new Set<ts.Node>(), elsewhere: false, import: null as ts.ImportSpecifier | null }]));
+  const nameOf = (node: ts.Expression | undefined) => (node && ts.isStringLiteralLike(node) ? node.text : node && ts.isIdentifier(node) ? constants.get(node.text) : undefined);
 
   const visit = (node: ts.Node): void => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isStringLiteralLike(node.initializer)) constants.set(node.name.text, node.initializer.text);
-    if (ts.isImportSpecifier(node) && node.name.text === 'built' && node.propertyName === undefined) builtImport = node;
+    if (ts.isImportSpecifier(node) && node.propertyName === undefined && calls.has(node.name.text)) calls.get(node.name.text)!.import = node;
     if (ts.isCallExpression(node)) {
       const first = node.arguments[0];
       // A built place of the feature: the statement goes, with its line.
-      if (ts.isIdentifier(node.expression) && node.expression.text === 'built' && first && ts.isStringLiteralLike(first) && builtTag.test(first.text)) {
+      const built = ts.isIdentifier(node.expression) && node.expression.text === 'built' && first && ts.isStringLiteralLike(first) && builtTag.test(first.text);
+      // A screen the feature adds: the same.
+      const added = ts.isIdentifier(node.expression) && node.expression.text === 'plannedScreen' && nameOf(first) === feature;
+      if (built || added) {
+        const said = built ? `built('${first.text}')` : `plannedScreen('${feature}', '${nameOf(node.arguments[1]) ?? '…'}', …)`;
         const statement = node.parent;
         const where = `${file}:${lineOf(node.getStart(sf))}`;
         if (!ts.isExpressionStatement(statement) || !(ts.isBlock(statement.parent) || ts.isSourceFile(statement.parent) || ts.isCaseClause(statement.parent) || ts.isDefaultClause(statement.parent))) {
-          throw new Error(`comprehension-strip: ${where} — built('${first.text}') is no statement of a block: taking it off would change the code around it. Take it off by hand`);
+          throw new Error(`comprehension-strip: ${where} — ${said} is no statement of a block: taking it off would change the code around it. Take it off by hand`);
         }
         // The statement's own comment, `/* @__PURE__ */`, opens the stretch.
         const comments = ts.getLeadingCommentRanges(text, statement.getFullStart()) ?? [];
         const own = comments.filter((c) => lineOf(c.pos) === lineOf(statement.getStart(sf)));
         const start = own.length ? own[0].pos : statement.getStart(sf);
         const lines = wholeLines(text, start, statement.getEnd());
-        if (!lines) throw new Error(`comprehension-strip: ${where} — built('${first.text}') shares its line with other code. Take it off by hand`);
+        if (!lines) throw new Error(`comprehension-strip: ${where} — ${said} shares its line with other code. Take it off by hand`);
         edits.push({ ...withItsBlank(text, lines), put: '' });
-        taken.push({ line: lineOf(node.getStart(sf)), kind: 'built', was: `built('${first.text}')` });
-        builtCalls.add(node.expression);
+        taken.push({ line: lineOf(node.getStart(sf)), kind: built ? 'built' : 'screen', was: said });
+        calls.get(built ? 'built' : 'plannedScreen')!.gone.add(node.expression);
       }
       // A test of the feature: its title loses the tag and the rule.
       if (first && ts.isStringLiteralLike(first) && titleTag.test(first.text) && (runs(node.expression) || isReproduction(node.expression))) {
@@ -108,22 +113,22 @@ export function stripTypeScript(file: string, text: string, feature: string): St
     // A planned screen of the feature: the entry goes from the options it stands in.
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'planned' && ts.isObjectLiteralExpression(node.initializer) && ts.isObjectLiteralExpression(node.parent)) {
       const named = node.initializer.properties.find((p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'feature');
-      const of = named && ts.isStringLiteralLike(named.initializer) ? named.initializer.text : named && ts.isIdentifier(named.initializer) ? constants.get(named.initializer.text) : undefined;
-      if (of === feature) {
+      if (nameOf(named?.initializer) === feature) {
         edits.push({ ...listElement(text, sf, node.parent.properties, node), put: '' });
         taken.push({ line: lineOf(node.getStart(sf)), kind: 'screen', was: `planned: { feature: '${feature}', … }` });
         return;
       }
     }
-    // Another use of `built` keeps its import: a call of another feature, the function handed on.
-    if (ts.isIdentifier(node) && node.text === 'built' && !builtCalls.has(node) && !ts.isImportSpecifier(node.parent)
-      && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) && !(ts.isPropertyAssignment(node.parent) && node.parent.name === node)) builtElsewhere = true;
+    // Another use of a call keeps its import: a call of another feature, the function handed on.
+    const call = ts.isIdentifier(node) ? calls.get(node.text) : undefined;
+    if (call && !call.gone.has(node) && !ts.isImportSpecifier(node.parent)
+      && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) && !(ts.isPropertyAssignment(node.parent) && node.parent.name === node)) call.elsewhere = true;
     ts.forEachChild(node, visit);
   };
   visit(sf);
 
-  const specifier = builtImport as ts.ImportSpecifier | null;
-  if (builtCalls.size > 0 && !builtElsewhere && specifier) {
+  for (const { gone, elsewhere, import: specifier } of calls.values()) {
+    if (gone.size === 0 || elsewhere || !specifier) continue;
     const names = specifier.parent;
     const declaration = names.parent.parent;
     const alone = names.elements.length === 1 && declaration.importClause?.name === undefined;

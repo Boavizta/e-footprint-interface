@@ -137,6 +137,28 @@ describe('a planned screen', () => {
   });
 });
 
+describe('a new screen', () => {
+  const journey = (feature: string) => lines(
+    "import { journey, plannedScreen } from './journey';",
+    "journey('Pay', intent, () => {",
+    "  todo('other-demo', 'card', 'a title');",
+    `  plannedScreen('${feature}', 'typed', {`,
+    "    from: 'card', by: 'types', what: 'The balance.', mockup: 'specs/features/demo/mockups/typed.html',",
+    '  });',
+    '});',
+  );
+
+  it('goes with its lines, and its import with the last one', () => {
+    const done = strip(journey('demo'), 'tests/e2e/a.spec.ts');
+    expect(done.text).toBe(lines("import { journey } from './journey';", "journey('Pay', intent, () => {", "  todo('other-demo', 'card', 'a title');", '});'));
+    expect(done.taken).toEqual([{ line: 4, kind: 'screen', was: "plannedScreen('demo', 'typed', …)" }]);
+  });
+
+  it('stays when it is another feature\'s', () => {
+    expect(strip(journey('other-demo'), 'tests/e2e/a.spec.ts')).toEqual({ text: journey('other-demo'), taken: [] });
+  });
+});
+
 describe('a file the stack does not read', () => {
   it('comes back as it is', () => {
     const text = "-- demo#cut: built('demo#cut:the-cut')\n";

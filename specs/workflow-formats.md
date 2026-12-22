@@ -72,7 +72,10 @@ Screen journeys are an optional verification capability, enabled by a nonempty
 `commands.journeys` in `comprehension.config.json`, independently of whether the product has a UI.
 Where configured, criteria best demonstrated visually are declared in the journey tests: a
 **planned screen** names the feature and a mockup fragment, and each criterion is a **case to
-write**, a title tagged with the feature and screen. Do not repeat that criterion in the spec.
+write**, a title tagged with the feature and screen. A planned screen is one of two: a screen that
+exists and **changes**, its mockup held against today's capture; or a **new** one an action leads
+to, declared with the screen it is reached from and what the user does there, and held against
+nothing until a case reaches it. Do not repeat that criterion in the spec.
 Other behavior uses appropriate tests regardless of UI presence. Without configured journeys,
 the spec stands alone; describe any relevant visible changes in its prose without requiring
 captures or a browser run. Local conventions and test tiers belong in `.agents/repository.md`.
