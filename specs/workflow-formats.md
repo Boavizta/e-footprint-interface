@@ -73,7 +73,8 @@ Screen journeys are an optional verification capability, enabled by a nonempty
 Where configured, criteria best demonstrated visually are declared in the journey tests: a
 **planned screen** names the feature and a mockup fragment, and each criterion is a **case to
 write**, a title tagged with the feature and screen. A planned screen is one of two: a screen that
-exists and **changes**, its mockup held against today's capture; or a **new** one an action leads
+exists and **changes**, its mockup held against today's capture, what differs outlined and what
+is gone pointed at by name; or a **new** one an action leads
 to, declared with the screen it is reached from and what the user does there, and held against
 nothing until a case reaches it. A feature often does both: the box it adds changes one screen,
 and typing there leads to a new one. Plan the change too, and the page starts from it. Do not repeat that criterion in the spec.
