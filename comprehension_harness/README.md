@@ -393,7 +393,7 @@ project's `tsconfig.json`.
 |---|---|
 | `narrate.ts` | The calls (`narrate`, `event`, `arrival`, `planned`, `built`, `canonical`), as the reference a project copies into its own code |
 | `declare.ts` | What a test declares: `narrative`, with what it rides on and its tags, and `reproduction` |
-| `collector.ts`, `story.ts` | The setup file of the unit tests that writes the stories, and what it holds a story to |
+| `collector.ts`, `story.ts` | The setup file of the integration tests that writes the stories, and what it holds a story to |
 | `source.ts`, `titles.ts`, `strip.ts` | The source index, the title reader and the strip of an archive; `index.ts` hands them to the tools |
 | `project.ts` | What the stack reads of the project, in one place: where its calls are, the folders a call can stand in, the viewport of its journeys |
 | `server-steps.ts`, `server-fetch.ts` | A step the server takes in a flow, declared once with the test that pins the real server, and answered from a fixture in a test that stops at the network: here to a narrative test's `fetch`, in a journey to the browser's request |
@@ -408,8 +408,8 @@ What the project writes to use it, the same in every project:
   the product, a call is written `/* @__PURE__ */ narrate(…)` so that the build drops it with its
   sentence and its watch.
 - In `comprehension.config.json`, `"stack": { "module": "comprehension_harness/typescript/index.ts",
-  "calls": "<its code>/narrate.ts" }`, and the command of its unit tests under `commands.tests`.
-- `comprehension_harness/typescript/collector.ts` among the `setupFiles` of its unit tests.
+  "calls": "<its code>/narrate.ts" }`, and the command of its unit and integration tests under `commands.tests`.
+- `comprehension_harness/typescript/collector.ts` among the `setupFiles` of that same test run.
 - A test file that declares a narrative imports `narrative` from `declare.ts` by a relative path.
   That import is how the source index finds the file, named `*.test.ts` or `*.test.tsx`, under
   the folders of `source.app` and `tests.roots`.
