@@ -151,8 +151,10 @@ export const INDEX_PAGE = join(ROOT, PAGES, 'index.html');
 const TO_ROOT = `${relative(NARRATIVES_DIR, ROOT)}/`;
 /** From a page folder to the documents' folder, where `review-links.js` is. */
 const TO_DOCS = `${relative(NARRATIVES_DIR, join(ROOT, config.docs))}/`;
-/** The link every page carries back to the project's hub, when it has one. */
-const HUB = config.hub ? `<a href="${relative(NARRATIVES_DIR, join(ROOT, config.hub.page))}" target="_blank" rel="noopener">${config.hub.label}</a>` : '';
+/** The link every page carries back to the project's hub, when it has one: from the folder the page is written in, or
+ *  after the `prefix` a server puts before the paths of `fromDir`. */
+const hubLink = (fromDir: string, prefix = '') => config.hub ? `<a href="${prefix}${relative(fromDir, join(ROOT, config.hub.page))}" target="_blank" rel="noopener">${config.hub.label}</a>` : '';
+const HUB = hubLink(NARRATIVES_DIR);
 /** The way back to the list of every generated page, first on the top line of each page written in `fromDir`.
  *  Styled inline: the journey and spec pages carry a stylesheet of their own. */
 export const homeLink = (fromDir: string) => `<a href="${relative(fromDir, INDEX_PAGE)}" title="Every generated page" style="display:inline-block;margin-right:.5em;padding:0 .45em;border-radius:4px;background:#4f46e5;color:#fff;font-weight:600;text-decoration:none">CH</a>`;
@@ -3725,9 +3727,10 @@ export function renderIndexPage(groups: Array<{ kind: string; pages: ListedPage[
   const note = awaitedHtml(awaited);
   const shown = note && !groups.some((group) => group.kind === SPECS) ? [...groups, { kind: SPECS, pages: [] }] : groups;
   const list = shown.map(({ kind, pages }) => `<h2>${kind}</h2>${pages.length ? `<ul>${pages.map((x) => `<li><a href="${esc(prefix + x.href)}">${esc(x.title)}</a>${tagBadges(x.tags)} <small>${esc(x.href)}</small></li>`).join('')}</ul>` : ''}${kind === SPECS ? note : ''}`).join('');
+  const hub = prefix ? hubLink(join(ROOT, config.docs), prefix) : hubLink(dirname(INDEX_PAGE));
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="generator" content="${esc(SELF)}"><title>${esc(config.name)} — generated pages</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem}h2{font-size:1rem;margin:1.4rem 0 .3rem}ul{margin:0;padding-left:1.2rem}small{color:#6b7280;margin-left:.4rem}p{margin:.4rem 0}.failed{color:#b91c1c}button{font:inherit;padding:.25rem .7rem;cursor:pointer}</style></head>
-<body><h1>${esc(config.name)} — generated pages</h1>${HUB ? `<p>${HUB}</p>` : ''}${tests ? offeredTestsHtml(tests) : ''}${list || '<p>No page yet: the first render follows the first test run.</p>'}</body></html>
+<body><h1>${esc(config.name)} — generated pages</h1>${hub ? `<p>${hub}</p>` : ''}${tests ? offeredTestsHtml(tests) : ''}${list || '<p>No page yet: the first render follows the first test run.</p>'}</body></html>
 `;
 }
 
