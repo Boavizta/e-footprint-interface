@@ -165,8 +165,6 @@
   .segment { border-left: 3px solid #fde68a; padding-left: .6rem; margin: 0 0 .4rem .4rem; }
   .rides { margin: .2rem 0 .3rem calc(var(--chain) + .9rem); font-size: .78rem; color: var(--muted); }
   .rides > summary { margin: 0; font-size: inherit; }
-  .rides > summary a { color: inherit; }
-  .rides > summary a:hover { color: var(--accent); }
   .rides .ride-details { margin: .25rem 0 .4rem 1rem; }
   .rides .test { display: block; margin-top: .15rem; font-size: .74rem; color: var(--faint); }
   @media (max-width: 46rem) { .event, .arrival, .arrival.without-watch { grid-template-columns: 1fr; } .event > :not(.chain), .arrival > :not(.chain) { margin-left: var(--mark); } .event .watch, .arrival .watch { margin-top: .35rem; } .rides { margin-left: var(--mark); } }
@@ -186,7 +184,6 @@
   .named details.via-sentence[open] > summary { margin-right: .4rem; }
   .planned-changes { margin: .2rem 0 .3rem calc(var(--chain) + .9rem); font-size: .78rem; color: #b45309; }
   .planned-changes > summary { margin: 0; font-size: inherit; color: inherit; }
-  .planned-changes > summary a { color: inherit; }
   .planned-changes > .planned { margin-left: calc(-1 * (var(--chain) + .9rem)); }
   @media (max-width: 46rem) { .planned-changes { margin-left: var(--mark); } .planned-changes > .planned { margin-left: calc(-1 * var(--mark)); } }
   .planned { display: grid; grid-template-columns: var(--chain) 1fr; gap: 0 .9rem; padding: .4rem 0; font-size: .88rem; color: var(--muted); border-top: 1px dashed #fbbf24; border-bottom: 1px dashed #fbbf24; align-items: start; }
