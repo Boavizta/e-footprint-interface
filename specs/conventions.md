@@ -68,7 +68,7 @@ For data and array operations:
 ## Documentation upkeep
 
 - If you notice that the AGENTS.md or specs/ files are missing important information that would allow for less context gathering in developments, propose improvements.
-- Follow `workflow.md` § "Documentation ownership" when updating explanations: maintain their canonical home and remove overlapping prose when a narrative replaces it.
+- Follow [`workflow.md`](../comprehension_harness/workflow.md) § "Documentation ownership" when updating explanations: maintain their canonical home and remove overlapping prose when a narrative replaces it.
 
 ## Form field metadata suffixes
 

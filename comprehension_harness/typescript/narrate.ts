@@ -25,7 +25,7 @@
  * The sentence is markdown-lite: `**bold**` for the rule the step enacts,
  * backticks for a code symbol (linked to its declaration when the renderer can
  * resolve it), nothing else; how to write one, and the sixty words and one
- * bold `comprehension-render --check` holds it to, is `specs/workflow-formats.md`
+ * bold `comprehension-render --check` holds it to, is `comprehension_harness/workflow-formats.md`
  * § "A `narrate` sentence". The watch is a thunk the collector calls, so that
  * `/* @__PURE__ *\/ narrate(...)` drops the call, its sentence AND its watch
  * expressions from the production build — a plain object argument left its
@@ -42,6 +42,11 @@
  * renderer opens a segment at each event and groups the steps that follow under
  * it. Sentence convention: the subject is the actor — "The user taps …", "A
  * late answer lands …".
+ *
+ * `section('<headline>')` opens a chapter of a long chain: "The answer is
+ * settled". It is written by hand beside the first step it heads, and the pages
+ * group under it the steps that follow, until the next section or the next cause.
+ * It is no step and no cause, and a chain that reads well without one has none.
  *
  * `arrival('<name>', '<sentence>', watch)` marks data that has come: the answer
  * of a read, on the line after its `await`. It says the answer is there, not that
@@ -75,8 +80,10 @@
  * each with its own), called by the collector as a watch is; `distinct`, the keys
  * of the watch each crossing should see a value of its own for (a key, or a list),
  * for a bug no crossing shows alone. The plan's page sets what the reproduction
- * saw against it. The source index reads both from the source, as written, and
- * refuses anything but those literals, so the call stays inert.
+ * saw against it. On a `planned` call alone, `today` says what the place does now,
+ * where the change replaces, removes or moves something its clause does not say.
+ * The source index reads all three from the source, as written, and refuses
+ * anything but those literals, so the call stays inert.
  *
  * `narrate.planned('<flow>:<step>', '<sentence>', { changes: ['<feature>#<slug>:<place>'] })`
  * is a step of a narrative planned before its first run, at the code that will
@@ -99,7 +106,7 @@
 
 export type NarrateWatch = () => Record<string, unknown>;
 
-export type NarrateKind = 'step' | 'event' | 'arrival' | 'canonical' | 'planned';
+export type NarrateKind = 'step' | 'event' | 'section' | 'arrival' | 'canonical' | 'planned';
 
 /** The piece of a plan a site belongs to: `<feature>#<slug>`, both kebab-case, and the place of the piece the
  *  site is, when the tag names one: `<feature>#<slug>:<place>`. */
@@ -123,6 +130,12 @@ export interface PlannedSite extends PlannedTag {
 export interface PlannedExpectation {
   expect?: Record<string, unknown> | (() => Record<string, unknown>);
   distinct?: string | readonly string[];
+}
+
+/** What a `planned` call says beside its clause: what the place should see, and what it does `today`, read from
+ *  the source alone. */
+export interface PlannedDetail extends PlannedExpectation {
+  today?: string;
 }
 
 // A literal, so the bundler sees no side effect and drops it with the calls.
@@ -197,6 +210,11 @@ export function event(sentence: string, watch?: NarrateWatch): void {
   record('event', sentence, watch);
 }
 
+/** A chapter of a chain: the steps that follow stand under this headline, until the next one or the next cause. */
+export function section(headline: string): void {
+  record('section', headline, undefined);
+}
+
 /**
  * Data that has come, under the name the steps that need it give in `after`: one kebab-case name, one call of
  * that name in the source. The name is read from there, and the collector is handed the sentence and the watch.
@@ -229,9 +247,10 @@ function recordPlanned(tag: string, change: PlannedSite['change'], sentence: str
  * will then narrate. In a shell (a new export whose body is this call and a
  * `throw`), the added seam. `planned.remove(…)` marks the function it sits in
  * as one the piece removes. Implementing the piece replaces the call with code
- * plus a `narrate`. `said` is what the place should see once it is built.
+ * plus a `narrate`. `said` is what the place should see once it is built, and
+ * what it does today.
  */
-function plannedChange(tag: string, sentence: string, watch?: NarrateWatch, said?: PlannedExpectation): void {
+function plannedChange(tag: string, sentence: string, watch?: NarrateWatch, said?: PlannedDetail): void {
   recordPlanned(tag, 'changed', sentence, watch, said);
 }
 

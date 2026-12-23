@@ -16,6 +16,9 @@ export const STORIES_SWITCH = 'COMPREHENSION_STORIES';
  *  comprehension`) re-renders at every change there, between a write of the test and its removal. */
 export const STORIES_DIR_SWITCH = 'COMPREHENSION_STORIES_DIR';
 
+/** The global a marked file gives the table of its functions to (`entered.ts`), and the collector answers. */
+export const ENTERED_GLOBAL = '__comprehensionEntered';
+
 /**
  * Hits one call site records in full per phase of a test. A page that holds a dozen live reads, each crossing
  * one site at every render, came to about 135 with no loop: the cap leaves room for that, and stops a loop.

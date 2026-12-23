@@ -28,12 +28,13 @@
  * its body untouched. Its story is the bug's evidence, written whatever it crossed, with how it failed
  * (`Story.reproduction`, `Story.failure`), so it observes everything it has to and asserts once, at its end: a
  * story stops where its test fails. It is one test, not one a case: it reads its cases itself.
+ * Where it reads several cases, it names them (`observedCases`), so the page says in which of them the bug shows.
  * `REPRO_UNMASK=1` runs every reproduction as a plain `it`, so its real failure is printed: the editor
  * extension's debug run sets it.
  */
 import { describe, it, type TestContext } from 'vitest';
 
-import { NARRATIVE_TAGS, type NarrativeDeclaration, type NarrativeTag } from '../stack';
+import { NARRATIVE_TAGS, type NarrativeDeclaration, type NarrativeTag, type ObservedCase } from '../stack';
 
 export type { NarrativeDeclaration, NarrativeTag };
 
@@ -93,4 +94,54 @@ export function reproduction(title: string, fn: (context: TestContext) => unknow
       throw error;
     }
   }, timeout);
+}
+
+type Values = Record<string, unknown>;
+
+/** The cases of the test being run, and the one its body is in: read by the collector. */
+let run: { cases: ObservedCase[]; current: string | null } = { cases: [], current: null };
+export const casesOfTheRun = () => run;
+export function forgetCases(): void {
+  run = { cases: [], current: null };
+}
+
+/** The keys of a case whose value is not the one it should be. */
+const wrongKeys = (seen: Values, should: Values) => Object.keys(should).filter((key) => JSON.stringify(seen[key]) !== JSON.stringify(should[key]));
+
+/**
+ * The cases of a test that reads several, each named, so that the bug's page says which of them go wrong and
+ * which hold today, and in which one each place was crossed. `see` runs one case and keeps what it saw beside
+ * what it should have; it asserts nothing. `hold`, the test's last line, asserts them all at once. The body is
+ * the same once the test is a plain `it(…)`.
+ *
+ *     const cases = observedCases();
+ *     await cases.see('a card with nothing left', { charged: 0 }, async () => ({ charged: await pay(empty) }));
+ *     cases.hold();
+ */
+export function observedCases() {
+  const own: typeof run = { cases: [], current: null };
+  run = own;
+  return {
+    async see<T extends Values>(name: string, should: Partial<T>, look: () => T | Promise<T>): Promise<T> {
+      if (own.current !== null) throw new Error(`observedCases: "${name}" is seen inside "${own.current}" — cases are seen one after the other, each awaited`);
+      if (own.cases.some((c) => c.name === name)) throw new Error(`observedCases: two cases are named "${name}"`);
+      own.current = name;
+      try {
+        const seen = await look();
+        own.cases.push({ name, watch: seen, expect: should });
+        return seen;
+      } finally {
+        own.current = null;
+      }
+    },
+    hold(): void {
+      if (own.cases.length === 0) throw new Error('observedCases: no case was seen');
+      const wrong = own.cases.flatMap(({ name, watch, expect }) => {
+        const [seen, should] = [watch as Values, expect as Values];
+        const keys = wrongKeys(seen, should);
+        return keys.length ? [`${name}: ${keys.map((key) => `${key} ${JSON.stringify(seen[key])}, should be ${JSON.stringify(should[key])}`).join('; ')}`] : [];
+      });
+      if (wrong.length) throw new Error(`${wrong.length} of ${own.cases.length} cases went wrong\n${wrong.join('\n')}`);
+    },
+  };
 }

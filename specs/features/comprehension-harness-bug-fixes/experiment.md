@@ -122,7 +122,7 @@ separate case.
 
 ## The primitives
 
-Built on Task 9, and stated for a reader in `specs/workflow-formats.md` § "A bug":
+Built on Task 9, and stated for a reader in `comprehension_harness/workflow-formats.md` § "A bug":
 
 - **A reproduction**: `@reproduces("<feature>#<slug>: <title>")`, a written test a run expects to
   fail. Several per piece. Its story is kept whatever it crossed, with how it failed.

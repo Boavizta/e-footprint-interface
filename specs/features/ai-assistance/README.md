@@ -207,7 +207,7 @@ Illustrative experiment arithmetic: 12 cases × 2 workflows × 3 repetitions = 7
 - Which evidence sources are suitable for numerical refinement, and where must the tool abstain or preserve a hypothesis?
 - What are the experiment budget, latency goals, retry limits, and decision thresholds?
 
-The proposed next step is a short experiment brief and three reviewed cases, followed by a minimal runner if authorized. Results should determine the initial product scope and then inform the formal spec, plan, and UX. The [spec-driven workflow](../../workflow.md) permits investigations before shipping feature work; this handoff does not advance those gates.
+The proposed next step is a short experiment brief and three reviewed cases, followed by a minimal runner if authorized. Results should determine the initial product scope and then inform the formal spec, plan, and UX. The [spec-driven workflow](../../../comprehension_harness/workflow.md) permits investigations before shipping feature work; this handoff does not advance those gates.
 
 ## Relevant project references
 
@@ -215,6 +215,6 @@ The proposed next step is a short experiment brief and three reviewed cases, fol
 - [Forms and relationships](../../architecture/forms-and-relationships.html) for current source metadata and simplified inputs; [onboarding](../../architecture/onboarding.html) for current starting examples.
 - [Library architecture](../../../../e-footprint/specs/architecture/index.html) and [modeling-method roadmap](../../../../e-footprint/specs/modeling_logic_roadmap.md).
 - [Interface reference modeling](../../e-footprint-modeling/README.md) and [user needs backlog](../../../user_research/needs-backlog.md), including operational data import and telemetry needs.
-- [Canonical workflow](../../../../e-footprint/specs/workflow.md) and [local spec-specify skill](../../../../e-footprint/.agents/skills/spec-specify/SKILL.md).
+- [Canonical workflow](../../../../e-footprint/comprehension_harness/workflow.md) and [local spec-specify skill](../../../../e-footprint/.agents/skills/spec-specify/SKILL.md).
 
 These references supply current implementation context; this document preserves the conversation's ideas without asserting that they have since shipped elsewhere.

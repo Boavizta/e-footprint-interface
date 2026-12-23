@@ -31,6 +31,15 @@
  * of a screen worth seeing has an id of its own: the card after a save is
  * `review-rule-saved`, not a second `review-rule`.
  *
+ * `narrative('<title>', () => { test(…) })`, inside a journey, says that its cases tell a narrative of the code
+ * beside the screens: the first is its reference case, the others its variants, the docblock above it its summary,
+ * as with the `narrative` of a unit test. The run writes each case's story where a unit run writes its own
+ * (`collector.ts`), so the same pages, checks and map read it. A step it crosses that another test's narrative
+ * tells is a ride, read off the run: none is declared. A cause no code of the app says (the user opens a page by its
+ * address) is an `event` the case calls, from the calls' file, as a unit test does. Where the dev server marks the
+ * app's files (`entered.ts`), the story says which functions ran, as a unit test's does, but for those of the app's
+ * start (`Ran`).
+ *
  * `seeded(page)` ends the fixture part of a case: what the page recorded while
  * the test was seeding IndexedDB is not part of the journey.
  *
@@ -81,20 +90,23 @@
  * (`by`). A screen that exists and changes is `planned` on its own `screen(…)`.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { test, type Page, type Route, type TestInfo } from '@playwright/test';
 import { TraceMap, originalPositionFor } from '@jridgewell/trace-mapping';
 import {
   CONTROL_SELECTOR, capturePage, clearControlStamps, installRecorder, listControls, settlePage, twoFrames,
-  type ControlDescriptor, type PageEntry,
+  type ControlDescriptor, type PageFrame, type RanFunction, type StampedEntry,
 } from './journey-page';
-import { projectOfConfig } from './project';
+import type { NarrateCollector } from './narrate';
+import { callsPath, projectOfConfig, slug } from './project';
 import {
   addStep, answerRequest, bindStep, unansweredLines, type BoundStep, type ServerCall, type ServerStep,
 } from './server-steps';
-import { CONFIG_FILE, JOURNEYS } from '../config';
-import type { Cause, Control, JourneyCase, NewScreen, PlannedCase, ScreenRecord, StorySite } from '../stack';
+import { ENTERED_GLOBAL, MAX_HITS_PER_SITE } from './story';
+import { CONFIG_FILE, JOURNEYS, STORIES_DIR, layout, storyFile } from '../config';
+import type { CappedSite, Cause, Control, EnteredFunction, JourneyCase, NewScreen, PlannedCase, ScreenRecord, Story, StoryFrame, StoryHit, StorySite } from '../stack';
 
 // What a run writes is the shape the journey pages read: the tools' own types (`comprehension_harness/stack.ts`).
 export type { Cause, Control, JourneyCase, NewScreen, PlannedCase, ScreenRecord, ServerCall, StorySite };
@@ -111,8 +123,6 @@ function viewport(): { width: number; height: number } {
   if (!project.viewport) throw new Error(`journey: ${CONFIG_FILE} — "stack.viewport" is missing: { "width": …, "height": … }, the one size this project's journeys are captured at`);
   return project.viewport;
 }
-
-export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
 
 export interface JourneyIntent {
   /** Who walks it. */
@@ -131,7 +141,88 @@ export interface ScreenOptions {
 }
 
 
-type LogEntry = PageEntry | { kind: 'nav'; url: string } | { kind: 'server'; call: ServerCall } | { kind: 'time'; ms: number; why: string; url: string };
+/** A hit made in this process: an `event` the case calls. */
+type OwnHit = { kind: 'own'; at: number; hit: Pick<StoryHit, 'kind' | 'sentence' | 'watch'>; frames: StoryFrame[] };
+type LogEntry = StampedEntry | OwnHit | { kind: 'nav'; at: number; url: string } | { kind: 'server'; at: number; call: ServerCall } | { kind: 'time'; at: number; ms: number; why: string; url: string };
+
+/** This process's instant, on the machine's clock the page stamps its entries with. */
+const now = () => performance.timeOrigin + performance.now();
+
+/**
+ * The entries in the order they happened. The page's come through a channel of their own, in their order, and later
+ * than what this process records meanwhile: a tap can reach the log after the answer to the call it sent. So an
+ * answer, or a cause the case says, goes before the first entry made after it.
+ */
+export function inOrder(log: readonly LogEntry[]): LogEntry[] {
+  const placed = (entry: LogEntry) => entry.kind === 'server' || entry.kind === 'own';
+  const out: LogEntry[] = log.filter((entry) => !placed(entry));
+  for (const entry of log.filter(placed)) {
+    const later = out.findIndex((other) => other.at > entry.at);
+    out.splice(later === -1 ? out.length : later, 0, entry);
+  }
+  return out;
+}
+
+/**
+ * The functions the page ran, for the story of the case (`Story.entered`). A page runs the whole app, where a unit
+ * test runs what it calls: most of what a case enters is the app starting, the same in every journey. So what the
+ * page ran before `seeded` is left out, unless it runs again once the user has acted or time has passed.
+ */
+class Ran {
+  private readonly start = new Set<string>();
+  private readonly known = new Map<string, RanFunction>();
+  private readonly kept = new Map<string, RanFunction>();
+  private readonly tellers = new Set<string>();
+  /** What ran since the last call that tells: kept if another one follows. */
+  private pending = new Map<string, RanFunction>();
+  private telling = false;
+  private acted = false;
+
+  static readonly key = (f: RanFunction) => `${f.file}#${f.fn}`;
+
+  /** What ran while the page answered the seed. */
+  starts(ran: RanFunction[]): void {
+    for (const f of ran) { this.known.set(Ran.key(f), f); this.start.add(Ran.key(f)); }
+  }
+
+  runs(ran: RanFunction[]): void {
+    for (const f of ran) {
+      this.known.set(Ran.key(f), f);
+      if (this.telling && (this.acted || !this.start.has(Ran.key(f)))) this.pending.set(Ran.key(f), f);
+    }
+  }
+
+  acts(): void {
+    this.acted = true;
+  }
+
+  /** The page the seed was planted on goes: all it ran was the app starting. */
+  leavesSeed(): void {
+    this.starts([...this.known.values()]);
+    this.kept.clear();
+    this.tellers.clear();
+    this.pending = new Map();
+  }
+
+  /** A call that tells, at `site` where the page made it: it stands in the innermost function its line is in. */
+  tells(site: StorySite): void {
+    this.telling = true;
+    for (const [key, f] of this.pending) this.kept.set(key, f);
+    this.pending = new Map();
+    const teller = [...this.known.values()].filter((f) => f.file === site.file && f.line <= site.line && site.line <= f.endLine)
+      .sort((a, b) => (a.endLine - a.line) - (b.endLine - b.line))[0];
+    if (!teller) return;
+    this.tellers.add(Ran.key(teller));
+    this.kept.set(Ran.key(teller), teller);
+  }
+
+  /** None where no file is marked. */
+  entered(): EnteredFunction[] | undefined {
+    if (this.known.size === 0) return undefined;
+    return [...this.kept].filter(([, f]) => f.complexity > 0)
+      .map(([key, { file, fn, line, complexity }]) => ({ file, fn, line, complexity, ...(this.tellers.has(key) ? { tells: true as const } : {}) }));
+  }
+}
 
 /** A frame of the page's faked clock, in its milliseconds. */
 const FRAME_MS = 16;
@@ -162,6 +253,11 @@ interface Run {
    * last arrived or was answered (this process's clock), and how many the document now loaded has sent.
    */
   calls: { inFlight: number; lastAt: number; sinceLoad: number };
+  /** What the case adds to the narrative it tells (`narrative`); null for a case that tells none. `settling` from
+   *  `seeded` to the first thing the case does or says: a step the page crosses meanwhile answers the seed, and is
+   *  told to nobody. `onSeed` until something happens to the page the seed was planted on, or it is left
+   *  (`leaveSeed`). */
+  told: { title: string; canonical: boolean; settling: boolean; from: number | null; hits: StoryHit[]; tallies: Map<string, CappedSite>; ran: Ran; onSeed: boolean } | null;
 }
 
 const runs = new WeakMap<Page, Run>();
@@ -187,31 +283,52 @@ function mapOf(url: string): Promise<TraceMap | null> {
   return found;
 }
 
-const FRAME = /^\s*at (?:(.+?) \()?(https?:\/\/[^\s)]+?):(\d+):(\d+)\)?\s*$/;
+/** A frame of the page in TypeScript coordinates, through Vite's source map; its file as a path from the root. */
+async function mapped(frame: PageFrame): Promise<StoryFrame> {
+  const map = await mapOf(frame.url);
+  const found = map ? originalPositionFor(map, { line: frame.line, column: frame.column - 1 }) : null;
+  const placed = found?.line != null;
+  return {
+    file: new URL(frame.url).pathname.replace(/^\//, ''), fn: frame.fn, mappedFn: found?.name ?? null,
+    line: found?.line ?? frame.line, column: placed ? (found.column ?? 0) + 1 : frame.column, ...(placed ? {} : { mapped: false as const }),
+  };
+}
 
-/** The call site of a browser hit, in TypeScript coordinates: the first frame outside the calls' file, through Vite's source map. */
-async function siteOf(stack: string): Promise<StorySite> {
-  for (const line of stack.split('\n')) {
-    const m = FRAME.exec(line);
-    if (!m) continue;
-    const url = new URL(m[2]);
-    if (url.pathname === CALLS_URL) continue;
-    const map = await mapOf(m[2]);
-    const mapped = map ? originalPositionFor(map, { line: Number(m[3]), column: Number(m[4]) - 1 }) : null;
-    return {
-      file: url.pathname.replace(/^\//, ''),
-      line: mapped?.line ?? Number(m[3]),
-      fn: m[1]?.replace(/^(?:async |new )/, '') ?? null,
-    };
-  }
-  return { file: '?', line: 0, fn: null };
+/** The call site of a browser hit, the first frame outside the calls' file, then the frames above it. */
+function framesOf(frames: PageFrame[]): { site: PageFrame | null; above: PageFrame[] } {
+  const own = frames.filter((f) => /^https?:/.test(f.url));
+  const at = own.findIndex((f) => new URL(f.url).pathname !== CALLS_URL);
+  return at === -1 ? { site: null, above: [] } : { site: own[at], above: own.slice(at + 1) };
+}
+
+/** Adds a hit to the story its case tells, the first `MAX_HITS_PER_SITE` of a site in full and the rest counted. */
+function tell(told: NonNullable<Run['told']>, at: number, hit: Omit<StoryHit, 'atMs' | 'phase'>): void {
+  told.from ??= at;
+  if (hit.kind !== 'planned' && hit.kind !== 'section') told.ran.tells(hit.site);
+  const key = `${hit.site.file}:${hit.site.line}`;
+  const tally = told.tallies.get(key) ?? { file: hit.site.file, line: hit.site.line, phase: 'call' as const, kept: 0, omitted: 0 };
+  told.tallies.set(key, tally);
+  if (hit.planned?.change === 'built' && tally.kept > 0) return;
+  if (tally.kept >= MAX_HITS_PER_SITE) { tally.omitted += 1; return; }
+  tally.kept += 1;
+  told.hits.push({ ...hit, phase: 'call', atMs: Math.round((at - told.from) * 10) / 10 });
+}
+
+/**
+ * The case opens a page from the one the seed was planted on. It said why first, and between the two the old page may
+ * still have been answering the seed, for longer on a busy machine: that is none of the story.
+ */
+function leaveSeed(told: NonNullable<Run['told']>): void {
+  told.hits = told.hits.filter((hit) => layout.isTest(hit.site.file));
+  for (const [key, tally] of told.tallies) if (!layout.isTest(tally.file)) told.tallies.delete(key);
+  told.ran.leavesSeed();
 }
 
 /** The recorded entries since the last drain, as causes: the opening, then one per action. */
 async function drain(page: Page, run: Run): Promise<Cause[]> {
   await page.evaluate(() => (window as unknown as { __jt?: { flush: () => void } }).__jt?.flush());
   await page.evaluate(() => 0);
-  const entries = run.log.splice(0);
+  const entries = inOrder(run.log.splice(0));
   const causes: Cause[] = [];
   const stepIndex = new Map<string, Cause['steps'][number]>();
   const open = (url: string): Cause => {
@@ -222,6 +339,13 @@ async function drain(page: Page, run: Run): Promise<Cause[]> {
   };
   let current: Cause | null = null;
   for (const entry of entries) {
+    // What the page ran, it ran before what the entry says.
+    if (run.told && 'ran' in entry && entry.ran) run.told.ran[run.told.settling ? 'starts' : 'runs'](entry.ran);
+    if (entry.kind === 'ran') continue;
+    if (run.told && entry.kind !== 'server' && (entry.kind !== 'hit' || entry.hitKind === 'event')) run.told.settling = false;
+    if (run.told && (entry.kind === 'action' || entry.kind === 'time')) run.told.ran.acts();
+    if (run.told?.onSeed && entry.kind === 'nav') leaveSeed(run.told);
+    if (run.told && entry.kind !== 'server' && entry.kind !== 'own' && (entry.kind !== 'hit' || entry.hitKind === 'event')) run.told.onSeed = false;
     if (entry.kind === 'nav') {
       const path = entry.url.replace(run.baseURL, '');
       if (current === null) current = open(path);
@@ -243,17 +367,29 @@ async function drain(page: Page, run: Run): Promise<Cause[]> {
     } else if (entry.kind === 'server') {
       if (current === null) current = open(new URL(page.url()).pathname + new URL(page.url()).search);
       current.server.push(entry.call);
+    } else if (entry.kind === 'own') {
+      // The case said the cause of what it does next: it is of the narrative, and the journey draws what the case did.
+      if (run.told) tell(run.told, entry.at, { ...entry.hit, site: entry.frames[0], stack: entry.frames.slice(1) });
     } else {
+      const { site: raw, above } = framesOf(entry.frames);
+      const site = raw ? await mapped(raw) : { file: '?', line: 0, column: 0, fn: null };
+      const { hitKind, sentence, watch } = entry;
+      if (run.told && !run.told.settling) {
+        const stack = (await Promise.all(above.map(mapped))).filter((f) => layout.isApp(f.file));
+        tell(run.told, entry.at, { kind: hitKind as StoryHit['kind'], sentence, watch, site, stack, ...(entry.step !== undefined ? { step: entry.step } : {}), ...(entry.planned ? { planned: entry.planned } : {}) });
+      }
+      // A journey tells causes and steps: a section, an arrival and a place of a plan are a narrative page's.
+      if (hitKind !== 'event' && hitKind !== 'step') continue;
       if (current === null) current = open(new URL(page.url()).pathname + new URL(page.url()).search);
-      const site = await siteOf(entry.stack);
-      if (entry.hitKind === 'event') {
-        current.events.push({ sentence: entry.sentence, site, watch: entry.watch });
+      const at: StorySite = { file: site.file, line: site.line, fn: site.fn };
+      if (hitKind === 'event') {
+        current.events.push({ sentence, site: at, watch });
       } else {
-        const key = `${site.file}:${site.line}`;
+        const key = `${at.file}:${at.line}`;
         const seen = stepIndex.get(key);
         if (seen) seen.count += 1;
         else {
-          const step = { sentence: entry.sentence, site, count: 1 };
+          const step = { sentence, site: at, count: 1 };
           stepIndex.set(key, step);
           current.steps.push(step);
         }
@@ -422,6 +558,7 @@ async function answerRoute(run: Run, route: Route, floor: boolean): Promise<void
 }
 
 async function answerOrPass(run: Run, route: Route, floor: boolean): Promise<void> {
+  const at = now();
   const request = route.request();
   const url = new URL(request.url());
   const line = `${request.method()} ${url.pathname}${url.search}`;
@@ -438,7 +575,7 @@ async function answerOrPass(run: Run, route: Route, floor: boolean): Promise<voi
     return route.fallback();
   }
   const { answer, call } = found;
-  run.log.push({ kind: 'server', call });
+  run.log.push({ kind: 'server', at, call });
   run.answered.push(call);
   const exposed = Object.keys(answer.headers ?? {});
   return route.fulfill({
@@ -527,7 +664,7 @@ export async function elapse(page: Page, ms: number, why: string): Promise<void>
   await page.evaluate(() => (window as unknown as { __jt?: { flush: () => void } }).__jt?.flush());
   await page.evaluate(() => 0);
   const url = new URL(page.url());
-  run.log.push({ kind: 'time', ms, why, url: url.pathname + url.search });
+  run.log.push({ kind: 'time', at: now(), ms, why, url: url.pathname + url.search });
   await page.clock.runFor(ms);
 }
 
@@ -538,7 +675,59 @@ export async function seeded(page: Page): Promise<void> {
   if (run.steps.length > 0) await serverQuiet(run, 'at seeded()');
   await page.evaluate(() => (window as unknown as { __jt?: { flush: () => void } }).__jt?.flush());
   await page.evaluate(() => 0);
+  const ran = new Ran();
+  for (const entry of run.log) if ('ran' in entry && entry.ran) ran.starts(entry.ran);
   run.log.length = 0;
+  if (run.told) run.told = { ...run.told, settling: true, from: null, hits: [], tallies: new Map(), ran, onSeed: true };
+}
+
+// ── The narrative a case tells ───────────────────────────────────────────────────
+
+/** The titles `narrative` declared in this file. */
+const narratives = new Set<string>();
+
+/** Declares a narrative of the code, told by the cases inside: the header. It stands inside `journey(…)`. */
+export function narrative(title: string, cases: () => void): void {
+  if (!declaring) throw new Error(`journey: narrative("${title}") is declared inside journey(…), around the cases that tell it`);
+  narratives.add(title);
+  test.describe(title, cases);
+}
+
+/** A frame of this process's stack, by its text; Playwright has mapped it to the source. */
+const OWN_FRAME = /^\s*at (?:async )?(?:(.+?) \()?(?:file:\/\/)?(\/[^()]+?):(\d+):(\d+)\)?\s*$/;
+
+/** Hears the calls the case itself makes, on the one instance of the calls' file the test files import. */
+async function hearOwnCalls(run: Run): Promise<void> {
+  const calls = (await import(pathToFileURL(callsPath(project)).href)) as { installNarrateCollector(next: NarrateCollector | null): void };
+  calls.installNarrateCollector((hit) => {
+    if (hit.kind === 'canonical') { if (run.told) run.told.canonical = true; return; }
+    const frames = (hit.error.stack ?? '').split('\n').flatMap((line): StoryFrame[] => {
+      const m = OWN_FRAME.exec(line);
+      const file = m ? relative(ROOT, m[2]) : '';
+      return m && file !== project.calls && layout.isTest(file) ? [{ file, line: Number(m[3]), column: Number(m[4]), fn: m[1]?.replace(/^(?:Object|TestCase)\./, '') ?? null }] : [];
+    });
+    if (hit.kind !== 'event' || frames.length === 0) throw new Error(`journey: a case calls event(…) alone, from its own file — ${hit.kind} "${hit.sentence}" is the app's to say`);
+    run.log.push({ kind: 'own', at: now(), hit: { kind: 'event', sentence: hit.sentence, watch: hit.watch ? hit.watch() : null }, frames });
+  });
+}
+
+/** The test files this process has written a story of: the first one replaces those of the run before. */
+const written = new Set<string>();
+
+/** Writes the story of a case that tells a narrative beside those of the unit run. */
+function writeStory(told: NonNullable<Run['told']>, testInfo: TestInfo, failed: boolean): void {
+  const file = relative(ROOT, testInfo.file);
+  const out = storyFile(file);
+  const before = written.has(file) && existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) as Story[] : [];
+  written.add(file);
+  const capped = [...told.tallies.values()].filter((tally) => tally.omitted > 0);
+  const entered = told.ran.entered();
+  const story: Story = {
+    file, test: testInfo.title, narrative: { title: told.title }, canonical: told.canonical, order: testInfo.line,
+    state: failed ? 'fail' : 'pass', durationMs: testInfo.duration || null, hits: told.hits, ...(capped.length ? { capped } : {}), ...(entered ? { entered } : {}),
+  };
+  mkdirSync(STORIES_DIR, { recursive: true });
+  writeFileSync(out, JSON.stringify([...before, story], null, 2));
 }
 
 async function attach(page: Page, testInfo: TestInfo, journey: JourneyCase['journey'], dir: string): Promise<void> {
@@ -546,16 +735,19 @@ async function attach(page: Page, testInfo: TestInfo, journey: JourneyCase['jour
   const run: Run = {
     journey, dir, caseSlug: slug(testInfo.title), baseURL, log: [], screens: [], html: [], narrate: 'pending', clockPaused: false,
     steps: [], stepsRouted: false, answered: [], unanswered: [], broken: [], calls: { inFlight: 0, lastAt: 0, sinceLoad: 0 },
+    told: ((title) => (title === undefined ? null : { title, canonical: false, settling: false, from: null, hits: [], tallies: new Map(), ran: new Ran(), onSeed: false }))(testInfo.titlePath.find((name) => narratives.has(name))),
   };
   runs.set(page, run);
   // The floor of the rule "every call is a named step": the first route of the page, so the last one asked.
   const appOrigin = new URL(baseURL).origin;
   await page.route((url) => /^https?:$/.test(url.protocol) && url.origin !== appOrigin, (route) => answerRoute(run, route, true));
+  await page.exposeBinding('__jtEmit', (_source, entries: StampedEntry[]) => { run.log.push(...entries); });
+  // Before the clock is set: the recorder keeps the machine's, which places what the page did beside what the server answered.
+  await page.addInitScript(installRecorder, { selector: CONTROL_SELECTOR, calls: CALLS_URL, told: run.told !== null, entered: ENTERED_GLOBAL });
   await page.clock.setFixedTime(new Date(journey.now));
-  await page.exposeBinding('__jtEmit', (_source, entries: PageEntry[]) => { run.log.push(...entries); });
-  await page.addInitScript(installRecorder, { selector: CONTROL_SELECTOR, calls: CALLS_URL });
+  if (run.told) await hearOwnCalls(run);
   page.on('framenavigated', (frame) => {
-    if (frame === page.mainFrame()) run.log.push({ kind: 'nav', url: frame.url() });
+    if (frame === page.mainFrame()) run.log.push({ kind: 'nav', at: now(), url: frame.url() });
   });
   // A new document: what the one before it sent says nothing of this one (`serverQuiet`).
   page.on('request', (request) => {
@@ -582,6 +774,7 @@ async function detach(page: Page, testInfo: TestInfo): Promise<void> {
   };
   mkdirSync(join(run.dir, 'cases'), { recursive: true });
   writeFileSync(join(run.dir, 'cases', `${String(testInfo.line).padStart(4, '0')}-${run.caseSlug}.json`), `${JSON.stringify(record, null, 2)}\n`);
+  if (run.told) writeStory(run.told, testInfo, record.status !== 'passed');
   failOnUnnamedCalls(run, 'by the end of the case');
 }
 

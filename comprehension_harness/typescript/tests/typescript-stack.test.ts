@@ -314,16 +314,24 @@ describe('what a planned site says the place should see', () => {
     expect(at(`planned.evidence('demo#cut', 'The count is read twice.')`)).toEqual([{ feature: 'demo', slug: 'cut', sentence: 'The count is read twice.', change: 'evidence', signature: null }]);
   });
 
+  it('reads what a changed place does today, and refuses it on evidence, whose sentence says it', () => {
+    expect(at(`planned('demo#cut', 'The count leaves for the reader.', undefined, { today: 'Each row counts itself.' })`)).toEqual([
+      { feature: 'demo', slug: 'cut', sentence: 'The count leaves for the reader.', change: 'changed', signature: null, today: 'Each row counts itself.' },
+    ]);
+    expect(() => at(`planned.evidence('demo#cut', 'Seen.', undefined, { today: 'Each row counts itself.' })`)).toThrow(/evidence is what is seen there today/);
+  });
+
   it('refuses what production would compute: a variable, a thunk with a body, a key that is no literal', () => {
     expect(() => at(`planned.evidence('demo#cut', 'Seen.', undefined, rows)`)).toThrow(/is an object literal/);
     expect(() => at(`planned.evidence('demo#cut', 'Seen.', undefined, { expect: () => { return { due: 2 }; } })`)).toThrow(/expect is an object literal/);
     expect(() => at(`planned.evidence('demo#cut', 'Seen.', undefined, { distinct: [String(rows)] })`)).toThrow(/distinct names keys/);
-    expect(() => at(`planned.evidence('demo#cut', 'Seen.', undefined, { why: 'x' })`)).toThrow(/expect and distinct/);
+    expect(() => at(`planned('demo#cut', 'Cut.', undefined, { today: String(rows) })`)).toThrow(/today is a string literal/);
+    expect(() => at(`planned.evidence('demo#cut', 'Seen.', undefined, { why: 'x' })`)).toThrow(/expect, distinct and today/);
   });
 });
 
 describe('the steps of a narrative', () => {
-  const read = (...lines: string[]) => sourceOf('__steps-demo.ts', [`import { arrival, event, narrate, planned } from '${CALLS}';`, 'export function checkout(rows: number[]) {', ...lines, '}'].join('\n'));
+  const read = (...lines: string[]) => sourceOf('__steps-demo.ts', [`import { arrival, event, narrate, planned, section } from '${CALLS}';`, 'export function checkout(rows: number[]) {', ...lines, '}'].join('\n'));
   const sites = (...lines: string[]) => read(...lines).sites('src/__steps-demo.ts');
 
   // The page draws no watch column for a site that does not say it has one.
@@ -413,6 +421,7 @@ describe('the steps of a narrative', () => {
     [`narrate('A step.', undefined, { after: ['the-rows'], via: String(rows) });`, /via is one literal sentence/],
     [`arrival(String(rows), 'The read answers.');`, /its name one kebab-case literal/],
     [`arrival('the-rows', String(rows));`, /its sentence a literal/],
+    [`section(String(rows));`, /is written section\('<headline>'\), a literal/],
   ])('refuses %s', (line, message) => {
     expect(() => sites(line)).toThrow(message);
   });
@@ -427,6 +436,15 @@ describe('what a narrative declares', () => {
     expect(declared(`narrative('A checkout', () => { it('reads', () => {}); });`)).toEqual(plain);
     expect(declared(`narrative('A checkout', { ridesOn: ['A basket is assembled'], tags: ['mechanism', 'doc'] }, () => { it('reads', () => {}); });`))
       .toEqual({ ...plain, ridesOn: ['A basket is assembled'], tags: ['mechanism', 'doc'] });
+  });
+
+  it('is, among the cases of a journey, its summary and its first test, and no option: its rides are observed', () => {
+    const inJourney = (...lines: string[]) => sourceOf('__narrative-demo.ts', [`import { journey, narrative } from '../comprehension_harness/typescript/journey';`, ...lines].join('\n')).declaration('src/__narrative-demo.ts', 'A checkout');
+    const told = `narrative('A checkout', () => { test.describe('a group', () => { test('walks', async () => {}); }); });`;
+    expect(inJourney(`journey('Buy a basket', {}, () => {`, '/** The input precedes the result. */', told, '});'))
+      .toEqual({ summary: 'The input precedes the result.', firstTest: 'walks', line: 4, journey: { name: 'Buy a basket', slug: 'buy-a-basket' }, file: 'src/__narrative-demo.ts', title: 'A checkout' });
+    expect(() => inJourney(told)).toThrow(/stands inside journey\('<name>', …\)/);
+    expect(() => inJourney(`journey('Buy a basket', {}, () => { narrative('A checkout', { ridesOn: ['A basket'] }, () => { test('walks', async () => {}); }); });`)).toThrow(/told by the cases of a journey/);
   });
 
   it('is its intended order, planned while its first test is one to write', () => {
@@ -470,12 +488,14 @@ describe('what a narrative declares', () => {
       ['src/node_modules/dep/b.test.ts', declares('../../../')],
       ['tests/flows/c.test.tsx', declares('../../')],
       ['tests/flows/helper.ts', declares('../../')],
+      ['tests/walks/d.journey.spec.ts', "import { journey, narrative, screen } from '../../comprehension_harness/typescript/journey';\n"],
+      ['tests/walks/e.journey.spec.ts', "import { journey, screen } from '../../comprehension_harness/typescript/journey';\n"],
     ]) {
       mkdirSync(join(root, file, '..'), { recursive: true });
       writeFileSync(join(root, file), text);
     }
     try {
-      expect(narrativeTestFiles({ ...PROJECT, root, source: ['src/', 'src/lib/'], tests: ['tests/', 'absent/'] })).toEqual(['src/lib/a.test.ts', 'tests/flows/c.test.tsx']);
+      expect(narrativeTestFiles({ ...PROJECT, root, source: ['src/', 'src/lib/'], tests: ['tests/', 'absent/'] })).toEqual(['src/lib/a.test.ts', 'tests/flows/c.test.tsx', 'tests/walks/d.journey.spec.ts']);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -656,6 +676,27 @@ describe('the journey cases of a journey test', () => {
     expect(() => scanJourneyCases('a.journey.spec.ts', "journey('J', {}, () => { todo(feature(), 's', 't'); });")).toThrow(/a\.journey\.spec\.ts:1 — todo\(feature, screen, title\) takes three strings/);
     expect(() => scanJourneyCases('a.journey.spec.ts', "todo('demo', 's', 't');")).toThrow(/todo\(\) stands inside journey/);
     expect(scanJourneyCases('a.journey.spec.ts', "journey('J', {}, () => {});")).toEqual([]);
+  });
+
+  it('gives each journey with its screens: where a case first reaches one, how often, and what a feature plans', () => {
+    const read = (text: string) => typescriptTitles.read('a.journey.spec.ts', text).journeys!;
+    const [journey, ...rest] = read([
+      "const CAP = 'demo';",
+      "journey('Change the rule', { who: 'A learner.', wants: 'To set it.', now: '2026-01-01T00:00:00Z' }, () => {",
+      "  plannedScreen(CAP, 'rule-undone', { from: 'rule', by: 'taps Undo', what: 'w', mockup: 'm' });",
+      "  plannedScreen(CAP, 'rule-saved', { from: 'rule', by: 'taps Save', what: 'w', mockup: 'm' });",
+      "  test('one', async ({ page }) => { await screen(page, 'rule', { why: 'w' }); await screen(page, 'rule-saved', { why: 'w' }); });",
+      "  test('two', async ({ page }) => { await screen(page, 'rule', { why: 'w' }); });",
+      '});',
+    ].join('\n'));
+    expect(rest).toEqual([]);
+    expect(journey).toEqual({ name: 'Change the rule', slug: 'change-the-rule', who: 'A learner.', wants: 'To set it.', file: 'a.journey.spec.ts', line: 2, column: 1, screens: [
+      { id: 'rule-undone', line: 3, visits: 0, plannedBy: 'demo' },
+      { id: 'rule-saved', line: 5, visits: 1 },
+      { id: 'rule', line: 5, visits: 2 },
+    ] });
+    expect(() => read("journey('J', {}, () => { screen(page, id(), {}); });")).toThrow(/a\.journey\.spec\.ts:1 — screen\(\) names its screen by a string/);
+    expect(() => read("const at = () => screen(page, 'rule', {}); journey('J', {}, () => {});")).toThrow(/screen\(\) stands inside journey/);
   });
 
   // The lot check takes a written case for the planned one it replaces by its feature, its journey and its title.

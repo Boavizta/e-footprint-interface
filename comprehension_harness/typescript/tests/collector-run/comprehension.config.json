@@ -5,7 +5,7 @@
   "docs": "docs",
   "hub": null,
   "actor": "user",
-  "source": { "scan": [], "app": [], "product": [], "words": [], "mechanisms": [], "chips": [] },
+  "source": { "scan": [], "app": ["app/"], "product": [], "words": [], "mechanisms": [], "chips": [] },
   "tests": { "roots": ["tests/"], "files": "^tests/.*\\.run\\.ts$", "narrative": [], "browser": [], "journeys": "^$", "server": null },
   "pagesNamingCode": [],
   "commands": { "tool": ["npx", "tsx"], "tests": ["npx", "vitest", "run"], "journeys": [] },

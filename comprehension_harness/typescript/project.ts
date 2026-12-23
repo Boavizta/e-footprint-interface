@@ -39,6 +39,10 @@ export interface TypeScriptProject {
   viewport?: { width: number; height: number };
 }
 
+/** A journey's or a case's name as its folder and its page are named: what `journey.ts` writes under, and what the
+ *  title reader (`titles.ts`) addresses a screen by. */
+export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
+
 let read: TypeScriptProject | null = null;
 
 /** The project of the working directory, from its configuration; read once. */

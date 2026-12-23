@@ -7,7 +7,7 @@
  * and how, at which line of the test; that a place's expectation is read at each crossing; that a hit says
  * whether a hook or the body made it, the cap and a retry included; that a reference case is held to its
  * narrative's declared order, and nothing else is; that a frame the source maps do not give is marked, not passed
- * off as a line of the source; that a deep step keeps its outermost callers; and what a run started for a person leaves of the stories — none written, none
+ * off as a line of the source; that a deep step keeps its outermost callers; which functions a story says its test entered; and what a run started for a person leaves of the stories — none written, none
  * deleted.
  */
 import { execFileSync } from 'node:child_process';
@@ -47,12 +47,13 @@ describe('the collector', () => {
 
   it('writes a reproduction\'s story whatever it crossed: it failed as expected, and how', () => {
     run('reproducing.run.ts');
-    const stories = JSON.parse(readFileSync(storyOf('reproducing.run.ts'), 'utf8')) as Array<{ test: string; state: string; reproduction?: boolean; failure?: { message: string; file: string | null; line: number }; hits: unknown[] }>;
-    const [counts, eachRow, crossesNothing, passes] = stories;
+    const stories = JSON.parse(readFileSync(storyOf('reproducing.run.ts'), 'utf8')) as Array<{ test: string; state: string; reproduction?: boolean; failure?: { message: string; file: string | null; line: number }; cases?: unknown; hits: unknown[] }>;
+    const [counts, eachRow, crossesNothing, inCases, passes] = stories;
     expect(stories.map((s) => [s.test, s.state, s.reproduction, s.hits.length])).toEqual([
       ['demo#cut: counts what is due', 'xfailed', true, 1],
       ['demo#cut: sees each row', 'xfailed', true, 2],
       ['demo#cut: fails before crossing anything', 'xfailed', true, 0],
+      ['demo#cut: charges what is due', 'xfailed', true, 2],
       // The fix made it pass: `it.fails` fails it, and its story says no failure of its own.
       ['demo#cut: passes once fixed', 'fail', true, 0],
     ]);
@@ -62,7 +63,15 @@ describe('the collector', () => {
       { planned: { feature: 'demo', slug: 'cut', change: 'evidence' }, watch: { row: 2, from: 1 }, expect: { from: 2 } },
     ]);
     expect(crossesNothing.failure).toEqual({ message: 'a stale count: 3', file: 'tests/reproducing.run.ts', line: 20 });
+    // Each case with what it saw and should have, and each crossing under the case it was made in.
+    expect(inCases.cases).toEqual([
+      { name: 'a late basket', watch: { due: 3 }, expect: { due: 2 } },
+      { name: 'a basket on time', watch: { due: 3 }, expect: { due: 3 } },
+    ]);
+    expect((inCases.hits as Array<{ case?: string }>).map((h) => h.case)).toEqual(['a late basket', 'a basket on time']);
+    expect(inCases.failure).toEqual({ message: '1 of 2 cases went wrong\na late basket: due 3, should be 2', file: 'tests/reproducing.run.ts', line: 32 });
     expect(passes.failure).toBeUndefined();
+    expect(passes.cases).toBeUndefined();
   }, 60_000);
 
   it('tells the hits of the body from those of the hooks around it, each phase with its own cap and its own crossing of a built call', () => {
@@ -122,6 +131,20 @@ describe('the collector', () => {
     // An unmapped site holds where the running code was, which the renderer places by what its call says.
     expect(hits.map((h) => [h.site.line, h.site.column])).toEqual(hits.map((h) => [h.rawSite.line, h.rawSite.column]));
     expect(stories.flatMap((s) => (s.test === 'crosses calls the source maps do not give' ? [] : s.hits.map((h) => h.site.mapped)))).toEqual([undefined, undefined, undefined, undefined]);
+  }, 60_000);
+
+  it('writes, for a declared narrative, the functions its body entered from its first call to its last, a watch\'s left out, and those its calls stand in', () => {
+    run('entered.run.ts');
+    type Told = { test: string; entered?: unknown[]; hits: Array<{ site: { file: string; line: number; column: number; fn: string } }> };
+    const [told, untold] = JSON.parse(readFileSync(storyOf('entered.run.ts'), 'utf8')) as Told[];
+    expect(told.entered).toEqual([
+      // Its loop and the ternary of its inline callback, one level in.
+      { file: 'app/basket.ts', fn: 'charge', line: 15, complexity: 3, tells: true },
+      { file: 'app/basket.ts', fn: 'discount', line: 8, complexity: 1 },
+    ]);
+    expect(untold.entered).toBeUndefined();
+    // The marks move no frame.
+    expect(told.hits.map(({ site }) => [site.file, site.line, site.column, site.fn])).toEqual([['app/basket.ts', 17, 3, 'charge'], ['app/basket.ts', 20, 3, 'charge']]);
   }, 60_000);
 
   it('writes a story of a test that crosses a call, and a run with the stories off leaves the file as it was', () => {

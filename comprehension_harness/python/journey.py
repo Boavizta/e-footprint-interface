@@ -65,6 +65,7 @@ import pytest
 
 from comprehension_harness.python.collector import CONFIG_FILE, title_of
 from comprehension_harness.python.declare import has_empty_body
+from comprehension_harness.python.titles import slug
 
 PAGE_SCRIPT = Path(__file__).with_name("journey_page.js")
 # What a capture must not vary with, whatever the project. Its viewport is the project's to say, and the page's
@@ -82,10 +83,6 @@ STATUS = pytest.StashKey[str]()
 # The request a server thread is answering: the number of the action before it, 0 before any.
 _request = threading.local()
 _runs: dict = {}
-
-
-def slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:70]
 
 
 def journey(name: str, *, who: str, wants: str, now: str):
@@ -412,10 +409,10 @@ class Journeys:
                 item.add_marker(pytest.mark.skip(reason=f"a journey's cases run in one process, which rewrites "
                                                         f"its folder: {self.command}"))
 
-    def collect(self, kind, sentence, watch, frame, planned_as) -> None:
+    def collect(self, kind, sentence, watch, frame, planned_as, step=None) -> None:
         if self.recorder.is_reading:
             return
-        self.recorder.collect(kind, sentence, watch, frame, planned_as)
+        self.recorder.collect(kind, sentence, watch, frame, planned_as, step)
         # In the test's own thread a call is nobody's action: the case called the code itself.
         if kind not in ("step", "event") or not _runs or threading.current_thread() is threading.main_thread():
             return

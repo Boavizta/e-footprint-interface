@@ -47,6 +47,10 @@
  * the story files are left as the last whole run wrote them — a debug run would leave its file's stories
  * with that one test.
  *
+ * Entered: where the run marks the app's files (`entered.ts`), the story of a declared narrative also holds the
+ * functions its body entered between its first call and its last, with those its calls stand in. What a watch
+ * enters is left out, as its calls are.
+ *
  * Cost: a hit is a source-mapped stack, a watch value and its JSON. A test
  * that loops over a narrated site pays that per pass — an exhaustive case
  * once crossed one site 9,702 times, wrote a 14.8 MB story and timed out
@@ -64,12 +68,12 @@ import { basename, join, relative } from 'node:path';
 // `vitest/suite` prints a deprecation warning a file. `wrapBody` fails loudly on another copy.
 import { getFn, setFn } from '@vitest/runner';
 import { afterAll, afterEach, beforeAll, beforeEach, type RunnerTestCase, type RunnerTestSuite } from 'vitest';
-import { declaredNarratives } from './declare';
+import { casesOfTheRun, declaredNarratives, forgetCases } from './declare';
 // The types of the calls are the reference's, which the project's copy is word for word (`narrate.ts`).
 import type { NarrateCollector, NarrateHit, PlannedSite } from './narrate';
 import { callsPath, projectOfConfig } from './project';
-import { MAX_HITS_PER_SITE, STORIES_DIR_SWITCH, STORIES_SWITCH, failureOf } from './story';
-import type { CappedSite, TestPhase, Story as StoryContract, StoryFrame as StoryFrameContract, StoryHit as StoryHitContract } from '../stack';
+import { ENTERED_GLOBAL, MAX_HITS_PER_SITE, STORIES_DIR_SWITCH, STORIES_SWITCH, failureOf } from './story';
+import type { CappedSite, EnteredFunction, TestPhase, Story as StoryContract, StoryFrame as StoryFrameContract, StoryHit as StoryHitContract } from '../stack';
 import { layout, STORIES_DIR, storyFile } from '../config';
 // `event`, `arrival` and `planned` go through the same collector: one hit each,
 // tagged by kind; `canonical` too, as a flag on the story rather than a hit.
@@ -141,6 +145,44 @@ let tallies = new Map<string, CappedSite & { siteKey: string }>();
 let phase: TestPhase = 'setup';
 let startedAt = 0;
 let markedCanonical = false;
+
+/** A function of a marked file (`entered.ts`), and the last test that entered it. */
+type Marked = EnteredFunction & { endLine: number; enteredBy: number };
+/** The functions of each marked file the run has loaded. */
+const markedFiles = new Map<string, Marked[]>();
+/** The functions the test's body has entered since its first call; `told` of them by its last. */
+let entered: Marked[] = [];
+let told = 0;
+let telling = false;
+/** The functions the test's calls stand in: the first call's was entered before it. */
+let tellers = new Set<Marked>();
+
+/** What a marked file calls as it loads, for what it calls as each of its functions starts. A file loaded twice, a
+ *  mock's original for one, keeps one table. */
+function mark(file: string, table: Array<[fn: string, line: number, endLine: number, complexity: number]>): (of: number) => void {
+  const functions = markedFiles.get(file) ?? table.map(([fn, line, endLine, complexity]) => ({ file, fn, line, endLine, complexity, enteredBy: 0 }));
+  markedFiles.set(file, functions);
+  return (of) => {
+    const fn = functions[of];
+    if (!telling || reading || fn.enteredBy === testSerial) return;
+    fn.enteredBy = testSerial;
+    entered.push(fn);
+  };
+}
+// Here and not in a hook: a test file loads the code it tests before any hook runs.
+if (writesStories) (globalThis as Record<string, unknown>)[ENTERED_GLOBAL] = mark;
+
+/** The function of a marked file a line is in, the innermost one. */
+const holding = (file: string, line: number): Marked | undefined => (markedFiles.get(file) ?? [])
+  .filter((f) => f.line <= line && line <= f.endLine)
+  .reduce<Marked | undefined>((least, f) => (least && least.endLine - least.line < f.endLine - f.line ? least : f), undefined);
+
+/** The story's `entered`; none where no file is marked. */
+function enteredByTest(): EnteredFunction[] | undefined {
+  if (markedFiles.size === 0) return undefined;
+  return [...new Set([...tellers, ...entered.slice(0, told)])].filter((f) => f.complexity > 0)
+    .map((f) => ({ file: f.file, fn: f.fn, line: f.line, complexity: f.complexity, ...(tellers.has(f) ? { tells: true as const } : {}) }));
+}
 
 /** `Error.stack` resolved with `prepareStackTrace` swapped for `prepare`, then restored. */
 function withPrepare<T>(error: Error, prepare: (e: Error, s: CallSite[]) => T): T {
@@ -262,6 +304,11 @@ function collect(hit: NarrateHit): void {
     markedCanonical = true;
     return;
   }
+  const tells = phase === 'call' && hit.kind !== 'planned' && hit.kind !== 'section';
+  if (tells) {
+    telling = true;
+    told = entered.length;
+  }
   const rawAll = rawFrames(hit.error);
   // Raw and mapped frames are the same frames, so the call site has one index in both.
   const found = rawAll.findIndex((cs) => !inCallsFile(cs.getFileName()));
@@ -285,8 +332,11 @@ function collect(hit: NarrateHit): void {
   if (seen) seen.kept += 1;
   else tallies.set(rawKey, { file: site.file, line: site.line, phase, kept: 1, omitted: 0, siteKey });
   const enclosing = nest(siteKey);
+  const teller = tells && site.mapped !== false ? holding(site.file, site.line) : undefined;
+  if (teller) tellers.add(teller);
 
   const watch = read(hit.watch);
+  const inCase = casesOfTheRun().current;
 
   hits.push({
     n: hits.length + 1,
@@ -298,6 +348,7 @@ function collect(hit: NarrateHit): void {
     // What this crossing should have seen: said once for the place, or computed for the crossing.
     ...(hit.expect !== undefined ? { expect: read(hit.expect) } : {}),
     watch,
+    ...(inCase !== null ? { case: inCase } : {}),
     site,
     stack: all.slice(siteIndex + 1).filter((f) => layout.isApp(f.file) || layout.isTest(f.file)),
     enclosing,
@@ -366,6 +417,11 @@ beforeEach((ctx) => {
   hits = [];
   tallies = new Map();
   markedCanonical = false;
+  entered = [];
+  told = 0;
+  telling = false;
+  tellers = new Set();
+  forgetCases();
   startPhase('setup');
   wrapBody(ctx.task as RunnerTestCase);
 });
@@ -418,8 +474,12 @@ afterEach((ctx) => {
   };
   if (reproduction) story.reproduction = true;
   if (reproduction?.failure) story.failure = failureOf(reproduction.failure);
+  const { cases } = casesOfTheRun();
+  if (reproduction && cases.length > 0) story.cases = cases.map(({ name, watch, expect }) => ({ name, watch: plain(watch), expect: plain(expect) }));
   const capped = [...tallies.values()].filter((t) => t.omitted > 0).map(({ siteKey: _, ...site }) => site);
   if (capped.length > 0) story.capped = capped;
+  const ran = story.narrative ? enteredByTest() : undefined;
+  if (ran) story.entered = ran;
   stories.push(story);
   hits = [];
 });

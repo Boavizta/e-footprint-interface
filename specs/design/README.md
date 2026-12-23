@@ -4,7 +4,7 @@ Design strategy hub — the canonical, **visual** record of how the main usage j
 
 Copy in these artefacts follows the [writing style guide](writing-style-guide.md), including its lifecycle terminology.
 
-**Visual artefacts are HTML.** Journeys are authored as self-contained HTML files — rendered, navigable, *seeable* — the same posture this repo already uses for `spec.html` / `plan.html` review docs (see [`../workflow.md`](../workflow.md)). No build step, no framework, no CDN: open the file in a browser. Tokens and components are served live by the app at `/design` instead.
+**Visual artefacts are HTML.** Journeys are authored as self-contained HTML files — rendered, navigable, *seeable* — the same posture this repo already uses for `spec.html` / `plan.html` review docs (see [`workflow.md`](../../comprehension_harness/workflow.md)). No build step, no framework, no CDN: open the file in a browser. Tokens and components are served live by the app at `/design` instead.
 
 **What's live now:** all six journeys are authored — [`build-a-model`](journeys/build-a-model.html) is the **reference** (its `<style>` block is the shared toolkit the others copy) — and **tokens + components** are the live `/design` route (see below). [`index.html`](index.html) indexes everything.
 
@@ -31,7 +31,7 @@ One HTML doc per core usage journey. Each captures:
 - **Key states** — empty, disabled-with-reason, loading, error, edge cases that change the screen materially. Each state sits next to the screen it changes.
 - **Decisions taken** — the design calls made, with one-line rationale and the why-not-X notes, **each citing the real file**.
 
-Journeys slot into the SDD workflow ([`../workflow.md`](../workflow.md)) between the spec and the plan for feature work. Spec says *what the product does*; journey says *how the user moves through it*; plan says *how code delivers it*.
+Journeys slot into the SDD workflow ([`workflow.md`](../../comprehension_harness/workflow.md)) between the spec and the plan for feature work. Spec says *what the product does*; journey says *how the user moves through it*; plan says *how code delivers it*.
 
 **Authoring one:** follow [`journey-authoring.md`](journey-authoring.md) — the method (ground every screen in the real templates/views, not just the spec), the shared HTML/CSS template (copy [`journeys/build-a-model.html`](journeys/build-a-model.html)'s `<style>` block), and the conventions. The journey set — **all authored** (build-a-model is the reference; the rest were built against it):
 

@@ -15,11 +15,13 @@ import { basename, join, relative } from 'node:path';
 import ts from 'typescript';
 import { parseTag } from '../plan';
 import { NARRATIVE_TAGS, type After, type Around, type Declaration, type Handing, type Location, type NarrativeTag, type Neighbour, type PlannedSite, type RawSite, type Resolution, type SiteKind, type SourceReader, type SymbolContext } from '../stack';
-import { projectOfConfig, type TypeScriptProject } from './project';
+import { projectOfConfig, slug, type TypeScriptProject } from './project';
 import { isReproduction, isTodo, runs } from './titles';
 
 /** A test file imports `narrative` from this folder's `declare.ts`, from whatever depth it stands at. */
 const DECLARE_IMPORT = /from '(?:\.\.\/)+comprehension_harness\/typescript\/declare'/;
+/** A browser test that tells one imports it from `journey.ts`, among the rest of a journey. */
+const JOURNEY_IMPORT = /import \{[^}]*\bnarrative\b[^}]*\} from '(?:\.\.\/)+comprehension_harness\/typescript\/journey'/;
 
 /** The test files that declare a narrative, those beside the code they test included — found in the source,
  *  so a cold start (no story yet) still knows what to run and what to put in the program, and a narrative
@@ -30,7 +32,10 @@ export function narrativeTestFiles(project: TypeScriptProject): string[] {
     for (const entry of readdirSync(dir)) {
       const p = join(dir, entry);
       if (statSync(p).isDirectory()) { if (entry !== 'node_modules') walk(p); }
-      else if (/\.test\.tsx?$/.test(entry) && DECLARE_IMPORT.test(readFileSync(p, 'utf8'))) out.push(relative(project.root, p));
+      else if (/\.(?:test|spec)\.tsx?$/.test(entry)) {
+        const text = readFileSync(p, 'utf8');
+        if (DECLARE_IMPORT.test(text) || JOURNEY_IMPORT.test(text)) out.push(relative(project.root, p));
+      }
     }
   };
   // The folders of the source and of the tests, each walked once: one that stands in another is walked with it.
@@ -138,7 +143,7 @@ export class TypeScriptSource implements SourceReader {
   private callOf(site: RawSite): ts.CallExpression {
     this.sites(site.file);
     const call = this.calls.get(`${site.file}:${site.line}`);
-    if (!call) throw new Error(`comprehension-render: no narrate/event/arrival/planned call at ${site.file}:${site.line}`);
+    if (!call) throw new Error(`comprehension-render: no narrate/event/section/arrival/planned call at ${site.file}:${site.line}`);
     return call;
   }
 
@@ -173,8 +178,8 @@ export class TypeScriptSource implements SourceReader {
     return { file: relative(this.project.root, sf.fileName), line: line + 1, column: character + 1 };
   }
 
-  /** Whether a call's callee is `narrate`, `narrate.planned`, `narrate.planned.remove`, `event`, `arrival`,
-   *  `planned`, `planned.remove`, `planned.evidence` or `built` from the calls' file (`project.calls`), not any
+  /** Whether a call's callee is `narrate`, `narrate.planned`, `narrate.planned.remove`, `event`, `section`,
+   *  `arrival`, `planned`, `planned.remove`, `planned.evidence` or `built` from the calls' file (`project.calls`), not any
    *  function of that name. Loud on one of those names that nothing declares: its import was left out, and read
    *  as no site the call would drop out of every page and every check. */
   private narrateKind(call: ts.CallExpression): SiteKind | null {
@@ -217,8 +222,12 @@ export class TypeScriptSource implements SourceReader {
     // A function that goes and a place a bug shows keep no call once the piece is built: they name no place.
     if (member !== null && base.place !== undefined) throw new Error(`comprehension-render: planned.${member}(…) at ${where} names a place, and only a place that becomes code has one: '${base.feature}#${base.slug}'`);
     if (member === 'remove') return { ...base, change: 'removed', signature: null };
-    const expectation = said ? expectationOf(sf, said, where) : {};
-    if (member === 'evidence') return { ...base, change: 'evidence', signature: null, ...expectation };
+    const detail = said ? detailOf(sf, said, where) : {};
+    const noToday = (what: string) => { if (detail.today !== undefined) throw new Error(`comprehension-render: planned(…) at ${where} says what it does today, and ${what}`); };
+    if (member === 'evidence') {
+      noToday('evidence is what is seen there today: its sentence says it');
+      return { ...base, change: 'evidence', signature: null, ...detail };
+    }
     // A shell: the enclosing function's body is this call, the other places planned in it, then a throw, the
     // steps planned in it aside. Its first planned call declares it; the others are places it changes.
     const fn = enclosingFunctionNode(call);
@@ -227,7 +236,8 @@ export class TypeScriptSource implements SourceReader {
     const [first, last] = [statements[0], statements[statements.length - 1]];
     const isShell = statements.length >= 2 && ts.isExpressionStatement(first) && first.expression === call && ts.isThrowStatement(last)
       && statements.slice(1, -1).every((s) => ts.isExpressionStatement(s) && ts.isCallExpression(s.expression) && this.isPlannedPlace(s.expression));
-    if (!isShell || !fn || !body) return { ...base, change: 'changed', signature: null, ...expectation };
+    if (!isShell || !fn || !body) return { ...base, change: 'changed', signature: null, ...detail };
+    noToday('a new function does nothing today');
     const thrown = (last as ts.ThrowStatement).expression;
     const message = ts.isNewExpression(thrown) && thrown.arguments?.[0] && ts.isStringLiteralLike(thrown.arguments[0]) ? thrown.arguments[0].text : null;
     const piece = `${base.feature}#${base.slug}`;
@@ -307,6 +317,7 @@ export class TypeScriptSource implements SourceReader {
         const planned = kind === 'planned' ? this.plannedOf(sf, node) : undefined;
         const { narration, after } = kind === 'step' ? this.narrationOf(sf, node) : {};
         const arrival = kind === 'arrival' ? this.arrivalOf(sf, node) : undefined;
+        if (kind === 'section' && !(node.arguments.length === 1 && ts.isStringLiteralLike(node.arguments[0]))) throw new Error(`comprehension-render: the section call at ${file}:${at.line} is written section('<headline>'), a literal`);
         // The literal sentence of the call (its second argument after a tag, a step's id or an arrival's name);
         // null when it is not a literal. The watch follows it, but in an intended step, which has none.
         const told = kind === 'planned' || kind === 'arrival' || narration?.planned ? 1 : 0;
@@ -335,7 +346,7 @@ export class TypeScriptSource implements SourceReader {
   }
 
   /** What `file` declares with `narrative('<title>', …)`, options or none before the body: the docblock
-   *  immediately above each call (first paragraph), the title of its first `it`, what it rides on, its tags and
+   *  immediately above each call (first paragraph), the title of its first `it` or `test`, what it rides on, its tags and
    *  its intended order. */
   private narrativesOf(file: string): DeclaredNarrative[] {
     const sf = this.fileOf(file);
@@ -349,11 +360,13 @@ export class TypeScriptSource implements SourceReader {
         if (!title || !ts.isStringLiteralLike(title)) throw new Error(`comprehension-render: the narrative at ${file}:${line} is declared under one literal title`);
         const ranges = ts.getLeadingCommentRanges(sf.text, node.parent.getFullStart()) ?? [];
         const last = ranges[ranges.length - 1];
+        const inJourney = JOURNEY_IMPORT.test(sf.text);
+        if (inJourney && node.arguments.length !== 2) throw new Error(`comprehension-render: the narrative at ${file}:${line} is told by the cases of a journey, narrative('<title>', () => { … }): what it rides on is read off their run, and it takes no option`);
         out.push({
           file, title: title.text, line,
           summary: last ? firstParagraph(sf.text.slice(last.pos, last.end)) : '',
           firstTest: firstItTitle(node),
-          ...narrativeOptionsOf(node, `${file}:${line}`),
+          ...(inJourney ? { journey: journeyAround(node, `${file}:${line}`) } : narrativeOptionsOf(node, `${file}:${line}`)),
         });
         return;
       }
@@ -692,7 +705,7 @@ export class TypeScriptSource implements SourceReader {
       const visit = (node: ts.Node): void => {
         if (ts.isIdentifier(node) && !ts.isPropertyAccessExpression(node.parent) && filesUsing(node.text) <= AMBIENT_FILES) {
           const callee = declaredFunction(node);
-          if (callee && callee.fn !== target.fn && !['narrate', 'event', 'arrival', 'planned', 'canonical'].includes(callee.name.text)) out.push(neighbour(callee));
+          if (callee && callee.fn !== target.fn && !['narrate', 'event', 'section', 'arrival', 'planned', 'canonical'].includes(callee.name.text)) out.push(neighbour(callee));
         }
         ts.forEachChild(node, visit);
       };
@@ -816,7 +829,7 @@ export class TypeScriptSource implements SourceReader {
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 /** The calls that are sites. A `built` one is the plan's too: the place it stands for is code. */
-const KINDS = new Map<string, SiteKind>([['narrate', 'step'], ['event', 'event'], ['arrival', 'arrival'], ['planned', 'planned'], ['built', 'planned']]);
+const KINDS = new Map<string, SiteKind>([['narrate', 'step'], ['event', 'event'], ['section', 'section'], ['arrival', 'arrival'], ['planned', 'planned'], ['built', 'planned']]);
 
 /** The members that are sites: of `planned`, a function the piece removes and a place a bug shows; of
  *  `narrate`, a step that is only intended. */
@@ -870,25 +883,28 @@ function afterOf(named: ts.Expression, via: ts.Expression, refuse: Refuse): Afte
 const KEY = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 /**
- * What the fourth argument of `planned` or `planned.evidence` says the place should see, as the source writes
- * it: `expect`, an object literal, or a thunk returning one (its body is what is said); `distinct`, a string
- * literal or an array of them, keys of the watch. Anything else would be computed in production, where nobody
- * reads it, and throws.
+ * What the fourth argument of `planned` or `planned.evidence` says of the place, as the source writes it. What
+ * it should see: `expect`, an object literal, or a thunk returning one (its body is what is said); `distinct`, a
+ * string literal or an array of them, keys of the watch. What it does now: `today`, a string literal. Anything
+ * else would be computed in production, where nobody reads it, and throws.
  */
-function expectationOf(sf: ts.SourceFile, said: ts.Expression, where: string): Pick<PlannedSite, 'expect' | 'distinct'> {
+function detailOf(sf: ts.SourceFile, said: ts.Expression, where: string): Pick<PlannedSite, 'expect' | 'distinct' | 'today'> {
   const refuse = (what: string): never => { throw new Error(`comprehension-render: planned(…) at ${where} — ${what}: anything else is computed in production, where nobody reads it`); };
-  if (!ts.isObjectLiteralExpression(said)) refuse("what a place should see is an object literal, { expect: { … }, distinct: '…' }");
-  const out: Pick<PlannedSite, 'expect' | 'distinct'> = {};
+  if (!ts.isObjectLiteralExpression(said)) refuse("what is said of a place is an object literal, { expect: { … }, distinct: '…', today: '…' }");
+  const out: Pick<PlannedSite, 'expect' | 'distinct' | 'today'> = {};
   const literal = (node: ts.Expression) => ts.isParenthesizedExpression(node) ? node.expression : node;
   for (const property of (said as ts.ObjectLiteralExpression).properties) {
     const name = property.name && ts.isIdentifier(property.name) ? property.name.text : null;
-    if (!ts.isPropertyAssignment(property) || (name !== 'expect' && name !== 'distinct')) refuse('it says expect and distinct, each as a property');
+    if (!ts.isPropertyAssignment(property) || (name !== 'expect' && name !== 'distinct' && name !== 'today')) refuse('it says expect, distinct and today, each as a property');
     const value = (property as ts.PropertyAssignment).initializer;
     if (name === 'expect') {
       const thunk = ts.isArrowFunction(value) && value.parameters.length === 0 && !ts.isBlock(value.body) ? literal(value.body) : null;
       const object = thunk ?? value;
       if (!ts.isObjectLiteralExpression(object) || object.properties.length === 0) refuse('expect is an object literal, a key of the watch each (expect: { status: 200 }), or a thunk returning one (expect: () => ({ … }))');
       out.expect = object.getText(sf).replace(/\s+/g, ' ');
+    } else if (name === 'today') {
+      if (!ts.isStringLiteralLike(value) || !value.text.trim()) return refuse("today is a string literal, what the place does now (today: '…')");
+      out.today = value.text;
     } else {
       const keys = ts.isStringLiteralLike(value) ? [value] : ts.isArrayLiteralExpression(value) ? [...value.elements] : [];
       if (keys.length === 0 || !keys.every((k) => ts.isStringLiteralLike(k) && KEY.test(k.text))) refuse("distinct names keys of the watch, as a string literal or an array of them (distinct: 'id')");
@@ -952,14 +968,15 @@ function narrativeOptionsOf(call: ts.CallExpression, where: string): Pick<Declar
   return { ...out, intended: { steps, planned: isTodo(reference.expression), test: (reference.arguments[0] as ts.StringLiteralLike).text, ...(plannedSteps ? { plannedSteps } : {}) } };
 }
 
-/** The title of the first `it(…)` under a narrative call, in source order; null when the body has none. */
+/** The title of the first `it(…)` or `test(…)` under a narrative call, in source order; null when the body has none. */
 function firstItTitle(call: ts.CallExpression): string | null {
   let title: string | null = null;
   const visit = (node: ts.Node): void => {
     if (title !== null) return;
     if (ts.isCallExpression(node)) {
       const c = node.expression;
-      const isIt = (ts.isIdentifier(c) && c.text === 'it') || (ts.isPropertyAccessExpression(c) && ts.isIdentifier(c.expression) && c.expression.text === 'it');
+      const called = ts.isPropertyAccessExpression(c) && c.name.text !== 'describe' ? c.expression : c;
+      const isIt = ts.isIdentifier(called) && (called.text === 'it' || called.text === 'test');
       if (isIt && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {
         title = node.arguments[0].text;
         return;
@@ -969,6 +986,16 @@ function firstItTitle(call: ts.CallExpression): string | null {
   };
   for (const arg of call.arguments.slice(1)) visit(arg);
   return title;
+}
+
+/** The journey a narrative stands in: the `journey('<name>', …)` around its call. */
+function journeyAround(call: ts.CallExpression, where: string): { name: string; slug: string } {
+  for (let node: ts.Node = call.parent; node; node = node.parent) {
+    if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression) || node.expression.text !== 'journey') continue;
+    const [name] = node.arguments;
+    if (name && ts.isStringLiteralLike(name)) return { name: name.text, slug: slug(name.text) };
+  }
+  throw new Error(`comprehension-render: the narrative at ${where} stands inside journey('<name>', …), named by a literal`);
 }
 
 /** A docblock's first paragraph, the comment markers stripped. */

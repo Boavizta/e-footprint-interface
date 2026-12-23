@@ -42,7 +42,7 @@ SITE = '''
 
 
     def opened():
-        narrate("The basket **opens empty**.")
+        narrate("The basket **opens empty**.", step="basket:opens")
         articles.clear()
 
 

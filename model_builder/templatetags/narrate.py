@@ -2,15 +2,16 @@
 
     {% narrate "sentence" key=value … %}
     {% event "sentence" key=value … %}
-    {% planned "<feature>#<slug>:<place>" "clause" key=value … expect key=value … distinct key … %}
+    {% planned "<feature>#<slug>:<place>" "clause" key=value … expect key=value … distinct key … today "…" %}
     {% evidence "<feature>#<slug>" "what is seen here today" key=value … expect key=value … distinct key … %}
     {% built "<feature>#<slug>:<place>" %}
 
 A tag renders nothing. ``built`` stands where a ``planned`` tag stood once its place is code, and says its place
 alone. Its pairs are its watch, and those after ``expect`` what the place should see, a key of
 the watch each: both are resolved only when a test run collects, in the context the tag is rendered in. The
-words after ``distinct`` are the keys of the watch each crossing should see a value of its own for. The source
-index reads the tags as sites of the template, and what is distinct from them alone
+words after ``distinct`` are the keys of the watch each crossing should see a value of its own for, and the literal
+after ``today`` what a planned place does now. The source index reads the tags as sites of the template, and what
+is distinct and what is said of today from them alone
 (``comprehension_harness/python/source_index.py``).
 """
 from django import template
@@ -19,7 +20,7 @@ from model_builder import narrate as calls
 
 register = template.Library()
 TAGGED = ("planned", "evidence")
-PARTS = ("expect", "distinct")
+PARTS = ("expect", "distinct", "today")
 
 
 def _said(word: str, call: str) -> str:
@@ -52,7 +53,7 @@ def _compile(parser, token):
     if len(words) < literals:
         raise template.TemplateSyntaxError(f"{{% {call} %}} takes {'its tag and ' if literals == 2 else ''}its sentence")
     quoted = [_said(word, call) for word in words[:literals]]
-    said = {"watch": [], "expect": [], "distinct": []}
+    said = {"watch": [], "expect": [], "distinct": [], "today": []}
     part = "watch"
     for word in words[literals:]:
         if word in PARTS:
@@ -73,6 +74,10 @@ def _compile(parser, token):
     if not set(said["distinct"]) <= set(watch):
         raise template.TemplateSyntaxError(f"{{% {call} %}} names after distinct keys of its watch, not "
                                            f"{' '.join(said['distinct'])}")
+    if said["today"] and (call != "planned" or len(said["today"]) != 1):
+        raise template.TemplateSyntaxError(f"{{% {call} %}} says one literal after today, and a planned tag alone does")
+    for word in said["today"]:
+        _said(word, call)
     return Call(call, quoted[0] if literals == 2 else None, quoted[-1], watch, compiled(said["expect"]),
                 parser.origin.name, token.lineno)
 

@@ -4,7 +4,8 @@
  * that a test to write is `it.todo(…)`, that a written test failing today for a bug is `reproduction(…)` of
  * `declare.ts` in vitest and, in Playwright, a test whose body opens with
  * `test.fail(process.env.REPRO_UNMASK !== '1')`, that a case a feature will add to a journey is
- * `todo(feature, screen, title)` inside `journey(name, …)` (`journey.ts`), that a written
+ * `todo(feature, screen, title)` inside `journey(name, …)` (`journey.ts`), that a screen is
+ * `screen(page, id, …)` or, for one to add, `plannedScreen(feature, id, …)`, that a written
  * case of a journey carries its journey's name, and what a line of TypeScript declares.
  *
  * A written test of a plan carries `body`, the hash of its own lines, and `helpers`, what it rests on in its own
@@ -14,7 +15,8 @@
  */
 import { createHash } from 'node:crypto';
 import ts from 'typescript';
-import type { JourneyCaseDeclaration, Stand, TestFile, TestTitle, TitleReader } from '../stack';
+import { slug } from './project';
+import type { JourneyCaseDeclaration, JourneyDeclaration, Stand, TestFile, TestTitle, TitleReader } from '../stack';
 
 const SCRIPT = /\.[cm]?[jt]sx?$/;
 
@@ -204,6 +206,49 @@ function journeyCases(file: string, text: string): JourneyCaseDeclaration[] {
   return out;
 }
 
+/** The journeys of one test file, each with its screens as its cases and its features name them. A call no journey
+ *  holds, or whose names are not literals, throws: the screen would be missing from the list in silence. */
+function journeys(file: string, text: string): JourneyDeclaration[] {
+  if (!/\bjourney\(/.test(text)) return [];
+  const sf = parse(file, text);
+  const constants = new Map<string, string>();
+  const out: JourneyDeclaration[] = [];
+  const said = (e: ts.Expression | undefined) => (e && ts.isStringLiteralLike(e) ? e.text : e && ts.isIdentifier(e) ? constants.get(e.text) : undefined);
+  const collect = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isStringLiteralLike(node.initializer)) constants.set(node.name.text, node.initializer.text);
+    ts.forEachChild(node, collect);
+  };
+  collect(sf);
+  const visit = (node: ts.Node, inside: JourneyDeclaration | null): void => {
+    let journey = inside;
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const { line, character } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+      const name = journeyDeclared(node);
+      if (name !== null) {
+        const intent = node.arguments[1];
+        const told = (key: string) => (intent && ts.isObjectLiteralExpression(intent)
+          ? said(intent.properties.filter(ts.isPropertyAssignment).find((p) => ts.isIdentifier(p.name) && p.name.text === key)?.initializer) : undefined);
+        out.push((journey = { name, slug: slug(name), who: told('who'), wants: told('wants'), screens: [], file, line: line + 1, column: character + 1 }));
+      }
+      const called = node.expression.text;
+      if (called === 'screen' || called === 'plannedScreen') {
+        const where = `${file}:${line + 1}`;
+        const id = said(node.arguments[1]);
+        const plannedBy = called === 'plannedScreen' ? said(node.arguments[0]) : undefined;
+        if (id === undefined || (called === 'plannedScreen' && plannedBy === undefined)) throw new Error(`comprehension-plan: ${where} — ${called}() names its screen${called === 'plannedScreen' ? ' and its feature' : ''} by a string, or a constant of the file holding one`);
+        if (journey === null) throw new Error(`comprehension-plan: ${where} — ${called}() stands inside journey('<name>', …)`);
+        const known = journey.screens.find((s) => s.id === id);
+        if (!known) journey.screens.push({ id, line: line + 1, visits: plannedBy === undefined ? 1 : 0, ...(plannedBy === undefined ? {} : { plannedBy }) });
+        // A planned screen a case reaches is one the journey has.
+        else if (plannedBy === undefined) { if (known.visits === 0) known.line = line + 1; known.visits += 1; delete known.plannedBy; }
+      }
+    }
+    ts.forEachChild(node, (child) => visit(child, journey));
+  };
+  visit(sf, null);
+  return out;
+}
+
 const DECLARED = /^\s*(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/;
 const TEST_CALL = /^\s*(it|test|describe|reproduction)(?:\.\w+)*\(\s*(['"`])((?:\\.|(?!\2).)*)\2/;
 
@@ -238,10 +283,12 @@ export const typescriptTitles: TitleReader = {
     const readTests = once(() => tests(file, text));
     const readStands = once(() => stands(text));
     const readCases = once(() => journeyCases(file, text));
+    const readJourneys = once(() => journeys(file, text));
     return {
       get tests() { return readTests(); },
       get stands() { return readStands(); },
       get journeyCases() { return readCases(); },
+      get journeys() { return readJourneys(); },
     };
   },
 };

@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { JourneyCase } from '../../stack';
+import type { JourneyCase, Story } from '../../stack';
+import { marked } from '../entered';
 
 const STACK = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -34,10 +35,22 @@ const ENTRY = `import './narrate';
 
 void import('./basket').then(({ opened }) => opened(document.getElementById('root')!));
 `;
-const APP = `import { built, event, narrate, planned } from './narrate';
+const APP = `import { built, event, narrate, planned, section } from './narrate';
 function counted() {
   narrate('The articles are counted.');
-  return articles;
+  return articles > 0 ? articles : 0;
+}
+
+function isFull(count: number): boolean {
+  return count > 9 ? true : false;
+}
+
+function greeted(root: HTMLElement): void {
+  if (location.search === '') root.title = 'Welcome';
+}
+
+function thanked(root: HTMLElement): void {
+  if (articles > 0) root.title = 'Thank you';
 }
 
 let articles = 0;
@@ -45,16 +58,25 @@ let articles = 0;
 export function opened(root: HTMLElement): void {
   narrate('The basket **opens empty**.');
   root.innerHTML = '<h1>Basket</h1><p id="count">0</p><p id="left"></p>'
-    + '<button id="add">Add: one article</button><input id="note" value="">'
+    + '<button id="add">Add: one article</button><button id="check">Check the stock</button><input id="note" value="">'
     + '<div id="tall" style="height: 100px; overflow: auto"><p style="height: 400px">Terms</p></div>';
   root.querySelector('#add')!.addEventListener('click', () => tapped(root));
+  root.querySelector('#tall')!.addEventListener('late', () => narrate('The seed is still **settling**.'));
+  root.querySelector('#check')!.addEventListener('click', () => {
+    event('The customer checks the stock.');
+    void stock(root.querySelector('#left')!);
+  });
+  greeted(root);
+  root.querySelector('button')!.disabled = isFull(articles);
   if (location.search === '?stock') void stock(root.querySelector('#left')!);
 }
 
 function tapped(root: HTMLElement): void {
   event('The customer adds an article.', () => ({ before: counted() }));
+  if (isFull(articles)) return;
   add();
   root.querySelector('#count')!.textContent = String(articles);
+  thanked(root);
 }
 
 function add(): void {
@@ -67,6 +89,8 @@ function add(): void {
 async function stock(line: Element): Promise<void> {
   const answer = await fetch('https://shop.invalid/stock').then((r) => r.json() as Promise<{ left: number }>, () => null);
   if (answer === null) return;
+  section('The answer is shown');
+  narrate('The stock line **says what is left**.', () => ({ left: answer.left }));
   line.textContent = \`\${answer.left} left\`;
   setTimeout(function left() {
     narrate('The stock line **leaves**.');
@@ -88,7 +112,8 @@ const STOCK_STEP = `const readStock = declareServerStep<{ left: number }>({
 });
 `;
 const IMPORTS = `import { expect, test } from '@playwright/test';
-import { elapse, journey, pauseClock, plannedScreen, screen, seeded, serverCalls, serverStep, todo } from '${STACK}/journey';
+import { event } from '../shop/narrate';
+import { elapse, journey, narrative, pauseClock, plannedScreen, screen, seeded, serverCalls, serverStep, todo } from '${STACK}/journey';
 import { declareServerStep } from '${STACK}/server-steps';
 `;
 const JOURNEY = `${IMPORTS}
@@ -131,6 +156,39 @@ journey('Fill a basket', { who: 'A customer', wants: 'Their articles in the bask
     await elapse(page, 2000, 'The customer reads the line for two seconds.');
     await expect(page.locator('#left')).toHaveText('');
     await screen(page, 'stock-read', { why: 'The line has left.' });
+  });
+
+  /** The customer asks what is left, and the server says it. */
+  narrative('The customer checks the stock', () => {
+    test('asks for the stock with the clock paused', async ({ page }) => {
+      await serverStep(page, readStock, { left: 3 });
+      await pauseClock(page);
+      event('The customer comes back to the basket.', () => ({ articles: 0 }));
+      await page.goto('/');
+      await page.locator('#check').click();
+      await expect(page.locator('#left')).toHaveText('3 left');
+      await screen(page, 'stock', { why: 'The server said three are left.' });
+    });
+
+    test('adds without asking', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('h1')).toHaveText('Basket');
+      await seeded(page);
+      await page.locator('#tall').evaluate((box) => { box.dispatchEvent(new Event('late')); });
+      await page.locator('#add').click();
+      await screen(page, 'basket', { why: 'The basket has one.' });
+    });
+
+    test('comes back to a seeded basket', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('h1')).toHaveText('Basket');
+      await seeded(page);
+      event('The customer opens the basket again.');
+      await page.locator('#tall').evaluate((box) => { box.dispatchEvent(new Event('late')); });
+      await page.goto('/');
+      await expect(page.locator('h1')).toHaveText('Basket');
+      await screen(page, 'basket', { why: 'The basket opens again.' });
+    });
   });
 
   todo(FEATURE, 'basket', 'a gift card shows its balance');
@@ -260,12 +318,14 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     const server = await createServer({
       root: walked, configFile: false, logLevel: 'silent', cacheDir: join(walked, '.vite'),
       server: { host: '127.0.0.1', port: await freePort(), strictPort: true, hmr: false }, optimizeDeps: { noDiscovery: true },
+      // The marks `enteredFunctions` makes, which reads the project of the process it is in: this one's, and not the one served.
+      plugins: [{ name: 'marks', enforce: 'pre', transform: (code, id) => (id === join(walked, 'shop/basket.ts') ? marked('shop/basket.ts', code) : null) }],
     });
     await server.listen();
     url = `http://127.0.0.1:${server.config.server.port}`;
     close = () => server.close();
     const done = await playwright(walked, url, 'checks');
-    expect(done.said).toContain('3 passed');
+    expect(done.said).toContain('6 passed');
     expect(done.status, done.said).toBe(0);
     cases = casesOf(walked);
   }, 120_000);
@@ -277,7 +337,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
 
   it('writes a journey as its declaration with its viewport, and a case as a file named by its line', () => {
     const declared = JSON.parse(readFileSync(join(walked, FOLDER, 'journey.json'), 'utf8')) as JourneyCase['journey'];
-    const lines = ['adds an article', 'looks only', 'sees what is left'].map((title) => lineOf(JOURNEY, `test('${title}'`));
+    const lines = ['adds an article', 'looks only', 'sees what is left', 'asks for the stock with the clock paused', 'adds without asking', 'comes back to a seeded basket'].map((title) => lineOf(JOURNEY, `test('${title}'`));
 
     expect(declared).toEqual({
       name: 'Fill a basket', slug: 'fill-a-basket', who: 'A customer', wants: 'Their articles in the basket',
@@ -289,11 +349,17 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
       `${String(lines[0]).padStart(4, '0')}-adds-an-article.json`,
       `${String(lines[1]).padStart(4, '0')}-looks-only.json`,
       `${String(lines[2]).padStart(4, '0')}-sees-what-is-left.json`,
+      `${String(lines[3]).padStart(4, '0')}-asks-for-the-stock-with-the-clock-paused.json`,
+      `${String(lines[4]).padStart(4, '0')}-adds-without-asking.json`,
+      `${String(lines[5]).padStart(4, '0')}-comes-back-to-a-seeded-basket.json`,
     ]);
     expect(cases.map((c) => [c.title, c.line, c.status, c.narrate])).toEqual([
       ['adds an article', lines[0], 'passed', 'installed'],
       ['looks only', lines[1], 'passed', 'installed'],
       ['sees what is left', lines[2], 'passed', 'installed'],
+      ['asks for the stock with the clock paused', lines[3], 'passed', 'installed'],
+      ['adds without asking', lines[4], 'passed', 'installed'],
+      ['comes back to a seeded basket', lines[5], 'passed', 'installed'],
     ]);
     expect(cases[0].journey).toEqual(declared);
   });
@@ -319,6 +385,48 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     expect(click.steps).toEqual([{
       sentence: 'The basket **counts one more**.', count: 2, site: { file: 'shop/basket.ts', line: lineOf(APP, 'counts one more'), fn: 'add' },
     }]);
+  });
+
+  it('files what the server answered under the tap that asked for it, the page\'s clock paused', () => {
+    const [stock] = cases[3].screens;
+    const click = stock.before.at(-1)!;
+    expect([click.kind, click.events.map((e) => e.sentence), click.server.map((call) => call.name), click.steps.map((s) => s.sentence)])
+      .toEqual(['action', ['The customer checks the stock.'], ['read-stock'], ['The stock line **says what is left**.']]);
+    expect(stock.before.filter((cause) => cause !== click).flatMap((cause) => cause.server)).toEqual([]);
+  });
+
+  it('writes the story of each case that tells a narrative, as a unit run does, and of no other', () => {
+    const stories = JSON.parse(readFileSync(join(walked, '.cache/stories/checks__basket.journey.spec.ts.json'), 'utf8')) as Story[];
+
+    expect(stories.map((s) => [s.test, s.narrative, s.canonical, s.state, s.file, s.order])).toEqual(
+      ['asks for the stock with the clock paused', 'adds without asking', 'comes back to a seeded basket'].map((title) => [title, { title: 'The customer checks the stock' }, false, 'pass', 'checks/basket.journey.spec.ts', lineOf(JOURNEY, `test('${title}'`)]));
+    // From the seed on: the cause the case says, what the page did, its headline and the values its watches saw.
+    const [asks] = stories;
+    expect(asks.hits.map((h) => [h.kind, h.sentence, h.watch, h.site.file, h.site.line])).toEqual([
+      ['event', 'The customer comes back to the basket.', { articles: 0 }, 'checks/basket.journey.spec.ts', lineOf(JOURNEY, 'comes back to the basket')],
+      ['step', 'The basket **opens empty**.', null, 'shop/basket.ts', lineOf(APP, 'opens empty')],
+      ['event', 'The customer checks the stock.', null, 'shop/basket.ts', lineOf(APP, 'checks the stock')],
+      ['section', 'The answer is shown', null, 'shop/basket.ts', lineOf(APP, 'The answer is shown')],
+      ['step', 'The stock line **says what is left**.', { left: 3 }, 'shop/basket.ts', lineOf(APP, 'says what is left')],
+    ]);
+    // What came before the seed is not told, nor what the page still did of it before the tap; the calls above a site are, in the source's lines.
+    expect(stories[1].hits.map((h) => h.kind)).toEqual(['event', 'step', 'step', 'planned', 'planned']);
+    // Nor what it does of it between the cause a case says and the page that cause opens.
+    expect(stories[2].hits.map((h) => h.sentence)).toEqual(['The customer opens the basket again.', 'The basket **opens empty**.']);
+    const added = stories[1].hits.find((h) => h.site.fn === 'add')!;
+    expect(added.stack.slice(0, 1)).toEqual([expect.objectContaining({ file: 'shop/basket.ts', fn: 'tapped', line: lineOf(APP, '  add();') })]);
+  });
+
+  it('says in a story which functions ran, those of the seed aside unless they run again after a tap', () => {
+    const [asks, adds, returns] = JSON.parse(readFileSync(join(walked, '.cache/stories/checks__basket.journey.spec.ts.json'), 'utf8')) as Story[];
+    const ran = (story: Story) => story.entered!.map((f) => [f.fn, f.complexity, f.tells ?? false]);
+
+    // The page's start is of the flow this case tells: it has no seed. The watch of a cause runs `counted`, in neither.
+    expect(ran(asks)).toEqual([['opened', 1, true], ['greeted', 1, false], ['isFull', 1, false], ['stock', 1, true]]);
+    // The seed ran `opened`, `greeted` and `isFull`, and the tap the last one again. `thanked` ran after the last call.
+    expect(ran(adds)).toEqual([['tapped', 1, true], ['isFull', 1, false], ['add', 1, true]]);
+    expect(ran(returns)).toEqual([['opened', 1, true]]);
+    expect(adds.entered![1]).toEqual({ file: 'shop/basket.ts', fn: 'isFull', line: lineOf(APP, 'function isFull'), complexity: 1 });
   });
 
   it('captures a screen one tag a line, with its stylesheet apart', () => {
@@ -372,7 +480,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     }]);
     expect(read.before).toEqual([{
       kind: 'time', url: '/?stock', elapsed: { ms: 2000, why: 'The customer reads the line for two seconds.' }, events: [], navigations: [], server: [],
-      steps: [{ sentence: 'The stock line **leaves**.', count: 1, site: { file: 'shop/basket.ts', line: lineOf(APP, 'The stock line'), fn: 'left' } }],
+      steps: [{ sentence: 'The stock line **leaves**.', count: 1, site: { file: 'shop/basket.ts', line: lineOf(APP, 'The stock line **leaves**'), fn: 'left' } }],
     }]);
   });
 
@@ -384,7 +492,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
 
     const again = casesOf(walked);
     expect(again.flatMap((c) => c.screens.map((s) => s.sha))).toEqual(before);
-    expect(again).toHaveLength(3);
+    expect(again).toHaveLength(6);
   }, 120_000);
 
   it('fails a case on a call no server step names, on a screen id that is no address and on a screen outside a journey', async () => {
@@ -403,6 +511,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     ['a `todo` whose feature is no folder name',
       `${IMPORTS}\njourney('A', { who: 'a', wants: 'b', now: '2026-01-15T10:00:00Z' }, () => {\n  todo('Gift cards', 'basket', 'a title');\n});\n`,
       {}, 'a feature folder\'s name, then a screen id'],
+    ['a narrative beside no journey', `${IMPORTS}\nnarrative('A flow', () => {});\n`, {}, 'journey: narrative("A flow") is declared inside journey(…)'],
     ['a new screen beside no case of a journey', `${IMPORTS}\nplannedScreen('gift-cards', 'typed', { from: 'basket', by: 'types', what: 'w', mockup: 'm' });\n`, {}, 'journey: plannedScreen() is declared inside journey(…), beside its cases'],
     ['a new screen reached from itself',
       `${IMPORTS}\njourney('A', { who: 'a', wants: 'b', now: '2026-01-15T10:00:00Z' }, () => {\n  plannedScreen('gift-cards', 'basket', { from: 'basket', by: 'types', what: 'w', mockup: 'm' });\n});\n`,

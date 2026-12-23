@@ -13,7 +13,7 @@ This file orients agents and contributors. It is intentionally short. Substance 
 
 For feature and review prose, use the agreed domain terms in [GLOSSARY.md](GLOSSARY.md).
 Add a term only once its meaning is agreed in discussion. Keep screen labels in templates.
-See [review references](specs/workflow-formats.md#review-references) for linking controls and actions.
+See [review references](comprehension_harness/workflow-formats.md#review-references) for linking controls and actions.
 
 ## Where things live
 
@@ -31,7 +31,7 @@ See [review references](specs/workflow-formats.md#review-references) for linking
 | Tech stack and version bounds | `specs/tech_stack.md` |
 | What is in flight, and in what order | `specs/current.md` |
 | Parked work | `specs/backlog/` (start at `README.md`) |
-| The spec-driven workflow (specify → plan → tasks → implement → archive) and the forms of a feature's files | `specs/workflow.md`, `specs/workflow-formats.md` |
+| The spec-driven workflow (specify → plan → tasks → implement → archive) and the forms of a feature's files | `comprehension_harness/workflow.md`, `comprehension_harness/workflow-formats.md` |
 | The comprehension tools (the narrative and plan pages, the map), how they are installed, and what this project gives them | [`comprehension_harness/README.md`](comprehension_harness/README.md), `comprehension.config.json`, `.agents/repository.md` § "The stack" |
 | Journeys drawn from a run of a browser test (how to write one, what it runs on, how its page is rendered) | `specs/testing.md` § "Journey tests", `.agents/repository.md` § "The stack" |
 | Shared workflow, agent roles, and usage tooling | [`specs/agent-tooling.md`](specs/agent-tooling.md) |
@@ -75,7 +75,7 @@ For full setup options (full local / hybrid / Docker), see [`INSTALL.md`](INSTAL
 
 ## Spec-driven workflow at a glance
 
-Feature work follows five stages, with a person approving between them. `specs/workflow.md` says
+Feature work follows five stages, with a person approving between them. `comprehension_harness/workflow.md` says
 what each is for and who approves what.
 
 1. **Specify** — `specs/features/<name>/spec.md`: the problem, the change, the rules no screen shows. Skill: `spec-specify`.
@@ -97,7 +97,7 @@ Conversational bug batches use `bug-fixes` (a diagnostic a bug, and the reproduc
 
 ## Documentation upkeep
 
-Keep explanations in their canonical homes, following `specs/workflow.md` § "Documentation ownership":
+Keep explanations in their canonical homes, following `comprehension_harness/workflow.md` § "Documentation ownership":
 execution and recurring patterns in narratives, structuring decisions in architecture, local semantics
 beside code. Update the owning explanation when it changes, removing duplication as material is touched.
 

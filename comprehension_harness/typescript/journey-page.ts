@@ -25,6 +25,8 @@
  * then a diff of tags.
  */
 
+import type { EnteredFunction, StoryHit } from '../stack';
+
 /** Controls as the DOM declares them — the accessibility tree decides their role and name afterwards. */
 export const CONTROL_SELECTOR = [
   'a[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea', 'summary',
@@ -235,7 +237,19 @@ export function clearControlStamps(): void {
 /** One entry of the page's record channel, as it crosses to the collector. */
 export type PageEntry =
   | { kind: 'action'; type: string; key: string | null; control: number | null; screen: number; text: string; title: string | null; ariaLabel: string | null; tag: string; url: string }
-  | { kind: 'hit'; hitKind: string; sentence: string; stack: string; watch: unknown };
+  | { kind: 'hit'; hitKind: string; sentence: string; frames: PageFrame[]; watch: unknown; step?: string; planned?: StoryHit['planned'] }
+  | { kind: 'ran' };
+
+/** A function of a marked file (`entered.ts`) the page ran. */
+export type RanFunction = Omit<EnteredFunction, 'tells'> & { endLine: number };
+
+/** An entry with the instant the page recorded it at, in milliseconds since the epoch. The machine's clock, not the
+ *  page's, which a journey sets and a case may pause: it is what places an entry beside what this process recorded.
+ *  `ran` is the functions the page entered since the entry before it that has some, each once. */
+export type StampedEntry = PageEntry & { at: number; ran?: RanFunction[] };
+
+/** A frame of a hit's stack as the browser has it, before any source map: the module's URL, and where in it. */
+export interface PageFrame { url: string; line: number; column: number; fn: string | null }
 
 /**
  * The init script: runs before the app in every document of the page.
@@ -253,28 +267,65 @@ export type PageEntry =
  * reads `'installed'` when the collector went in before `#root`, where the app
  * mounts, had a child, `'late'` otherwise, and `screen()` refuses a late one.
  *
+ * A step of a case that tells a narrative (`told`) is recorded with its watch and its whole stack, and so are the
+ * arrivals, the sections and the places of a plan it crosses: that is what a narrative's page draws. Any other case
+ * records the causes and the steps alone, a step without its watch: a page render crosses hundreds of them.
+ *
+ * Where the dev server marks the app's files (`entered.ts`), a case that tells a narrative also records the functions
+ * the page enters. They leave with the next action or hit, or alone when this process asks for what is recorded and
+ * when the document goes (`ran`). What a watch enters is left out, as its calls are.
+ *
  * Entries are batched per task and pushed through the exposed binding
- * `__jtEmit`, so they survive a navigation.
+ * `__jtEmit`, so they survive a navigation. The batch leaves in a microtask: a timer of the page is on the clock a
+ * case may have paused, and would keep a tap from this process until the next screen. Each entry carries the instant
+ * it was made at (`StampedEntry`): the clock is read before the case's own is installed, so this script is added first.
  */
-export function installRecorder({ selector, calls }: { selector: string; calls: string }): void {
+export function installRecorder({ selector, calls, told, entered }: { selector: string; calls: string; told: boolean; entered: string }): void {
   const w = window as unknown as {
     __jt?: { controls: WeakMap<Element, number>; screen: number; flush: () => void; narrate: 'pending' | 'installed' | string };
     __jtEmit?: (entries: unknown[]) => void;
   };
   if (w.__jt) return;
+  const [origin, sinceOrigin] = [performance.timeOrigin, performance.now.bind(performance)];
+  // The frames V8 keeps of a stack: ten unless told otherwise, the libraries' among them.
+  if (told) (Error as unknown as { stackTraceLimit: number }).stackTraceLimit = 50;
+  // Whether a watch is being computed: a call it crosses is this recorder's, and no step of the app.
+  let reading = false;
+  let ran: RanFunction[] = [];
+  let stretch = 1;
+  if (told) {
+    const files = new Map<string, Array<{ of: RanFunction; stretch: number }>>();
+    (window as unknown as Record<string, unknown>)[entered] = (file: string, table: Array<[fn: string, line: number, endLine: number, complexity: number]>) => {
+      const functions = files.get(file) ?? table.map(([fn, line, endLine, complexity]) => ({ of: { file, fn, line, endLine, complexity }, stretch: 0 }));
+      files.set(file, functions);
+      return (index: number) => {
+        const fn = functions[index];
+        if (reading || fn.stretch === stretch) return;
+        fn.stretch = stretch;
+        ran.push(fn.of);
+      };
+    };
+  }
   let queue: unknown[] = [];
   let scheduled = false;
-  const flush = () => {
+  const send = () => {
     scheduled = false;
     if (queue.length === 0) return;
     const batch = queue;
     queue = [];
     w.__jtEmit?.(batch);
   };
-  const push = (entry: unknown) => {
-    queue.push(entry);
-    if (!scheduled) { scheduled = true; setTimeout(flush, 0); }
+  const push = (entry: Record<string, unknown>) => {
+    queue.push({ ...entry, at: origin + sinceOrigin(), ...(ran.length > 0 ? { ran } : {}) });
+    ran = [];
+    stretch += 1;
+    if (!scheduled) { scheduled = true; queueMicrotask(send); }
   };
+  const flush = () => {
+    if (ran.length > 0) push({ kind: 'ran' });
+    send();
+  };
+  window.addEventListener('pagehide', flush);
   const jt = { controls: new WeakMap<Element, number>(), screen: 0, flush, narrate: 'pending' as string };
   w.__jt = jt;
 
@@ -314,24 +365,34 @@ export function installRecorder({ selector, calls }: { selector: string; calls: 
     return value;
   };
 
+  interface CallSite { getFileName(): string | null; getLineNumber(): number | null; getColumnNumber(): number | null; getFunctionName(): string | null }
+  /** The frames of a hit, as V8 has them: a formatted stack writes a method under its object's name. */
+  const framesOf = (error: Error): Array<{ url: string; line: number; column: number; fn: string | null }> => {
+    const v8 = Error as unknown as { prepareStackTrace?: (e: Error, sites: CallSite[]) => unknown };
+    const installed = v8.prepareStackTrace;
+    v8.prepareStackTrace = (_error, sites) => sites;
+    try {
+      return (error.stack as unknown as CallSite[]).map((s) => ({ url: s.getFileName() ?? '', line: s.getLineNumber() ?? 0, column: s.getColumnNumber() ?? 0, fn: s.getFunctionName() }));
+    } finally {
+      v8.prepareStackTrace = installed;
+    }
+  };
+
   // Built at run time: Playwright compiles this file to CommonJS, where a literal `import()` is a `require`.
   const load = new Function('url', 'return import(url)') as (url: string) => Promise<unknown>;
-  (load(`${location.origin}${calls}`) as Promise<never>).then((m: { installNarrateCollector: (c: (hit: { kind: string; sentence: string; watch?: () => unknown; error: Error }) => void) => void }) => {
-    // Whether a watch is being computed: a call it crosses is this recorder's, and no step of the app.
-    let reading = false;
+  type Hit = { kind: string; sentence: string; watch?: () => unknown; error: Error; step?: string; planned?: unknown };
+  (load(`${location.origin}${calls}`) as Promise<never>).then((m: { installNarrateCollector: (c: (hit: Hit) => void) => void }) => {
     m.installNarrateCollector((hit) => {
-      if (reading) return;
-      // A journey tells causes and steps. An arrival is drawn by a narrative page alone, for the step that needs it,
-      // and a place of a plan by the plan's.
-      if (hit.kind !== 'event' && hit.kind !== 'step') return;
-      // The watch is read for causes only: a step's watch is the narrative page's subject, and a page
-      // render crosses hundreds of them.
+      if (reading || (!told && hit.kind !== 'event' && hit.kind !== 'step')) return;
       let watch: unknown = null;
-      if (hit.kind === 'event' && hit.watch) {
+      if ((told || hit.kind === 'event') && hit.watch) {
         reading = true;
-        try { watch = plain(hit.watch()); } catch (err) { watch = { error: String(err) }; } finally { reading = false; }
+        try { watch = plain(hit.watch()); } catch (err) { watch = { error: err instanceof Error ? err.message : String(err) }; } finally { reading = false; }
       }
-      push({ kind: 'hit', hitKind: hit.kind, sentence: hit.sentence, stack: hit.error.stack ?? '', watch });
+      push({
+        kind: 'hit', hitKind: hit.kind, sentence: hit.sentence, frames: framesOf(hit.error), watch,
+        ...(hit.step !== undefined ? { step: hit.step } : {}), ...(hit.planned ? { planned: hit.planned } : {}),
+      });
     });
     jt.narrate = document.getElementById('root')?.childElementCount ? 'late' : 'installed';
   }, (err: unknown) => { jt.narrate = `failed: ${String(err)}`; });

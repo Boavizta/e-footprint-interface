@@ -1,8 +1,8 @@
-// Reproductions, for `collector.test.ts`: one that fails as declared, one that crosses nothing, one the fix
-// made pass. Their stories are what the collector writes of a bug's evidence.
+// Reproductions, for `collector.test.ts`: one that fails as declared, one that crosses nothing, one that names its
+// cases, one the fix made pass. Their stories are what the collector writes of a bug's evidence.
 import { expect } from 'vitest';
 import { narrate, planned } from '../../../narrate';
-import { reproduction } from '../../../declare';
+import { observedCases, reproduction } from '../../../declare';
 
 const due = () => 3;
 
@@ -18,6 +18,18 @@ reproduction('demo#cut: sees each row', () => {
 
 reproduction('demo#cut: fails before crossing anything', () => {
   throw new Error('a stale count: 3');
+});
+
+reproduction('demo#cut: charges what is due', async () => {
+  const cases = observedCases();
+  for (const [name, should] of [['a late basket', 2], ['a basket on time', 3]] as const) {
+    await cases.see(name, { due: should }, async () => {
+      await Promise.resolve();
+      planned.evidence('demo#cut', 'The basket is counted.', () => ({ day: 1 }));
+      return { due: due() };
+    });
+  }
+  cases.hold();
 });
 
 reproduction('demo#cut: passes once fixed', () => {
