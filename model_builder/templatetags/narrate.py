@@ -2,6 +2,7 @@
 
     {% narrate "sentence" key=value … %}
     {% event "sentence" key=value … %}
+    {% section "headline" %}
     {% planned "<feature>#<slug>:<place>" "clause" key=value … expect key=value … distinct key … today "…" %}
     {% evidence "<feature>#<slug>" "what is seen here today" key=value … expect key=value … distinct key … %}
     {% built "<feature>#<slug>:<place>" %}
@@ -49,6 +50,8 @@ def _compile(parser, token):
         if len(words) != 1:
             raise template.TemplateSyntaxError('{% built %} takes one literal, "<feature>#<slug>:<place>"')
         return Call(call, _said(words[0], call), "", {}, {}, parser.origin.name, token.lineno)
+    if call == "section" and len(words) != 1:
+        raise template.TemplateSyntaxError("{% section %} takes one literal, its headline")
     literals = 2 if call in TAGGED else 1
     if len(words) < literals:
         raise template.TemplateSyntaxError(f"{{% {call} %}} takes {'its tag and ' if literals == 2 else ''}its sentence")
@@ -82,5 +85,5 @@ def _compile(parser, token):
                 parser.origin.name, token.lineno)
 
 
-for name in ("narrate", "event", *TAGGED, "built"):
+for name in ("narrate", "event", "section", *TAGGED, "built"):
     register.tag(name, _compile)

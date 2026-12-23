@@ -296,3 +296,121 @@ def test_a_declaration_or_a_call_that_does_not_have_the_shape_fails_the_run(proj
     done = run_journeys(root)
 
     assert done.returncode != 0 and said in done.stdout + done.stderr, done.stdout + done.stderr
+
+
+TOLD_SITE = '''
+    from shop.narrate import event, narrate, section
+
+    PAGE = b"""<!doctype html><html><head><title>Stock</title></head><body><p id="left">?</p>
+    <button id="ask" onclick="fetch('/ask').then(r => r.text()).then(t => { left.textContent = t })">Ask</button>
+    </body></html>"""
+
+
+    def app(environ, start_response):
+        start_response("200 OK", [("Content-Type", "text/html; charset=utf-8")])
+        if environ["PATH_INFO"] == "/ask":
+            event("The customer checks the stock.", lambda: {"asked": counted(1)})
+            return [str(stock()).encode()]
+        opened(environ["PATH_INFO"])
+        return [PAGE]
+
+
+    def opened(path):
+        if path == "/":
+            greeted(path)
+            narrate("The basket **opens**.")
+
+
+    def greeted(path):
+        return 1 if is_full(path) else 0
+
+
+    def is_full(path):
+        return True if path else False
+
+
+    def counted(n):
+        return n if n else 0
+
+
+    def stock():
+        is_full("/")
+        section("The answer is shown")
+        for left in (3,):
+            narrate("The stock line **says what is left**.", lambda: {"left": left})
+        return thanked(left)
+
+
+    def thanked(left):
+        return left if left else 0
+'''
+TOLD_JOURNEY = '''
+    from playwright.sync_api import expect
+
+    from comprehension_harness.python.declare import narrative, titled
+    from comprehension_harness.python.journey import journey, screen, seeded
+    from shop.narrate import event
+
+
+    @journey("Check the stock", who="A customer", wants="What is left", now="2026-01-15T10:00:00Z")
+    class TestCheckTheStock:
+        def test_looks_only(self, page, site):
+            page.goto(f"{site}/")
+            screen(page, "basket", why="No narrative is told.")
+
+        @narrative("The customer checks the stock")
+        class TestTold:
+            """The answer is what the server holds."""
+
+            @titled("asks from the start")
+            def test_asks(self, page, site):
+                page.goto(f"{site}/")
+                self.ask(page)
+
+            def test_asks_from_a_seed(self, page, site):
+                page.goto(f"{site}/")
+                seeded(page)
+                self.ask(page)
+
+            def test_comes_back(self, page, site):
+                page.goto(f"{site}/")
+                seeded(page)
+                event("The customer opens the basket again.")
+                page.goto(f"{site}/")
+                screen(page, "basket", why="It opens as it was.")
+
+            def ask(self, page):
+                page.locator("#ask").click()
+                expect(page.locator("#left")).to_have_text("3")
+                screen(page, "stock", why="What is left is shown.")
+'''
+
+
+def test_a_journey_tells_a_narrative_from_its_seed_on_and_says_which_functions_the_server_ran(project):
+    settings = {"cache": "cache", "docs": "docs", "stack": {"calls": "shop.narrate"},
+                "source": {"app": ["shop/"]}, "tests": {"roots": ["checks/"]}, "commands": {"journeys": ["pytest"]}}
+    root = project({**PROJECT, "comprehension.config.json": json.dumps(settings), "shop/site.py": TOLD_SITE,
+                    "checks/test_basket.py": TOLD_JOURNEY})
+
+    done = run_journeys(root)
+
+    assert done.returncode == 0 and "4 passed" in done.stdout, done.stdout + done.stderr
+    plain, *told = json.loads((root / "cache/stories/checks__test_basket.py.json").read_text())
+    assert (plain["narrative"], "entered" in plain) == (None, False)
+    assert [(story["test"], story["narrative"]) for story in told] == [
+        (title, {"title": "The customer checks the stock"})
+        for title in ("asks from the start", "test_asks_from_a_seed", "test_comes_back")]
+    opens, asks = ("step", "The basket **opens**."), ("event", "The customer checks the stock.")
+    answers = [("section", "The answer is shown"), ("step", "The stock line **says what is left**.")]
+    assert [[(hit["kind"], hit["sentence"]) for hit in story["hits"]] for story in told] == [
+        [opens, asks, *answers], [asks, *answers], [("event", "The customer opens the basket again."), opens]]
+    assert told[0]["hits"][3]["watch"] == {"left": 3}
+
+    def ran(story):
+        return [(row["fn"], row["complexity"], row.get("tells", False)) for row in story["entered"]]
+
+    # `greeted` ran before the first call, a watch alone ran `counted`, and `thanked` ran after the last call.
+    assert ran(told[0]) == [("opened", 1, True), ("app", 1, True), ("stock", 1, True), ("is_full", 1, False)]
+    # The seed ran `is_full`, and the click again; what only the page's opening runs is the app starting.
+    assert ran(told[1]) == [("app", 1, True), ("stock", 1, True), ("is_full", 1, False)]
+    assert ran(told[2]) == [("opened", 1, True)]

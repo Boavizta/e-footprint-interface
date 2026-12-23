@@ -42,7 +42,15 @@ page lists it under the screen, and the plan counts it as a case to write. Writt
 mockup against. It is drawn after the screen it is reached from, a captured one or another planned one, with
 what the user does there (``by``, as the rest of "The user …").
 
-``seeded(page)`` ends the fixture part of a case: what was recorded so far is not part of the journey.
+``seeded(page)`` ends the fixture part of a case: what was recorded so far, or is crossed by a request that started
+before it, is not part of the journey. Wait for what the seed shows first.
+
+``@narrative("<title>")`` (``declare.py``) on the journey's class, or on a class inside it, says that its cases tell a
+narrative of the code too: the class's docstring is its summary, and its first case the reference one, or the one under
+``@canonical``. The run's collector writes each case's story as it writes any test's, from ``seeded`` on, so the same
+pages, checks and map read it. It names no ``rides_on``: a step another test's narrative tells is told there, which the
+run shows. A cause no code of the app says, the case says: ``event("The user …")``, called in the case itself. Opening
+the page is one, where the app has steps to tell of it: a case says it before its ``goto``, or opens on its seed.
 
 ``pause_clock(page)`` stops the page's timers; from there ``elapse(page, ms, why)`` is the only way its time
 passes, and it is a cause of the journey.
@@ -58,6 +66,7 @@ import re
 import shutil
 import sys
 import threading
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -80,7 +89,7 @@ SCROLL_ATTR = re.compile(r' data-capture-scroll="([^"]*)"')
 ARIA_ENTRY = re.compile(r'^([a-z]+)(?: "((?:[^"\\]|\\.)*)")?')
 STATUS = pytest.StashKey[str]()
 
-# The request a server thread is answering: the number of the action before it, 0 before any.
+# The request a server thread is answering: the number of the action before it, 0 before any, and when it started.
 _request = threading.local()
 _runs: dict = {}
 
@@ -149,6 +158,10 @@ class Run:
         self.screens: list[dict] = []
         self.html: list[str] = []
         self.clock_paused = False
+        # When the case said its seed was done.
+        self.seeded_at: float | None = None
+        # Starts over the story of a case that tells a narrative; None for a case that tells none.
+        self.tells_from = None
         # A call crossed in a thread no request was announced in: where, for the error that says so.
         self.unannounced: str | None = None
 
@@ -206,11 +219,6 @@ class Run:
             else:
                 answered["steps"].append({"sentence": hit["sentence"], "site": hit["site"], "count": 1})
         return causes
-
-
-def _title(item) -> str:
-    """A case's title without pytest's ``[case]``: the browser a case ran in is not part of what it tells."""
-    return title_of(item).removesuffix(item.name[len(getattr(item, "originalname", None) or item.name):])
 
 
 def _run_of(page) -> Run:
@@ -338,8 +346,13 @@ def screen(page, id: str, *, why: str, planned: dict | None = None) -> None:
 
 
 def seeded(page) -> None:
-    """Ends the fixture part of a case: nothing recorded so far belongs to the journey."""
-    _run_of(page).drain(page)
+    """Ends the fixture part of a case: nothing recorded so far belongs to the journey, nor to a narrative it tells."""
+    run = _run_of(page)
+    run.drain(page)
+    run.seeded_at = time.perf_counter()
+    if run.tells_from is not None:
+        last = next((int(cookie["value"]) for cookie in page.context.cookies() if cookie["name"] == "jt_action"), 0)
+        run.tells_from(lambda: getattr(_request, "action", 0) > last)
 
 
 def pause_clock(page) -> None:
@@ -367,7 +380,7 @@ def request_answers(cookie: str | None) -> None:
     crosses from here on answer the action the request carries. The project calls it from its web framework's
     hook for the start of a request."""
     found = ACTION_COOKIE.search(cookie or "")
-    _request.action = int(found.group(1)) if found else 0
+    _request.action, _request.started = int(found.group(1)) if found else 0, time.perf_counter()
 
 
 class Journeys:
@@ -410,7 +423,7 @@ class Journeys:
                                                         f"its folder: {self.command}"))
 
     def collect(self, kind, sentence, watch, frame, planned_as, step=None) -> None:
-        if self.recorder.is_reading:
+        if self.recorder.is_reading or self.answers_the_seed():
             return
         self.recorder.collect(kind, sentence, watch, frame, planned_as, step)
         # In the test's own thread a call is nobody's action: the case called the code itself.
@@ -430,6 +443,13 @@ class Journeys:
             with run.lock:
                 run.hits.append(hit)
 
+    @staticmethod
+    def answers_the_seed() -> bool:
+        """Whether this thread answers a request that started before the case said its seed was done."""
+        started = getattr(_request, "started", None)
+        return started is not None and any(run.seeded_at is not None and started < run.seeded_at
+                                           for run in list(_runs.values()))
+
     def attach(self, page, item, marker) -> Run:
         name = marker.args[0]
         if page.viewport_size is None:
@@ -448,7 +468,9 @@ class Journeys:
             folder.mkdir(parents=True, exist_ok=True)
             # The stylesheet folder is content-addressed and survives; the journey's own record does not.
             (folder / "journey.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
-        run = Run(meta, folder, slug(_title(item)))
+        run = Run(meta, folder, slug(title_of(item)))
+        if item.get_closest_marker("narrative"):
+            run.tells_from = self.recorder.seeded
         _runs[page] = run
         page.clock.set_fixed_time(meta["now"])
         page.expose_binding("__jtEmit", lambda source, entries: run.log.extend(entries))
@@ -464,7 +486,7 @@ class Journeys:
             after = []
         del _runs[page]
         line = item.location[1] + 1
-        record = {"journey": run.journey, "title": _title(item), "slug": run.case_slug, "line": line,
+        record = {"journey": run.journey, "title": title_of(item), "slug": run.case_slug, "line": line,
                   "status": item.stash.get(STATUS, None), "narrate": "installed", "screens": run.screens,
                   "after": [cause for cause in after if cause["kind"] == "action"]}
         (run.dir / "cases").mkdir(parents=True, exist_ok=True)
