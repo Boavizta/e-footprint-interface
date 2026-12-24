@@ -181,6 +181,7 @@ export interface ControlDescriptor {
   text: string;
   title: string | null;
   ariaLabel: string | null;
+  placeholder: string | null;
   testId: string | null;
   disabled: boolean;
   /** Inside an open dialog. */
@@ -222,6 +223,7 @@ export function listControls(selector: string): ControlDescriptor[] {
       text: (el as HTMLElement).innerText?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? '',
       title: el.getAttribute('title'),
       ariaLabel: el.getAttribute('aria-label'),
+      placeholder: el.getAttribute('placeholder'),
       testId: el.getAttribute('data-testid'),
       disabled: (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true',
       inDialog: el.closest('[role="dialog"]') !== null,
@@ -239,6 +241,10 @@ export type PageEntry =
   | { kind: 'action'; type: string; key: string | null; control: number | null; screen: number; text: string; title: string | null; ariaLabel: string | null; tag: string; url: string }
   | { kind: 'hit'; hitKind: string; sentence: string; frames: PageFrame[]; watch: unknown; step?: string; planned?: StoryHit['planned'] }
   | { kind: 'ran' };
+
+/** The functions the document entered for the first time since the last batch, as `<file>#<name>`: for the record of the
+ *  case (`RanRecord`, `story.ts`). It goes with a batch and is no entry of the case's log. */
+export interface Met { kind: 'met'; functions: string[] }
 
 /** A function of a marked file (`entered.ts`) the page ran. */
 export type RanFunction = Omit<EnteredFunction, 'tells'> & { endLine: number };
@@ -258,8 +264,8 @@ export interface PageFrame { url: string; line: number; column: number; fn: stri
  * change, submit and Enter / Escape / Space key with the control it landed on.
  *
  * Stories — `narrate`'s record channel is read by installing a collector on the
- * app's own module instance: under the Vite dev server a module is its URL, so
- * an `import()` of the calls' file by its path from the root (`calls`, which the
+ * app's own module instance: a dev server serves a module at its URL, and a bundle
+ * made for the run keeps this one at its own, so an `import()` of the calls' file by its path from the root (`calls`, which the
  * caller reads from the project, `project.ts`) resolves here to the instance the
  * app's own imports get. No hook in the app is needed. The import races the app's
  * module graph; the calls' file has no import of its own and an app has many
@@ -271,9 +277,10 @@ export interface PageFrame { url: string; line: number; column: number; fn: stri
  * arrivals, the sections and the places of a plan it crosses: that is what a narrative's page draws. Any other case
  * records the causes and the steps alone, a step without its watch: a page render crosses hundreds of them.
  *
- * Where the dev server marks the app's files (`entered.ts`), a case that tells a narrative also records the functions
- * the page enters. They leave with the next action or hit, or alone when this process asks for what is recorded and
- * when the document goes (`ran`). What a watch enters is left out, as its calls are.
+ * Where the server marks the app's files (`entered.ts`), every case records which functions the page entered at all,
+ * each once a document (`Met`). A case that tells a narrative also records them again after each entry (`ran`), what a
+ * watch enters left out, as its calls are. Both leave with the next action or hit, or alone when this process asks for
+ * what is recorded and when the document goes.
  *
  * Entries are batched per task and pushed through the exposed binding
  * `__jtEmit`, so they survive a navigation. The batch leaves in a microtask: a timer of the page is on the clock a
@@ -283,7 +290,7 @@ export interface PageFrame { url: string; line: number; column: number; fn: stri
 export function installRecorder({ selector, calls, told, entered }: { selector: string; calls: string; told: boolean; entered: string }): void {
   const w = window as unknown as {
     __jt?: { controls: WeakMap<Element, number>; screen: number; flush: () => void; narrate: 'pending' | 'installed' | string };
-    __jtEmit?: (entries: unknown[]) => void;
+    __jtEmit?: (entries: string) => void;
   };
   if (w.__jt) return;
   const [origin, sinceOrigin] = [performance.timeOrigin, performance.now.bind(performance)];
@@ -292,28 +299,30 @@ export function installRecorder({ selector, calls, told, entered }: { selector: 
   // Whether a watch is being computed: a call it crosses is this recorder's, and no step of the app.
   let reading = false;
   let ran: RanFunction[] = [];
+  let met: string[] = [];
   let stretch = 1;
-  if (told) {
-    const files = new Map<string, Array<{ of: RanFunction; stretch: number }>>();
-    (window as unknown as Record<string, unknown>)[entered] = (file: string, table: Array<[fn: string, line: number, endLine: number, complexity: number]>) => {
-      const functions = files.get(file) ?? table.map(([fn, line, endLine, complexity]) => ({ of: { file, fn, line, endLine, complexity }, stretch: 0 }));
-      files.set(file, functions);
-      return (index: number) => {
-        const fn = functions[index];
-        if (reading || fn.stretch === stretch) return;
-        fn.stretch = stretch;
-        ran.push(fn.of);
-      };
+  const files = new Map<string, Array<{ of: RanFunction; met: boolean; stretch: number }>>();
+  (window as unknown as Record<string, unknown>)[entered] = (file: string, table: Array<[fn: string, line: number, endLine: number, complexity: number]>) => {
+    const functions = files.get(file) ?? table.map(([fn, line, endLine, complexity]) => ({ of: { file, fn, line, endLine, complexity }, met: false, stretch: 0 }));
+    files.set(file, functions);
+    return (index: number) => {
+      const fn = functions[index];
+      if (!fn.met) { fn.met = true; met.push(`${file}#${fn.of.fn}`); }
+      if (!told || reading || fn.stretch === stretch) return;
+      fn.stretch = stretch;
+      ran.push(fn.of);
     };
-  }
+  };
   let queue: unknown[] = [];
   let scheduled = false;
   const send = () => {
     scheduled = false;
-    if (queue.length === 0) return;
-    const batch = queue;
+    if (queue.length === 0 && met.length === 0) return;
+    const batch = met.length > 0 ? [...queue, { kind: 'met', functions: met }] : queue;
     queue = [];
-    w.__jtEmit?.(batch);
+    met = [];
+    // As one text: Playwright walks a value it is given field by field, four times on its way.
+    w.__jtEmit?.(JSON.stringify(batch));
   };
   const push = (entry: Record<string, unknown>) => {
     queue.push({ ...entry, at: origin + sinceOrigin(), ...(ran.length > 0 ? { ran } : {}) });
@@ -329,11 +338,22 @@ export function installRecorder({ selector, calls, told, entered }: { selector: 
   const jt = { controls: new WeakMap<Element, number>(), screen: 0, flush, narrate: 'pending' as string };
   w.__jt = jt;
 
-  for (const type of ['click', 'change', 'submit', 'keydown']) {
+  // Typing is one action, said at its first key: a field says `change` when it is left, after what the page did of the text.
+  let typing: { field: EventTarget | null; screen: number } = { field: null, screen: 0 };
+  const typed = new WeakSet<EventTarget>();
+  for (const type of ['click', 'input', 'change', 'submit', 'keydown']) {
     document.addEventListener(type, (ev) => {
       if (!ev.isTrusted) return;
+      if (type === 'input') {
+        const field = ev.target;
+        const holdsText = field instanceof HTMLTextAreaElement || (field instanceof HTMLInputElement && !['checkbox', 'radio', 'file'].includes(field.type));
+        if (!holdsText || (typing.field === field && typing.screen === jt.screen)) return;
+        typing = { field, screen: jt.screen };
+        typed.add(field);
+      } else if (type === 'change' && ev.target && typed.delete(ev.target)) return;
       const key = ev instanceof KeyboardEvent ? ev.key : null;
       if (type === 'keydown' && key !== 'Enter' && key !== 'Escape' && key !== ' ') return;
+      if (type === 'click' || type === 'submit') typing = { field: null, screen: 0 };
       const target = ev.target instanceof Element ? ev.target : null;
       if (!target) return;
       // The stamped control the event landed in (a control, or a clickable-looking box), else the nearest control.

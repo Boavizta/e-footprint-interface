@@ -4,19 +4,22 @@
  * screens.
  *
  * A small project is written to a temporary folder, a page a dev server of this process serves a module
- * a URL. It is run by its own Playwright process, as a journey run is, and its journey folder is read back.
+ * a URL, then as a bundle. It is run by its own Playwright process, as a journey run is, and its journey folder is read back.
  * A project that has no browser test draws no journey: without `@playwright/test` these cases are skipped.
  */
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { createServer as serveFiles } from 'node:http';
 import { createServer as listenOn, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { JourneyCase, Story } from '../../stack';
 import { marked } from '../entered';
+import { measure } from '../complexity';
+import { IN_PART, PRINT_URL, type Print, type RanRecord } from '../story';
 
 const STACK = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -108,6 +111,7 @@ const STOCK_STEP = `const readStock = declareServerStep<{ left: number }>({
   method: 'GET',
   path: '/stock',
   truth: 'server-checks/stock.test.ts',
+  partOf: 'the count of the shop',
   answer: (server) => ({ status: 200, body: { left: server.left } }),
 });
 `;
@@ -294,7 +298,11 @@ function project(files: Record<string, string>): string {
  * Not awaited on a blocked thread: the dev server the page loads from is this process's.
  */
 function playwright(root: string, url: string, ...args: string[]): Promise<{ status: number; said: string }> {
-  const env = { ...process.env, JOURNEY_RUN_URL: url, NODE_PATH: join(PLAYWRIGHT!, '..', '..'), CI: '1', FORCE_COLOR: '0' };
+  return playwrightWith({}, root, url, ...args);
+}
+
+function playwrightWith(more: Record<string, string>, root: string, url: string, ...args: string[]): Promise<{ status: number; said: string }> {
+  const env = { ...process.env, ...more, JOURNEY_RUN_URL: url, NODE_PATH: join(PLAYWRIGHT!, '..', '..'), CI: '1', FORCE_COLOR: '0' };
   return new Promise((resolve) => {
     execFile(process.execPath, [join(PLAYWRIGHT!, 'cli.js'), 'test', ...args], { cwd: root, env, encoding: 'utf8' }, (err, stdout, stderr) => {
       resolve({ status: err === null ? 0 : typeof err.code === 'number' ? err.code : 1, said: `${stdout}${stderr}` });
@@ -305,11 +313,43 @@ function playwright(root: string, url: string, ...args: string[]): Promise<{ sta
 const casesOf = (root: string): JourneyCase[] => readdirSync(join(root, FOLDER, 'cases')).sort()
   .map((file) => JSON.parse(readFileSync(join(root, FOLDER, 'cases', file), 'utf8')) as JourneyCase);
 
+/** The marks `enteredFunctions` makes, which reads the project of the process it is in: this one's, and not the one served. */
+const marks = (root: string) => ({ name: 'marks', enforce: 'pre' as const, transform: (code: string, id: string) => (id === join(root, 'shop/basket.ts') ? marked('shop/basket.ts', code) : null) });
+
+/** Serves a project as one bundle that keeps what a journey reads, and its print, as the harness's README says to make it. */
+async function bundled(root: string): Promise<{ url: string; close: () => void }> {
+  const { build } = await import('vite');
+  const outDir = join(root, 'dist');
+  await build({
+    root, configFile: false, logLevel: 'silent', mode: 'development', plugins: [marks(root)],
+    build: {
+      outDir, minify: false, sourcemap: true, target: 'esnext',
+      rollupOptions: {
+        input: { index: join(root, 'index.html'), calls: join(root, 'shop/narrate.ts') },
+        preserveEntrySignatures: 'strict', treeshake: { annotations: false },
+        output: { entryFileNames: (chunk) => (chunk.name === 'calls' ? 'shop/narrate.ts' : 'assets/[name].js'), sourcemapPathTransform: (source, map) => `/${relative(root, join(dirname(map), source))}` },
+      },
+    },
+  });
+  const functions = Object.fromEntries(measure('shop/basket.ts', APP).functions.map(({ fn }) => [`shop/basket.ts#${fn}`, `print of ${fn}`]));
+  const print: Print = { start: 'print of the start', functions, tests: { 'checks/basket.journey.spec.ts': 'print of the test' } };
+  const server = serveFiles((request, response) => {
+    const { pathname } = new URL(request.url!, 'http://localhost');
+    if (pathname === PRINT_URL) { response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(print)); return; }
+    const file = join(outDir, pathname === '/' ? 'index.html' : pathname);
+    if (!existsSync(file)) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { 'content-type': file.endsWith('.html') ? 'text/html' : 'text/javascript' }).end(readFileSync(file));
+  });
+  await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => server.close() };
+}
+
 describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
   let walked: string;
   let url: string;
   let close: () => Promise<void>;
   let cases: JourneyCase[];
+  let bundle: Awaited<ReturnType<typeof bundled>>;
 
   /** The project, served and run once. */
   beforeAll(async () => {
@@ -318,8 +358,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     const server = await createServer({
       root: walked, configFile: false, logLevel: 'silent', cacheDir: join(walked, '.vite'),
       server: { host: '127.0.0.1', port: await freePort(), strictPort: true, hmr: false }, optimizeDeps: { noDiscovery: true },
-      // The marks `enteredFunctions` makes, which reads the project of the process it is in: this one's, and not the one served.
-      plugins: [{ name: 'marks', enforce: 'pre', transform: (code, id) => (id === join(walked, 'shop/basket.ts') ? marked('shop/basket.ts', code) : null) }],
+      plugins: [marks(walked)],
     });
     await server.listen();
     url = `http://127.0.0.1:${server.config.server.port}`;
@@ -332,6 +371,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
 
   afterAll(async () => {
     await close?.();
+    bundle?.close();
     for (const root of roots) rmSync(root, { recursive: true, force: true });
   });
 
@@ -387,11 +427,16 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     }]);
   });
 
+  it('hears a text typed at its first key, and not again when the field is left', () => {
+    const moved = cases[0].screens[2];
+    expect([...moved.before, ...cases[0].after].map((cause) => [cause.kind, cause.type]).filter(([, type]) => type === 'input' || type === 'change')).toEqual([['action', 'input']]);
+  });
+
   it('files what the server answered under the tap that asked for it, the page\'s clock paused', () => {
     const [stock] = cases[3].screens;
     const click = stock.before.at(-1)!;
-    expect([click.kind, click.events.map((e) => e.sentence), click.server.map((call) => call.name), click.steps.map((s) => s.sentence)])
-      .toEqual(['action', ['The customer checks the stock.'], ['read-stock'], ['The stock line **says what is left**.']]);
+    expect([click.kind, click.events.map((e) => e.sentence), click.server.map((call) => [call.name, call.partOf]), click.steps.map((s) => s.sentence)])
+      .toEqual(['action', ['The customer checks the stock.'], [['read-stock', 'the count of the shop']], ['The stock line **says what is left**.']]);
     expect(stock.before.filter((cause) => cause !== click).flatMap((cause) => cause.server)).toEqual([]);
   });
 
@@ -476,7 +521,7 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     expect([stock.before.length, opening.kind, opening.url]).toEqual([1, 'open', '/?stock']);
     expect(opening.server).toEqual([{
       name: 'read-stock', does: 'The server says how many articles are left.', method: 'GET', path: '/stock',
-      sent: null, status: 200, answered: { left: 3 }, truth: 'server-checks/stock.test.ts',
+      sent: null, status: 200, answered: { left: 3 }, truth: 'server-checks/stock.test.ts', partOf: 'the count of the shop',
     }]);
     expect(read.before).toEqual([{
       kind: 'time', url: '/?stock', elapsed: { ms: 2000, why: 'The customer reads the line for two seconds.' }, events: [], navigations: [], server: [],
@@ -484,15 +529,46 @@ describe.skipIf(PLAYWRIGHT === null)('the journey helper', () => {
     }]);
   });
 
-  it('writes the same captures on a second run of an unchanged project, and none of a case that is gone', async () => {
-    const before = cases.flatMap((c) => c.screens.map((s) => s.sha));
+  it('writes the same from a bundle, its cases beside each other in three workers, and nothing of a case that is gone', async () => {
+    const storyFile = join(walked, '.cache/stories/checks__basket.journey.spec.ts.json');
+    // What a run measures of itself is its own: how long a case took, and when in it a step was crossed. A bundler's
+    // map can place a call at its statement's column, which is only where a link puts the cursor on the line.
+    const told = () => JSON.parse(readFileSync(storyFile, 'utf8'), (key, value: unknown) => (['durationMs', 'atMs', 'column'].includes(key) ? 0 : value)) as Story[];
+    const before = told();
     writeFileSync(join(walked, FOLDER, 'cases', '9999-stale.json'), '{}');
+    writeFileSync(storyFile, JSON.stringify([{ ...before[0], test: 'a case that is gone', order: 1 }]));
 
-    expect((await playwright(walked, url, 'checks')).status).toBe(0);
+    // A dev server gives no print: its cases left no record.
+    expect(existsSync(join(walked, FOLDER, 'ran'))).toBe(false);
+    bundle = await bundled(walked);
+    const done = await playwright(walked, bundle.url, 'checks', '--workers=3', '--fully-parallel');
 
-    const again = casesOf(walked);
-    expect(again.flatMap((c) => c.screens.map((s) => s.sha))).toEqual(before);
-    expect(again).toHaveLength(6);
+    expect(done.status, done.said).toBe(0);
+    expect(done.said).toContain('using 3 workers');
+    expect(casesOf(walked)).toEqual(cases);
+    expect(told()).toEqual(before);
+  }, 120_000);
+
+  it('leaves the print of what each case ran, and in a run of one case, the recordings of the others', async () => {
+    const ran = () => Object.fromEntries(readdirSync(join(walked, FOLDER, 'ran')).map((file) => [file, readFileSync(join(walked, FOLDER, 'ran', file), 'utf8')]));
+    const records = ran();
+    const functions = Object.values(records).map((text) => Object.keys((JSON.parse(text) as RanRecord).functions).map((fn) => fn.replace('shop/basket.ts#', '')).join(' ')).sort();
+    // What ran at all, the seed and a watch included: a change of either is one the case can fail on.
+    expect(functions).toHaveLength(6);
+    expect(functions.every((names) => ['greeted', 'isFull', 'opened'].every((fn) => names.split(' ').includes(fn)))).toBe(true);
+    expect(functions.filter((names) => names.split(' ').includes('counted'))).toHaveLength(3);
+    const [one] = Object.values(records).map((text) => JSON.parse(text) as RanRecord);
+    expect(one).toMatchObject({ start: 'print of the start', test: 'print of the test', functions: { 'shop/basket.ts#opened': 'print of opened' } });
+
+    const story = join(walked, '.cache/stories/checks__basket.journey.spec.ts.json');
+    const stories = readFileSync(story, 'utf8');
+    const only = `checks/basket.journey.spec.ts:${lineOf(JOURNEY, "test('adds an article'")}`;
+    const done = await playwrightWith({ [IN_PART]: 'checks/basket.journey.spec.ts' }, walked, bundle.url, only);
+
+    expect(done.said).toContain('1 passed');
+    expect(casesOf(walked)).toEqual(cases);
+    expect(ran()).toEqual(records);
+    expect(readFileSync(story, 'utf8')).toBe(stories);
   }, 120_000);
 
   it('fails a case on a call no server step names, on a screen id that is no address and on a screen outside a journey', async () => {

@@ -43,3 +43,37 @@ export function failureOf(thrown: { message: string; stack: string }): StoryFail
   }
   return { message, file: null, line: 0 };
 }
+
+// ── What a journey case that passed ran ──────────────────────────────────────────
+
+/**
+ * The print of an app: short texts that change when what it does may have. The server of the app a journey walks can
+ * give it at `PRINT_URL`, of the sources that app was made from. Each case that passes then leaves the print of all it
+ * ran (`RanRecord`), and a project's command can run the cases for which the source has another print since.
+ */
+export interface Print {
+  /** What every page depends on. */
+  start: string;
+  /** Of each function of the app, `<file>#<name>` as `complexity.ts` names it. */
+  functions: Record<string, string>;
+  /** Of each journey file, with what it imports. */
+  tests: Record<string, string>;
+}
+
+/** What a case that passed was made of. */
+export interface RanRecord {
+  start: string;
+  test: string;
+  functions: Record<string, string>;
+}
+
+/** Where the server of the app gives its print. One that gives none, a dev server for one, leaves no record. */
+export const PRINT_URL = '/__print.json';
+
+/** The environment of a run of some cases of a file: the journey files whose other cases still stand, separated by
+ *  commas. Their recordings stay, where a run otherwise begins a journey's folder again. */
+export const IN_PART = 'JOURNEYS_IN_PART';
+
+export function filesInPart(): Set<string> {
+  return new Set((process.env[IN_PART] ?? '').split(',').filter(Boolean));
+}

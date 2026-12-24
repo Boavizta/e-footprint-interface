@@ -38,7 +38,8 @@
  *
  * Phase: a hit says whether the test's body made it (`call`) or a hook around it (`setup`, `teardown`): a
  * narrative is told from the body alone. No hook of vitest runs between the last `beforeEach` and the body, so
- * the body is wrapped, once a test. What a fixture of `test.extend` does is part of the body vitest runs.
+ * the collector stands where vitest calls the body: `runTask`, which vitest's runner leaves to be given. What a
+ * fixture of `test.extend` does is part of the body vitest runs.
  * Times, the cap and a `built` call's one crossing start afresh with each phase. Where the narrative declares
  * its steps, its reference case fails unless its body first crossed them in that order.
  *
@@ -63,11 +64,7 @@
 import { AsyncLocalStorage, executionAsyncId } from 'node:async_hooks';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
-// Vitest's own dependency, which no `package.json` line names: what is needed is the copy vitest runs the tests
-// with. Its public names are no use here: `TestRunner.setTestFn` of vitest 4.1.0 is `getFn` by mistake, and
-// `vitest/suite` prints a deprecation warning a file. `wrapBody` fails loudly on another copy.
-import { getFn, setFn } from '@vitest/runner';
-import { afterAll, afterEach, beforeAll, beforeEach, type RunnerTestCase, type RunnerTestSuite } from 'vitest';
+import { TestRunner, afterAll, afterEach, beforeAll, beforeEach, type RunnerTestCase, type RunnerTestSuite } from 'vitest';
 import { casesOfTheRun, declaredNarratives, forgetCases } from './declare';
 // The types of the calls are the reference's, which the project's copy is word for word (`narrate.ts`).
 import type { NarrateCollector, NarrateHit, PlannedSite } from './narrate';
@@ -392,26 +389,29 @@ function startPhase(next: TestPhase): void {
   startedAt = performance.now();
 }
 
-/** The body of each test as its file wrote it: a retry wraps that again, never the wrapper. */
-const bodies = new WeakMap<object, () => unknown>();
+/** The tests whose body `runTask` below was given. */
+const bodied = new WeakSet<object>();
 
-/** Makes the body's run the `call` phase, and holds a reference case to the order its narrative declares. */
-function wrapBody(task: RunnerTestCase): void {
-  const body = bodies.get(task) ?? getFn(task);
-  if (!body) throw new Error(`narrate collector: no body found for "${task.name}" — @vitest/runner is not the copy vitest runs the tests with (npm ls @vitest/runner)`);
-  bodies.set(task, body);
-  setFn(task, async () => {
-    startPhase('call');
-    try {
-      await body();
-      holdSequence(task);
-    } finally {
-      startPhase('teardown');
-    }
-  });
-}
+/**
+ * Runs a test's body: its run is the `call` phase, and a reference case is held to the order its narrative declares.
+ *
+ * On the prototype of the runner every test of the file runs on, and not in a runner of the project's configuration
+ * (`test.runner`): the collector stays the one line a project adds. Not by replacing the body either: vitest gives
+ * the body (`getTestFn`) and no way to set it, `TestRunner.setTestFn` being the same reader by mistake (4.1 to 5.1).
+ * `afterEach` fails a test that passed without coming through here.
+ */
+(TestRunner.prototype as { runTask?(task: RunnerTestCase): Promise<void> }).runTask = async (task) => {
+  bodied.add(task);
+  startPhase('call');
+  try {
+    await TestRunner.getTestFn(task)();
+    holdSequence(task);
+  } finally {
+    startPhase('teardown');
+  }
+};
 
-beforeEach((ctx) => {
+beforeEach(() => {
   testSerial += 1;
   order += 1;
   hits = [];
@@ -423,7 +423,6 @@ beforeEach((ctx) => {
   tellers = new Set();
   forgetCases();
   startPhase('setup');
-  wrapBody(ctx.task as RunnerTestCase);
 });
 
 /** The declared narrative of a test: the nearest enclosing `describe` whose title was declared. */
@@ -456,6 +455,9 @@ function holdSequence(task: RunnerTestCase): void {
 }
 
 afterEach((ctx) => {
+  if (ctx.task.result?.state === 'pass' && !bodied.has(ctx.task)) {
+    throw new Error(`narrate collector: "${ctx.task.name}" ran without the collector hearing its body — vitest did not call the \`runTask\` set on its \`TestRunner\`, or a runner of the project's own replaces it`);
+  }
   const reproduction = ctx.task.meta.reproduction;
   if (hits.length === 0 && !reproduction) return;
   const file = relative(ROOT, ctx.task.file.filepath);

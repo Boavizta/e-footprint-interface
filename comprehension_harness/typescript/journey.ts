@@ -1,8 +1,8 @@
 /**
  * `journey` and `screen` — a design journey declared in the Playwright test
  * that walks it, as a narrative is declared in the vitest file that produces its story
- * (`comprehension_harness/typescript/declare.ts`). For an app its bundler's dev
- * server serves a module a URL, each with its source map inlined, as Vite's does.
+ * (`comprehension_harness/typescript/declare.ts`). The app is loaded from a dev server that serves
+ * a module a URL, as Vite's does, or from a bundle that keeps what a journey reads (`mapped`, `CALLS_URL`).
  *
  *   journey('Study a message', { who, wants, now }, () => {
  *     test('…', async ({ page }) => {          // the first case is the canonical run
@@ -13,8 +13,8 @@
  *
  * `journey` wraps `test.describe`. It pins what a capture must not vary with
  * (the project's viewport, `stack.viewport` of `comprehension.config.json`;
- * UTC, en-US, reduced motion, a fixed clock) and runs the cases in declaration
- * order in one worker. Around each case it installs the page's recorder
+ * UTC, en-US, reduced motion, a fixed clock). The cases run beside each other, in as many
+ * workers as the run has: none may count on another. Around each case it installs the page's recorder
  * (`journey-page.ts`) and, after it, writes one JSON under
  * `<docs>/design/journeys-generated/<journey>/cases/` (gitignored): the ordered
  * screens and, before each, what led to it — the user's actions, the
@@ -36,9 +36,13 @@
  * as with the `narrative` of a unit test. The run writes each case's story where a unit run writes its own
  * (`collector.ts`), so the same pages, checks and map read it. A step it crosses that another test's narrative
  * tells is a ride, read off the run: none is declared. A cause no code of the app says (the user opens a page by its
- * address) is an `event` the case calls, from the calls' file, as a unit test does. Where the dev server marks the
+ * address) is an `event` the case calls, from the calls' file, as a unit test does. Where the server marks the
  * app's files (`entered.ts`), the story says which functions ran, as a unit test's does, but for those of the app's
  * start (`Ran`).
+ *
+ * Where the server also gives the print of the app (`Print`, `story.ts`), a case that passes leaves the print of what it ran
+ * under `ran/`, for a later run of the cases a change touches. Such a run names the files it runs in part, and the
+ * recordings of their other cases stay.
  *
  * `seeded(page)` ends the fixture part of a case: what the page recorded while
  * the test was seeding IndexedDB is not part of the journey.
@@ -90,21 +94,21 @@
  * (`by`). A screen that exists and changes is `planned` on its own `screen(…)`.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, type Page, type Route, type TestInfo } from '@playwright/test';
 import { TraceMap, originalPositionFor } from '@jridgewell/trace-mapping';
 import {
   CONTROL_SELECTOR, capturePage, clearControlStamps, installRecorder, listControls, settlePage, twoFrames,
-  type ControlDescriptor, type PageFrame, type RanFunction, type StampedEntry,
+  type ControlDescriptor, type Met, type PageFrame, type RanFunction, type StampedEntry,
 } from './journey-page';
 import type { NarrateCollector } from './narrate';
 import { callsPath, projectOfConfig, slug } from './project';
 import {
   addStep, answerRequest, bindStep, unansweredLines, type BoundStep, type ServerCall, type ServerStep,
 } from './server-steps';
-import { ENTERED_GLOBAL, MAX_HITS_PER_SITE } from './story';
+import { ENTERED_GLOBAL, MAX_HITS_PER_SITE, PRINT_URL, filesInPart, type Print, type RanRecord } from './story';
 import { CONFIG_FILE, JOURNEYS, STORIES_DIR, layout, storyFile } from '../config';
 import type { CappedSite, Cause, Control, EnteredFunction, JourneyCase, NewScreen, PlannedCase, ScreenRecord, Story, StoryFrame, StoryHit, StorySite } from '../stack';
 
@@ -115,7 +119,7 @@ const ROOT = process.cwd();
 export const JOURNEYS_OUT = join(ROOT, JOURNEYS);
 
 const project = projectOfConfig();
-/** The calls' file as the dev server serves it: the path of its URL. */
+/** The calls' file as the app's server serves it, whether it bundles the app or not: the path of its URL. */
 const CALLS_URL = `/${project.calls}`;
 
 /** The one size the project's journeys are captured at. */
@@ -143,7 +147,7 @@ export interface ScreenOptions {
 
 /** A hit made in this process: an `event` the case calls. */
 type OwnHit = { kind: 'own'; at: number; hit: Pick<StoryHit, 'kind' | 'sentence' | 'watch'>; frames: StoryFrame[] };
-type LogEntry = StampedEntry | OwnHit | { kind: 'nav'; at: number; url: string } | { kind: 'server'; at: number; call: ServerCall } | { kind: 'time'; at: number; ms: number; why: string; url: string };
+type LogEntry = StampedEntry | OwnHit | { kind: 'nav'; at: number; url: string; document: boolean } | { kind: 'server'; at: number; call: ServerCall } | { kind: 'time'; at: number; ms: number; why: string; url: string };
 
 /** This process's instant, on the machine's clock the page stamps its entries with. */
 const now = () => performance.timeOrigin + performance.now();
@@ -253,6 +257,10 @@ interface Run {
    * last arrived or was answered (this process's clock), and how many the document now loaded has sent.
    */
   calls: { inFlight: number; lastAt: number; sinceLoad: number };
+  /** The functions the case's pages entered at all, for the record of a case that passes (`Print`, `story.ts`). */
+  met: Set<string>;
+  /** A page was gone before it said all it entered: `met` does not hold what the case ran. */
+  missed: boolean;
   /** What the case adds to the narrative it tells (`narrative`); null for a case that tells none. `settling` from
    *  `seeded` to the first thing the case does or says: a step the page crosses meanwhile answers the seed, and is
    *  told to nobody. `onSeed` until something happens to the page the seed was planted on, or it is left
@@ -269,27 +277,34 @@ function runOf(page: Page): Run {
   return run;
 }
 
-/** The source map Vite inlined in a dev module, by the URL the browser loaded it from. */
+/** The source map of a script the browser loaded, by its URL: inlined in it, as a dev server does, or in the file it names. */
 function mapOf(url: string): Promise<TraceMap | null> {
   let found = maps.get(url);
   if (!found) {
     found = (async () => {
       const source = await (await fetch(url)).text();
-      const m = /\/\/# sourceMappingURL=data:application\/json;(?:charset=[^;]+;)?base64,([A-Za-z0-9+/=]+)\s*$/.exec(source);
-      return m ? new TraceMap(Buffer.from(m[1], 'base64').toString('utf8')) : null;
+      const named = /\/\/# sourceMappingURL=(\S+)\s*$/.exec(source)?.[1];
+      if (named === undefined) return null;
+      // `fetch` reads a `data:` URL too.
+      return new TraceMap(await (await fetch(new URL(named, url))).text());
     })().catch(() => null);
     maps.set(url, found);
   }
   return found;
 }
 
-/** A frame of the page in TypeScript coordinates, through Vite's source map; its file as a path from the root. */
+/**
+ * A frame of the page in TypeScript coordinates; its file as a path from the root. A source map names a file from the
+ * place of the script it is of. A dev server's script is one file; a bundle's holds many, each named from the root.
+ */
 async function mapped(frame: PageFrame): Promise<StoryFrame> {
   const map = await mapOf(frame.url);
   const found = map ? originalPositionFor(map, { line: frame.line, column: frame.column - 1 }) : null;
   const placed = found?.line != null;
+  // A bundle holds two functions of one name by renaming one: `open$1`.
+  const fn = frame.fn?.replace(/\$\d+$/, '') ?? null;
   return {
-    file: new URL(frame.url).pathname.replace(/^\//, ''), fn: frame.fn, mappedFn: found?.name ?? null,
+    file: new URL((placed ? found.source : null) ?? frame.url, frame.url).pathname.replace(/^\//, ''), fn, mappedFn: found?.name ?? null,
     line: found?.line ?? frame.line, column: placed ? (found.column ?? 0) + 1 : frame.column, ...(placed ? {} : { mapped: false as const }),
   };
 }
@@ -324,19 +339,27 @@ function leaveSeed(told: NonNullable<Run['told']>): void {
   told.ran.leavesSeed();
 }
 
-/** The recorded entries since the last drain, as causes: the opening, then one per action. */
-async function drain(page: Page, run: Run): Promise<Cause[]> {
+/** Has the page say what it recorded and did not send yet; the second call comes back once the first one's word is in. */
+async function flush(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as { __jt?: { flush: () => void } }).__jt?.flush());
   await page.evaluate(() => 0);
+}
+
+/** The recorded entries since the last drain, as causes: the opening, or what the page did by itself since the screen before, then one per action. */
+async function drain(page: Page, run: Run): Promise<Cause[]> {
+  await flush(page);
   const entries = inOrder(run.log.splice(0));
   const causes: Cause[] = [];
   const stepIndex = new Map<string, Cause['steps'][number]>();
-  const open = (url: string): Cause => {
-    const cause: Cause = { kind: 'open', url, events: [], steps: [], navigations: [], server: [] };
+  const begin = (kind: 'open' | 'page', url: string): Cause => {
+    const cause: Cause = { kind, url, events: [], steps: [], navigations: [], server: [] };
     causes.push(cause);
     stepIndex.clear();
     return cause;
   };
+  const here = () => new URL(page.url()).pathname + new URL(page.url()).search;
+  // Nothing was done yet: before the first screen the app is opening, after one its page goes on.
+  const unprompted = (): Cause => begin(run.screens.length === 0 ? 'open' : 'page', here());
   let current: Cause | null = null;
   for (const entry of entries) {
     // What the page ran, it ran before what the entry says.
@@ -348,8 +371,8 @@ async function drain(page: Page, run: Run): Promise<Cause[]> {
     if (run.told && entry.kind !== 'server' && entry.kind !== 'own' && (entry.kind !== 'hit' || entry.hitKind === 'event')) run.told.onSeed = false;
     if (entry.kind === 'nav') {
       const path = entry.url.replace(run.baseURL, '');
-      if (current === null) current = open(path);
-      else current.navigations.push(path);
+      if (entry.document && (current === null || current.kind === 'page')) current = begin('open', path);
+      else (current ??= unprompted()).navigations.push(path);
     } else if (entry.kind === 'action') {
       current = {
         kind: 'action', url: entry.url, type: entry.type, key: entry.key,
@@ -365,8 +388,7 @@ async function drain(page: Page, run: Run): Promise<Cause[]> {
       causes.push(current);
       stepIndex.clear();
     } else if (entry.kind === 'server') {
-      if (current === null) current = open(new URL(page.url()).pathname + new URL(page.url()).search);
-      current.server.push(entry.call);
+      (current ??= unprompted()).server.push(entry.call);
     } else if (entry.kind === 'own') {
       // The case said the cause of what it does next: it is of the narrative, and the journey draws what the case did.
       if (run.told) tell(run.told, entry.at, { ...entry.hit, site: entry.frames[0], stack: entry.frames.slice(1) });
@@ -380,7 +402,7 @@ async function drain(page: Page, run: Run): Promise<Cause[]> {
       }
       // A journey tells causes and steps: a section, an arrival and a place of a plan are a narrative page's.
       if (hitKind !== 'event' && hitKind !== 'step') continue;
-      if (current === null) current = open(new URL(page.url()).pathname + new URL(page.url()).search);
+      current ??= unprompted();
       const at: StorySite = { file: site.file, line: site.line, fn: site.fn };
       if (hitKind === 'event') {
         current.events.push({ sentence, site: at, watch });
@@ -433,8 +455,7 @@ function firstAriaEntry(snapshot: string): string | null {
 
 async function controlsOf(page: Page): Promise<Control[]> {
   const listed = await page.evaluate(listControls, CONTROL_SELECTOR);
-  const controls: Control[] = [];
-  for (const c of listed) {
+  const controls = await Promise.all(listed.map(async (c): Promise<Control> => {
     let role: string | null = null;
     let name: string | null = null;
     if (!c.pointerOnly) {
@@ -445,8 +466,8 @@ async function controlsOf(page: Page): Promise<Control[]> {
       if (snapshot.trim() !== '' && !m) throw new Error(`journey: cannot read the role of control ${c.i} (<${c.tag}> "${c.text}") from its aria snapshot: ${snapshot.trim().split('\n')[0]}`);
       if (m) { role = m[1]; name = m[2] !== undefined ? m[2].replace(/\\(.)/g, '$1') : null; }
     }
-    controls.push({ ...c, role, name });
-  }
+    return { ...c, role, name };
+  }));
   await page.evaluate(clearControlStamps);
   return controls;
 }
@@ -661,8 +682,7 @@ export async function elapse(page: Page, ms: number, why: string): Promise<void>
   const run = runOf(page);
   if (!run.clockPaused) throw new Error('journey: elapse() needs pauseClock() first — on a running clock the time has already passed by itself');
   // What the page recorded so far belongs to the cause before this one.
-  await page.evaluate(() => (window as unknown as { __jt?: { flush: () => void } }).__jt?.flush());
-  await page.evaluate(() => 0);
+  await flush(page);
   const url = new URL(page.url());
   run.log.push({ kind: 'time', at: now(), ms, why, url: url.pathname + url.search });
   await page.clock.runFor(ms);
@@ -673,8 +693,7 @@ export async function seeded(page: Page): Promise<void> {
   const run = runOf(page);
   // The page the seed was planted on has calls of its own in flight; answered after this line, they would be told as the journey's.
   if (run.steps.length > 0) await serverQuiet(run, 'at seeded()');
-  await page.evaluate(() => (window as unknown as { __jt?: { flush: () => void } }).__jt?.flush());
-  await page.evaluate(() => 0);
+  await flush(page);
   const ran = new Ran();
   for (const entry of run.log) if ('ran' in entry && entry.ran) ran.starts(entry.ran);
   run.log.length = 0;
@@ -711,15 +730,45 @@ async function hearOwnCalls(run: Run): Promise<void> {
   });
 }
 
-/** The test files this process has written a story of: the first one replaces those of the run before. */
-const written = new Set<string>();
+/** Where a run says what it has begun to replace: a file a name, holding the run. */
+const RUNS_DIR = join(STORIES_DIR, '..', 'journey-runs');
+/** The run this worker is of: every worker is a child of the process that runs the tests. */
+const RUN_ID = String(process.ppid);
+/** Longer than any `work` below takes: a lock this old is of a run that was killed. */
+const LOCK_LEFT_MS = 10_000;
 
-/** Writes the story of a case that tells a narrative beside those of the unit run. */
+/**
+ * Does `work` on what the workers of a run write together, one at a time. `first` is true for the first of them to
+ * come under this name: what is there is of the run before.
+ */
+function together(name: string, work: (first: boolean) => void): void {
+  const lock = join(RUNS_DIR, `${name}.lock`);
+  mkdirSync(RUNS_DIR, { recursive: true });
+  for (;;) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      const since = statSync(lock, { throwIfNoEntry: false })?.mtimeMs;
+      if (since !== undefined && Date.now() - since > LOCK_LEFT_MS) rmSync(lock, { recursive: true, force: true });
+      else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  }
+  try {
+    const mark = join(RUNS_DIR, name);
+    const first = !existsSync(mark) || readFileSync(mark, 'utf8') !== RUN_ID;
+    work(first);
+    if (first) writeFileSync(mark, RUN_ID);
+  } finally {
+    rmdirSync(lock);
+  }
+}
+
+/** Writes the story of a case that tells a narrative beside those of the unit run, in the order the file declares them. */
 function writeStory(told: NonNullable<Run['told']>, testInfo: TestInfo, failed: boolean): void {
   const file = relative(ROOT, testInfo.file);
   const out = storyFile(file);
-  const before = written.has(file) && existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) as Story[] : [];
-  written.add(file);
   const capped = [...told.tallies.values()].filter((tally) => tally.omitted > 0);
   const entered = told.ran.entered();
   const story: Story = {
@@ -727,31 +776,68 @@ function writeStory(told: NonNullable<Run['told']>, testInfo: TestInfo, failed: 
     state: failed ? 'fail' : 'pass', durationMs: testInfo.duration || null, hits: told.hits, ...(capped.length ? { capped } : {}), ...(entered ? { entered } : {}),
   };
   mkdirSync(STORIES_DIR, { recursive: true });
-  writeFileSync(out, JSON.stringify([...before, story], null, 2));
+  together(basename(out), (first) => {
+    const before = (!first || filesInPart().has(file)) && existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) as Story[] : [];
+    const stories = [...before.filter((other) => other.order !== story.order), story].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    writeFileSync(out, JSON.stringify(stories, null, 2));
+  });
+}
+
+let asked: Promise<Print | null> | null = null;
+/** The print the server of the app gives; null for a server that gives none. Asked once a worker. */
+function printOfApp(baseURL: string): Promise<Print | null> {
+  return asked ??= fetch(new URL(PRINT_URL, baseURL)).then(async (answer) => (answer.ok && /json/.test(answer.headers.get('content-type') ?? '') ? await answer.json() as Print : null));
+}
+
+const ranFile = (dir: string, testInfo: TestInfo) => join(dir, 'ran', `${testInfo.testId}.json`);
+
+/** Leaves the record a case that passed stands by. */
+async function writeRan(run: Run, testInfo: TestInfo): Promise<void> {
+  const print = await printOfApp(run.baseURL);
+  const test = print?.tests[relative(ROOT, testInfo.file)];
+  if (!print || test === undefined || run.met.size === 0) return;
+  const functions = [...run.met].sort().map((fn) => [fn, print.functions[fn]]);
+  const unknown = functions.filter(([, of]) => of === undefined).map(([fn]) => fn);
+  if (unknown.length > 0) throw new Error(`journey: the page ran ${unknown.slice(0, 3).join(', ')}, which the print of the app does not have (${PRINT_URL}) — it is to name the functions as entered.ts does`);
+  const record: RanRecord = { start: print.start, test, functions: Object.fromEntries(functions) as Record<string, string> };
+  mkdirSync(join(run.dir, 'ran'), { recursive: true });
+  writeFileSync(ranFile(run.dir, testInfo), JSON.stringify(record));
 }
 
 async function attach(page: Page, testInfo: TestInfo, journey: JourneyCase['journey'], dir: string): Promise<void> {
   const baseURL = testInfo.project.use.baseURL ?? '';
   const run: Run = {
     journey, dir, caseSlug: slug(testInfo.title), baseURL, log: [], screens: [], html: [], narrate: 'pending', clockPaused: false,
-    steps: [], stepsRouted: false, answered: [], unanswered: [], broken: [], calls: { inFlight: 0, lastAt: 0, sinceLoad: 0 },
+    steps: [], stepsRouted: false, answered: [], unanswered: [], broken: [], calls: { inFlight: 0, lastAt: 0, sinceLoad: 0 }, met: new Set(), missed: false,
     told: ((title) => (title === undefined ? null : { title, canonical: false, settling: false, from: null, hits: [], tallies: new Map(), ran: new Ran(), onSeed: false }))(testInfo.titlePath.find((name) => narratives.has(name))),
   };
   runs.set(page, run);
   // The floor of the rule "every call is a named step": the first route of the page, so the last one asked.
   const appOrigin = new URL(baseURL).origin;
   await page.route((url) => /^https?:$/.test(url.protocol) && url.origin !== appOrigin, (route) => answerRoute(run, route, true));
-  await page.exposeBinding('__jtEmit', (_source, entries: StampedEntry[]) => { run.log.push(...entries); });
+  // On the context, for a page the case opens beside its own: what it entered is the case's too, and the rest is told of one page.
+  const context = page.context();
+  await context.exposeBinding('__jtEmit', (source, entries: string) => {
+    for (const entry of JSON.parse(entries) as Array<StampedEntry | Met>) {
+      if (entry.kind === 'met') for (const fn of entry.functions) run.met.add(fn);
+      else if (source.page === page) run.log.push(entry);
+    }
+  });
   // Before the clock is set: the recorder keeps the machine's, which places what the page did beside what the server answered.
-  await page.addInitScript(installRecorder, { selector: CONTROL_SELECTOR, calls: CALLS_URL, told: run.told !== null, entered: ENTERED_GLOBAL });
+  await context.addInitScript(installRecorder, { selector: CONTROL_SELECTOR, calls: CALLS_URL, told: run.told !== null, entered: ENTERED_GLOBAL });
   await page.clock.setFixedTime(new Date(journey.now));
   if (run.told) await hearOwnCalls(run);
+  let loading = false;
   page.on('framenavigated', (frame) => {
-    if (frame === page.mainFrame()) run.log.push({ kind: 'nav', at: now(), url: frame.url() });
+    if (frame !== page.mainFrame()) return;
+    run.log.push({ kind: 'nav', at: now(), url: frame.url(), document: loading });
+    loading = false;
   });
   // A new document: what the one before it sent says nothing of this one (`serverQuiet`).
   page.on('request', (request) => {
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) run.calls.sinceLoad = 0;
+    if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return;
+    run.calls.sinceLoad = 0;
+    loading = true;
   });
 }
 
@@ -760,7 +846,8 @@ async function detach(page: Page, testInfo: TestInfo): Promise<void> {
   // A call sent after the last screen is a call of the case: it is waited for, so that it is judged. A case
   // that has already failed is not made to wait for a page that may never have loaded.
   if (run.steps.length > 0 && testInfo.status === 'passed') await serverQuiet(run, 'at the end of the case');
-  const after = await drain(page, run).catch(() => []);
+  const after = await drain(page, run).catch(() => { run.missed = true; return []; });
+  for (const other of page.context().pages()) if (other !== page) await flush(other).catch(() => { run.missed = true; });
   const unnamed = run.unanswered.length > 0 || run.broken.length > 0;
   const record: JourneyCase = {
     journey: run.journey,
@@ -775,6 +862,7 @@ async function detach(page: Page, testInfo: TestInfo): Promise<void> {
   mkdirSync(join(run.dir, 'cases'), { recursive: true });
   writeFileSync(join(run.dir, 'cases', `${String(testInfo.line).padStart(4, '0')}-${run.caseSlug}.json`), `${JSON.stringify(record, null, 2)}\n`);
   if (run.told) writeStory(run.told, testInfo, record.status !== 'passed');
+  if (record.status === 'passed' && !run.missed) await writeRan(run, testInfo);
   failOnUnnamedCalls(run, 'by the end of the case');
 }
 
@@ -801,8 +889,7 @@ export function plannedScreen(feature: string, screenId: string, { from, by, wha
 export function journey(name: string, intent: JourneyIntent, cases: () => void): void {
   test.describe(name, () => {
     const declared = { todos: [] as PlannedCase[], newScreens: [] as NewScreen[] };
-    // One worker, declaration order: the folder is rewritten from nothing by the run, and the first case is the spine.
-    test.describe.configure({ mode: 'default' });
+    test.describe.configure({ mode: 'parallel' });
     test.use({ viewport: viewport(), timezoneId: 'UTC', locale: 'en-US', colorScheme: 'light', contextOptions: { reducedMotion: 'reduce' } });
 
     let meta: JourneyCase['journey'];
@@ -811,12 +898,19 @@ export function journey(name: string, intent: JourneyIntent, cases: () => void):
       meta = { name, slug: slug(name), ...intent, viewport: viewport(), file: relative(ROOT, testInfo.file), ...declared };
       dir = join(JOURNEYS_OUT, meta.slug);
       // A stale case or capture would be rendered as if this run had written it.
-      for (const sub of ['cases', 'captures', 'shots']) rmSync(join(dir, sub), { recursive: true, force: true });
+      together(`journey-${meta.slug}`, (first) => {
+        if (first && !filesInPart().has(meta.file)) for (const sub of ['cases', 'captures', 'shots', 'ran']) rmSync(join(dir, sub), { recursive: true, force: true });
+      });
       mkdirSync(dir, { recursive: true });
       // The stylesheet folder is content-addressed and survives; the journey's own record does not.
       writeFileSync(join(dir, 'journey.json'), `${JSON.stringify(meta, null, 2)}\n`);
     });
-    test.beforeEach(async ({ page }, testInfo) => attach(page, testInfo, meta, dir));
+    test.beforeEach(async ({ page }, testInfo) => {
+      // In a run of some cases of the file, what is there of this one is of the run before.
+      rmSync(ranFile(dir, testInfo), { force: true });
+      rmSync(join(dir, 'captures', slug(testInfo.title)), { recursive: true, force: true });
+      await attach(page, testInfo, meta, dir);
+    });
     test.afterEach(async ({ page }, testInfo) => detach(page, testInfo));
 
     declaring = declared;

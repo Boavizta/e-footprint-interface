@@ -1,6 +1,6 @@
 /**
  * The marks that say which functions a test ran: a plugin of the project's unit tests, beside the collector, and of
- * the dev server its journeys walk, where the page's recorder (`journey-page.ts`) hears them. No build has it.
+ * the app its journeys walk, where the page's recorder (`journey-page.ts`) hears them. No product build has it.
  *
  * Each file of the app is given, as it is compiled for the run and never on disk, the table of its functions
  * (`complexity.ts`) and a call at the start of each body. The collector (`collector.ts`) hears those calls and keeps,
@@ -55,6 +55,12 @@ export async function marked(file: string, text: string): Promise<{ code: string
   return { code: out.toString(), map: out.generateMap({ source: basename(file), hires: 'boundary', includeContent: true }).toString() };
 }
 
+/** What is used of the context vitest configures a plugin with: the first name is vitest 5's, the second vitest 4's. */
+interface CacheKeyed {
+  defineCacheKeyGenerator?(key: () => string): void;
+  experimental_defineCacheKeyGenerator?(key: () => string): void;
+}
+
 export function enteredFunctions() {
   const { root, calls } = projectOfConfig();
   const here = import.meta.dirname;
@@ -62,8 +68,8 @@ export function enteredFunctions() {
   return {
     name: 'comprehension-entered-functions',
     enforce: 'pre' as const,
-    configureVitest(context: { experimental_defineCacheKeyGenerator(key: () => string): void }) {
-      context.experimental_defineCacheKeyGenerator(() => written);
+    configureVitest(context: CacheKeyed) {
+      (context.defineCacheKeyGenerator ?? context.experimental_defineCacheKeyGenerator)?.(() => written);
     },
     async transform(code: string, id: string) {
       if (NOT_CODE.test(id)) return null;

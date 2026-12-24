@@ -1,6 +1,7 @@
 // Hooks around the bodies, for `collector.test.ts`: each crosses the same step as its test, under a fixture's
-// loop that passes the cap. The second test fails its first try.
-import { afterEach, beforeEach, expect, it } from 'vitest';
+// loop that passes the cap. The second test fails its first try. The last runs as under a runner that does not
+// come through the collector.
+import { TestRunner, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { built, narrate } from '../../../narrate';
 import { MAX_HITS_PER_SITE } from '../../../story';
 import { narrative } from '../../../declare';
@@ -28,4 +29,12 @@ narrative('A run crosses steps', { tags: ['doc'] }, () => {
     cross('call');
     expect(tries).toBe(2);
   });
+});
+
+describe('a runner of its own', () => {
+  beforeAll(() => {
+    (TestRunner.prototype as { runTask?: unknown }).runTask = undefined;
+  });
+
+  it('runs a body the collector does not hear', () => cross('call'));
 });

@@ -310,6 +310,8 @@ fake), a force push, any other branch deletion or a hard reset (constitution §3
 
 ## Archive
 
+- **The tests an archive runs whole first**: those of the end of a run (§ "Gates"), in the
+  background while the discussion goes on.
 - **An archive runs in any checkout that holds the stories of a test run**: on one that has
   none, `poetry run pytest --ignore=tests/e2e` first. The reproductions its gate and its check
   run, another feature's included, need the test process alone: no server and no shared database.

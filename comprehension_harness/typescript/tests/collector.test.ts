@@ -25,11 +25,14 @@ const PROJECT = join(dirname(fileURLToPath(import.meta.url)), 'collector-run');
 /** Where these runs write their stories: a folder of their own, never the cache a renderer reads and watches. */
 const STORIES = mkdtempSync(join(tmpdir(), 'collector-stories-'));
 
-/** Runs one file of the folder under the collector; the run's own exit status is no part of what is read. */
-function run(file: string, env: Record<string, string> = {}): void {
+/** Runs one file of the folder under the collector, and gives what it printed; its exit status is no part of what is read. */
+function run(file: string, env: Record<string, string> = {}): string {
   try {
-    execFileSync('npx', ['vitest', 'run', `tests/${file}`], { cwd: PROJECT, env: { ...process.env, [STORIES_DIR_SWITCH]: STORIES, ...env }, stdio: 'pipe' });
-  } catch { /* A reproduction that passes fails its run, and is read from its story all the same. */ }
+    return execFileSync('npx', ['vitest', 'run', `tests/${file}`], { cwd: PROJECT, env: { ...process.env, [STORIES_DIR_SWITCH]: STORIES, ...env }, stdio: 'pipe', encoding: 'utf8' });
+  } catch (failed) { // A reproduction that passes fails its run, and is read from its story all the same.
+    const { stdout, stderr } = failed as { stdout: string; stderr: string };
+    return stdout + stderr;
+  }
 }
 
 const storyOf = (file: string) => join(STORIES, basename(storyFile(`tests/${file}`)));
@@ -75,7 +78,7 @@ describe('the collector', () => {
   }, 60_000);
 
   it('tells the hits of the body from those of the hooks around it, each phase with its own cap and its own crossing of a built call', () => {
-    run('phases.run.ts');
+    const printed = run('phases.run.ts');
     type Told = { test: string; state: string; narrative: unknown; capped: unknown; hits: Array<{ kind: string; phase: string; watch: { from: string } | null }> };
     const [body, retried] = JSON.parse(readFileSync(storyOf('phases.run.ts'), 'utf8')).filter((s: Told) => s.state === 'pass') as Told[];
     const count = (story: Told, kind: string) => story.hits.filter((h) => h.kind === kind).reduce<Record<string, number>>((n, h) => ({ ...n, [h.phase]: (n[h.phase] ?? 0) + 1 }), {});
@@ -83,9 +86,11 @@ describe('the collector', () => {
     expect(count(body, 'step')).toEqual({ setup: MAX_HITS_PER_SITE, call: 2, teardown: 1 });
     expect(count(body, 'planned')).toEqual({ setup: 1, call: 1, teardown: 1 });
     expect(body.hits.every((h) => h.kind !== 'step' || h.watch?.from === h.phase)).toBe(true);
-    expect(body.capped).toEqual([{ file: 'tests/phases.run.ts', line: 9, phase: 'setup', kept: MAX_HITS_PER_SITE, omitted: 2 }]);
+    expect(body.capped).toEqual([{ file: 'tests/phases.run.ts', line: 10, phase: 'setup', kept: MAX_HITS_PER_SITE, omitted: 2 }]);
     expect(retried.test).toBe('crosses it once a try');
     expect(count(retried, 'step')).toEqual({ setup: MAX_HITS_PER_SITE, call: 1, teardown: 1 });
+    // A body it did not hear would be told as its hooks': the test fails rather than leave such a story.
+    expect(printed).toContain('"runs a body the collector does not hear" ran without the collector hearing its body');
   }, 60_000);
 
   it('fails a reference case whose body did not first cross the declared steps in order, and holds no other test to it', () => {

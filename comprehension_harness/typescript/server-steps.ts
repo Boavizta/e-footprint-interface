@@ -59,6 +59,8 @@ export interface ServerStep<S> {
   query?: Record<string, string>;
   /** Repo-relative path of the test that pins the real server's behaviour: the fixture stands in for it. */
   truth: string;
+  /** What the step is part of whatever the test is about, as "the app's start". A journey's page counts these steps apart from what the action asked for. */
+  partOf?: string;
   /** The answer to one request, read from `server` and written to it. */
   answer: (server: S, request: ServerRequest) => ServerAnswer;
 }
@@ -121,10 +123,10 @@ export function answerRequest(steps: readonly BoundStep[], request: ServerReques
   const bound = stepFor(steps, request.method, request.url);
   if (!bound) return null;
   const answer = bound.answer(request);
-  const { name, does, method, truth } = bound.step;
+  const { name, does, method, truth, partOf } = bound.step;
   return {
     answer,
-    call: { name, does, method, path: request.url.pathname + request.url.search, sent: request.sent, status: answer.status, answered: answer.body ?? null, truth },
+    call: { name, does, method, path: request.url.pathname + request.url.search, sent: request.sent, status: answer.status, answered: answer.body ?? null, truth, ...(partOf ? { partOf } : {}) },
   };
 }
 
