@@ -414,3 +414,121 @@ def test_a_journey_tells_a_narrative_from_its_seed_on_and_says_which_functions_t
     # The seed ran `is_full`, and the click again; what only the page's opening runs is the app starting.
     assert ran(told[1]) == [("app", 1, True), ("stock", 1, True), ("is_full", 1, False)]
     assert ran(told[2]) == [("opened", 1, True)]
+
+
+SEARCH_SITE = '''
+    from shop.narrate import event, narrate
+
+    PAGE = b"""<!doctype html><html><head><title>Search</title></head><body><p id="found"></p>
+    <input id="search" placeholder="Search an article" oninput="ask('/typed')" onchange="ask('/left')">
+    <button id="go" onclick="ask('/clicked')">Go</button>
+    <script>
+      let answers = 0
+      const ask = (path) => fetch(path).then(() => { document.getElementById('found').textContent = ++answers })
+    </script></body></html>"""
+
+
+    def app(environ, start_response):
+        path = environ["PATH_INFO"]
+        if path in ("/", "/again"):
+            narrate("The search **opens**.")
+            start_response("200 OK", [("Content-Type", "text/html; charset=utf-8")])
+            return [PAGE]
+        if path == "/typed":
+            narrate("The search **answers the text**.")
+        elif path == "/left":
+            narrate("The search **is kept**.")
+        elif path == "/clicked":
+            narrate("The search **is run**.")
+        elif path == "/late":
+            event("A new article arrives.")
+        start_response("200 OK" if path != "/favicon.ico" else "404 Not Found", [("Content-Type", "text/plain")])
+        return [b""]
+'''
+SEARCH_JOURNEY = '''
+    from playwright.sync_api import expect
+
+    from comprehension_harness.python.journey import journey, screen
+
+
+    @journey("Fill a basket", who="A customer", wants="An article", now="2026-01-15T10:00:00Z")
+    class TestSearch:
+        def test_types(self, page, site):
+            page.goto(f"{site}/")
+            screen(page, "search", why="The search is empty.")
+
+            page.locator("#search").press_sequentially("tea")
+            expect(page.locator("#found")).to_have_text("3")
+            page.locator("#go").click()
+            expect(page.locator("#found")).to_have_text("5")
+            screen(page, "found", why="The text is searched, then run.")
+
+            page.locator("#search").press_sequentially("s")
+            expect(page.locator("#found")).to_have_text("6")
+            screen(page, "typed", why="One more letter, the field not left yet.")
+            page.locator("#search").blur()
+            expect(page.locator("#found")).to_have_text("7")
+            screen(page, "left", why="The field is left.")
+
+        def test_waits(self, page, site):
+            page.goto(f"{site}/")
+            screen(page, "search", why="The search is empty.")
+
+            page.evaluate("ask('/late')")
+            expect(page.locator("#found")).to_have_text("1")
+            screen(page, "arrived", why="An article arrives by itself.")
+
+            page.evaluate("history.pushState({}, '', '/kept')")
+            screen(page, "kept", why="The page writes its address.")
+
+            page.goto(f"{site}/again")
+            screen(page, "again", why="The case opens the search again.")
+'''
+
+
+@pytest.fixture(scope="module")
+def searched(tmp_path_factory):
+    """The cases of a page that asks its server while the user types, and with no action of theirs, run once."""
+    root = tmp_path_factory.mktemp("search")
+    for file, text in {**PROJECT, "shop/site.py": SEARCH_SITE, "checks/test_basket.py": SEARCH_JOURNEY}.items():
+        (root / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / file).write_text(textwrap.dedent(text).lstrip("\n"))
+    done = run_journeys(root)
+    assert done.returncode == 0 and "2 passed" in done.stdout, done.stdout + done.stderr
+    return cases_of(root)
+
+
+def test_a_text_is_one_action_heard_at_its_first_key_and_holds_what_the_server_did_of_it(searched):
+    _, found, typed, left = searched[0]["screens"]
+
+    def told(screen):
+        return [(cause["kind"], cause["type"], [(step["sentence"], step["count"]) for step in cause["steps"]])
+                for cause in screen["before"]]
+
+    # The field left by the click is the end of the typing: what its `change` asked is the typing's too.
+    assert told(found) == [
+        ("action", "input", [("The search **answers the text**.", 3), ("The search **is kept**.", 1)]),
+        ("action", "click", [("The search **is run**.", 1)])]
+    assert told(typed) == [("action", "input", [("The search **answers the text**.", 1)])]
+    # Left on a later screen than the one it was typed on, the field says so.
+    assert told(left) == [("action", "change", [("The search **is kept**.", 1)])]
+
+
+def test_what_the_page_does_with_no_action_is_told_apart_from_an_opening(searched):
+    opened, arrived, kept, again = searched[1]["screens"]
+
+    assert [cause["kind"] for cause in opened["before"]] == ["open"]
+    [late] = arrived["before"]
+    assert (late["kind"], [event["sentence"] for event in late["events"]]) == ("page", ["A new article arrives."])
+    [written] = kept["before"]
+    assert (written["kind"], written["navigations"]) == ("page", ["/kept"])
+    [reopened] = again["before"]
+    assert (reopened["kind"], reopened["url"]) == ("open", "/again")
+    assert [step["sentence"] for step in reopened["steps"]] == ["The search **opens**."]
+
+
+def test_a_control_keeps_its_placeholder(searched):
+    field, button = searched[0]["screens"][0]["controls"]
+
+    assert (field["placeholder"], field["name"]) == ("Search an article", "Search an article")
+    assert button["placeholder"] is None

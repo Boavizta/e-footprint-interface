@@ -173,7 +173,8 @@ class Run:
                 f"a request starts, from its web framework's hook (journey.py)")
 
     def drain(self, page) -> list[dict]:
-        """What was recorded since the last drain, as causes: the opening, then one per action."""
+        """What was recorded since the last drain, as causes: the opening, or what the page did by itself since the
+        screen before, then one per action."""
         # The page's messages come in order: once these two answers are back, every action before them is in.
         page.evaluate("() => 0")
         page.evaluate("() => 0")
@@ -187,11 +188,16 @@ class Run:
             causes.append({"kind": kind, "url": url, **what, "events": [], "steps": [], "navigations": [], "server": []})
             return causes[-1]
 
+        # Nothing was done yet: before the first screen the app is opening, after one its page goes on.
+        unprompted = "page" if self.screens else "open"
         current = None
         for entry in entries:
             if entry["kind"] == "nav":
-                if current is None:
+                if entry["document"] and (current is None or current["kind"] == "page"):
                     current = cause("open", _path(entry["url"]))
+                elif current is None:
+                    current = cause(unprompted, _path(page.url))
+                    current["navigations"].append(_path(entry["url"]))
                 else:
                     current["navigations"].append(_path(entry["url"]))
             elif entry["kind"] == "action":
@@ -204,11 +210,12 @@ class Run:
         for hit in hits:
             answered = by_action.get(hit["seq"])
             if answered is None:
-                # A request no action of this segment sent: the page's own, as it opened.
-                if not causes or causes[0]["kind"] != "open":
-                    causes.insert(0, {"kind": "open", "url": _path(page.url), "events": [], "steps": [],
-                                      "navigations": [], "server": []})
-                answered = causes[0]
+                # A request no action of this segment sent: the page's own, as it opened or by itself since.
+                answered = next((each for kind in ("open", "page") for each in causes if each["kind"] == kind), None)
+                if answered is None:
+                    answered = {"kind": unprompted, "url": _path(page.url), "events": [], "steps": [],
+                                "navigations": [], "server": []}
+                    causes.insert(0, answered)
             if hit["kind"] == "event":
                 answered["events"].append({"sentence": hit["sentence"], "site": hit["site"], "watch": hit["watch"]})
                 continue
@@ -475,8 +482,22 @@ class Journeys:
         page.clock.set_fixed_time(meta["now"])
         page.expose_binding("__jtEmit", lambda source, entries: run.log.extend(entries))
         page.add_init_script(path=PAGE_SCRIPT)
-        page.on("framenavigated",
-                lambda frame: run.log.append({"kind": "nav", "url": frame.url}) if frame == page.main_frame else None)
+        loading = False
+
+        def requested(request):
+            nonlocal loading
+            if request.is_navigation_request() and request.frame == page.main_frame:
+                loading = True
+
+        def navigated(frame):
+            # An address the page writes itself (`pushState`) loads no document.
+            nonlocal loading
+            if frame == page.main_frame:
+                run.log.append({"kind": "nav", "url": frame.url, "document": loading})
+                loading = False
+
+        page.on("request", requested)
+        page.on("framenavigated", navigated)
         return run
 
     def detach(self, page, run: Run, item) -> None:

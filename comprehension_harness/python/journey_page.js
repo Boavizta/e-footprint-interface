@@ -5,6 +5,7 @@
  *
  * Actions: capture-phase listeners on the document record each trusted click, change, submit and Enter /
  * Escape / Space key with the control it landed on, and hand it at once to the exposed binding `__jtEmit`.
+ * Typing is one action, `input`, recorded at its first key: a request sent while the user types is its own.
  * Each action takes the next number of a counter kept in the cookie `jt_action`, so the counter survives a
  * navigation and every request the page sends afterwards carries the number of the action before it. That is
  * how the server's `narrate` and `event` calls are filed under the action that caused them: the listener runs
@@ -49,11 +50,28 @@
 
   const ownText = (el) => (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 120);
 
-  for (const type of ['click', 'change', 'submit', 'keydown']) {
+  // Typing is one action a field and a screen. The `change` a field says when it is left is the end of the typing
+  // heard on this screen; on a later screen it is an action, whose requests the typing's number would misfile.
+  let typing = { field: null, screen: 0 };
+  const typed = new WeakMap();
+  for (const type of ['click', 'input', 'change', 'submit', 'keydown']) {
     document.addEventListener(type, (ev) => {
       if (!ev.isTrusted) return;
+      if (type === 'input') {
+        const field = ev.target;
+        const holdsText = field instanceof HTMLTextAreaElement
+          || (field instanceof HTMLInputElement && !['checkbox', 'radio', 'file'].includes(field.type));
+        if (!holdsText || (typing.field === field && typing.screen === jt.screen)) return;
+        typing = { field, screen: jt.screen };
+        typed.set(field, jt.screen);
+      } else if (type === 'change' && typed.has(ev.target)) {
+        const heardOn = typed.get(ev.target);
+        typed.delete(ev.target);
+        if (heardOn === jt.screen) return;
+      }
       const key = ev instanceof KeyboardEvent ? ev.key : null;
       if (type === 'keydown' && key !== 'Enter' && key !== 'Escape' && key !== ' ') return;
+      if (type === 'click' || type === 'submit') typing = { field: null, screen: 0 };
       const target = ev.target instanceof Element ? ev.target : null;
       if (!target) return;
       // The stamped control the event landed in (a control, or a clickable-looking box), else the nearest control.
@@ -238,6 +256,7 @@
         text: ownText(el),
         title: el.getAttribute('title'),
         ariaLabel: el.getAttribute('aria-label'),
+        placeholder: el.getAttribute('placeholder'),
         testId: el.getAttribute('data-testid'),
         disabled: el.disabled === true || el.getAttribute('aria-disabled') === 'true',
         inDialog: el.closest('[role="dialog"]') !== null,
